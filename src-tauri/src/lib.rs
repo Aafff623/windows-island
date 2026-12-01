@@ -2,8 +2,6 @@ mod agent_approval;
 mod app_log;
 mod agent_status;
 mod config_transfer;
-mod file_icons;
-mod file_shelf;
 mod holidays;
 mod island;
 mod legacy_migration;
@@ -84,9 +82,6 @@ pub fn run() {
             app_log::init(app.handle());
             tray::build_tray(app)?;
             translation::init(app.handle());
-            if let Err(error) = file_shelf::init(app.handle()) {
-                eprintln!("failed to initialize the file shelf: {error}");
-            }
             if let Err(error) = agent_approval::init(app.handle()) {
                 eprintln!("failed to start the agent approval endpoint: {error}");
             }
@@ -136,7 +131,6 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(collect_commands!([]
-            file_shelf;
             mail;
             wechat_reminders;
             office_im;

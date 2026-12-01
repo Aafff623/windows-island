@@ -16,7 +16,6 @@ export const PAGES = [
   "agent-sessions.html?test=1&features=enabled",
   "collapsed-message-animation.html?test=1",
   "collapsed-message-animation.html?test=1&features=enabled",
-  "file-shelf.html",
   "i18n.html?test=1",
   // Both ends of the expanded size slider: every page still inside the (scaled) island. They also
   // cover the line and hidden tucked looks.

@@ -13,7 +13,7 @@ pub(crate) struct TransferFiles {
     pub assets: BTreeMap<String, String>,
 }
 
-const JSON_FILES: [&str; 4] = ["file-shelf.json", "agent-remote-hosts.json", "app-log.json", "media-plugins-auto.json"];
+const JSON_FILES: [&str; 2] = ["agent-remote-hosts.json", "app-log.json"];
 
 pub(super) async fn collect(app: &tauri::AppHandle) -> Result<TransferFiles, String> {
     let root = app.path().app_data_dir().map_err(|e| e.to_string())?;
@@ -43,12 +43,8 @@ impl TransferFiles {
         super::assets::validate(&self.assets)?;
         for (name, value) in &self.data {
             if !JSON_FILES.contains(&name.as_str()) || !value.is_object() { return Err("Unknown or invalid configuration data file".into()); }
-            match name.as_str() {
-                "file-shelf.json" if !value["items"].is_array() => return Err("Invalid file shelf".into()),
-                "app-log.json" if !value["enabled"].is_boolean() => return Err("Invalid log preferences".into()),
-                "media-plugins-auto.json" if value["version"] != 1 || !value["optedOut"].is_boolean()
-                    || value["attempted"].as_array().is_none_or(|v| !v.is_empty()) => return Err("Invalid media plugin preferences".into()),
-                _ => {}
+            if name == "app-log.json" && !value["enabled"].is_boolean() {
+                return Err("Invalid log preferences".into());
             }
         }
         Ok(())

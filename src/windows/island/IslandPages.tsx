@@ -16,8 +16,7 @@ import type { AgentSessionSummary } from "../../features/agent-status/api";
 import type { UnseenSessions } from "../../features/agent-status/useUnseenSessions";
 import type { AgentUsages } from "../../features/agent-status/usage";
 import type { IslandSettings } from "../../features/appearance/types";
-import { FileShelfPanel } from "../../features/file-shelf/FileShelfPanel";
-import type { useFileShelf } from "../../features/file-shelf/useFileShelf";
+import { TransferPanel } from "../../features/file-transfer/TransferPanel";
 import { getTodoScrollStartRows } from "./layout";
 import type { useIslandAgentAlerts } from "./useIslandAgentAlerts";
 import type { useIslandFeatures } from "./useIslandFeatures";
@@ -50,8 +49,6 @@ type IslandPagesProps = {
   alertedSession: AgentAlerts["alertedSession"];
   agentApprovals: AgentAlerts["approvals"];
   agentUsages: AgentUsages;
-  fileShelf: ReturnType<typeof useFileShelf>;
-  isShelfDropping: boolean;
   notebookProps: ReturnType<typeof useTodos>["notebookProps"];
 };
 
@@ -77,8 +74,6 @@ export function IslandPages({
   alertedSession,
   agentApprovals,
   agentUsages,
-  fileShelf,
-  isShelfDropping,
   notebookProps,
 }: IslandPagesProps): ReactNode {
   return (
@@ -103,7 +98,7 @@ export function IslandPages({
       )}
       {page === "agents" && <AgentSessionsPanel sessions={agentSessions} view={settings.agentSessionView} sort={settings.agentSessionSort} group={settings.agentSessionGroup} archiveMotion={settings.agentArchiveMotion} cardEffects={settings.agentCardEffects} hostDisplay={settings.agentHostDisplay} showElapsed={settings.agentShowElapsed} showModel={settings.agentShowModel} showActivity={settings.agentShowActivity} unseen={unseenAgentSessions} removal={agentRemoval} reveal={alertedSession} showUsage={settings.agentShowUsage} usages={agentUsages} approvals={agentApprovals} />}
       {page === "translation" && <TranslationPanel isOpen={mode === "expanded"} onOpenSettings={() => openSettingsWindow("translation")} />}
-      {page === "shelf" && <FileShelfPanel shelf={fileShelf} isDropTarget={isShelfDropping} revealOnDoubleClick={settings.shelfDoubleClick === "reveal"} />}
+      {page === "shelf" && <TransferPanel />}
       {page === "todo" && (
         <TodoNotebook
           {...notebookProps}

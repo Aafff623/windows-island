@@ -2,31 +2,8 @@ import { messagePanelHeight, type MessageView } from "../../features/messages/Me
 import type { TodoItem, TodoPageMode } from "../../features/todos/types";
 import { BASE_EXPANDED_ISLAND_HEIGHT, DAILY_NOTE_EXPANDED_ISLAND_HEIGHT, TODO_ARCHIVE_EXPANDED_ISLAND_HEIGHT, TODO_CALENDAR_EXPANDED_ISLAND_HEIGHT, TODO_GROW_START_ROWS, TODO_ROW_HEIGHT, getAgentAlertExpandedHeight, getAgentPageExpandedHeight, getTodoScrollStartRows, getTodoVisualRows } from "./layout";
 import type { AgentSessionView } from "../../features/appearance/types";
-import { getShelfLayout } from "../../features/file-shelf/fileShelf";
 import type { IslandPage } from "./types";
 
-// The shelf page fits what it holds (FileShelfPanel.css, FileShelfItem.css, FileShelfBar.css):
-// the island's padding, header and gap (86) around the panel's padding (22); then one 118px row
-// of tiles for up to four files, or rows of 44px 6px apart in two columns, five rows at most
-// before it scrolls, with the 8px gap and 28px line under the rows (one row of tiles has no line:
-// Clear floats in the panel's corner). Empty, a 136px space for the fanned files and their two
-// lines. Keep in step.
-const SHELF_ISLAND_CHROME = 86;
-const SHELF_PANEL_PADDING = 22;
-const SHELF_TILE_ROW = 118;
-const SHELF_ROW_PITCH = 50;
-const SHELF_MAX_ROWS = 5;
-const SHELF_BAR = 36;
-const SHELF_EMPTY = 136;
-
-/** The island's height around the shelf page holding `items` entries. */
-export function getShelfExpandedHeight(items: number) {
-  const layout = getShelfLayout(items);
-  const content = layout === "empty"
-    ? SHELF_EMPTY
-    : layout === "rows" ? Math.min(SHELF_MAX_ROWS, Math.ceil(items / 2)) * SHELF_ROW_PITCH - 6 + SHELF_BAR : SHELF_TILE_ROW;
-  return SHELF_ISLAND_CHROME + SHELF_PANEL_PADDING + content;
-}
 // Header, direction bar, a few lines of source, the result and the action row.
 const TRANSLATION_EXPANDED_ISLAND_HEIGHT = 420;
 // Settings fit their open page (useSettingsPageHeight): the island's padding, header and gap
@@ -84,11 +61,6 @@ type ExpandedHeightInput = {
   agentAlertRowHeight?: number;
   /** The height the open settings page needs, or null before it is measured. */
   settingsContentHeight?: number | null;
-  /** Entries on the file shelf; its page fits their rows of tiles. */
-  shelfItems?: number;
-  /** The open plugin page's entries, buttons and whether it carries a note line; its page fits them. */
-  pluginPanel?: { rows: number; actions: number; note: boolean };
-  showBatteryHistory?: boolean;
 };
 
 /**
@@ -112,8 +84,6 @@ export function getExpandedIslandHeight({
   agentUsageLines,
   agentAlertRowHeight,
   settingsContentHeight = null,
-  shelfItems = 0,
-  showBatteryHistory = false,
 }: ExpandedHeightInput) {
   // The upcoming list and calendar each scroll inside their fixed height.
   const isTodoArchivePage =
@@ -144,12 +114,7 @@ export function getExpandedIslandHeight({
       : Math.min(todoListMax, BASE_EXPANDED_ISLAND_HEIGHT + (todoListHeight === null
         ? Math.max(0, visibleTodoRows - TODO_GROW_START_ROWS) * TODO_ROW_HEIGHT
         : Math.max(0, todoListHeight - (TODO_GROW_START_ROWS * TODO_ROW_HEIGHT - 6))))
-    : page === "shelf"
-        ? Math.min(getShelfExpandedHeight(shelfItems), maxPanelHeight)
-      : page === "battery"
-        // The summary, bar and stats (104px), plus the chart (120px); text grows with the font size.
-        ? (showBatteryHistory ? 312 : 192) + Math.round(Math.max(0, fontScale - 1) * (showBatteryHistory ? 90 : 70))
-      : page === "translation"
+    : page === "translation"
         ? Math.min(TRANSLATION_EXPANDED_ISLAND_HEIGHT, maxPanelHeight)
       : page === "agents"
         ? agentAlertRowHeight !== undefined

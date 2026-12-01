@@ -17,7 +17,6 @@ pub(crate) mod message_window;
 pub(crate) mod notification_state;
 pub(crate) mod notification_access;
 pub(crate) mod toast_activation;
-pub(crate) mod ole;
 pub(crate) mod process;
 pub(crate) mod process_env;
 pub(crate) mod process_memory;

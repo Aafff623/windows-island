@@ -34,7 +34,6 @@ import { usageLineCount } from "../../features/agent-status/usage";
 import { useIslandNavigation } from "./useIslandNavigation";
 import { useIslandTodos } from "./useIslandTodos";
 import { useIslandTucking } from "./useIslandTucking";
-import { useIslandShelf } from "./useIslandShelf";
 import { useIslandHover } from "./useIslandHover";
 import { useIdleUpdateInstall } from "../../features/updater/useIdleUpdateInstall";
 import { useIslandTranslation } from "./useIslandTranslation";
@@ -131,7 +130,6 @@ export function IslandApp() {
     openIslandPage,
     collapseIsland,
   });
-  const { fileShelf, isShelfDropping } = useIslandShelf(settings, navigation);
   const pickerOpen = useIslandPickerOpen();
   const expandedIslandHeight = Math.max(pickerOpen && page === "todo" ? TODO_DATE_PICKER_EXPANDED_ISLAND_HEIGHT : 0, getExpandedIslandHeight({
     page,
@@ -148,7 +146,6 @@ export function IslandApp() {
     agentUsageLines: settings.agentShowUsage ? usageLineCount(agentUsages) : 0,
     agentAlertRowHeight: agentCardHeight,
     settingsContentHeight,
-    shelfItems: fileShelf.items.length,
   }));
   const scheme = useDocumentTheme(settings);
   const colors = useMemo(() => resolveSchemeColors(settings, scheme), [settings, scheme]);
@@ -249,7 +246,7 @@ export function IslandApp() {
         agentVisualState={agentVisualState}
         agentStatusLabel={agentStatusLabel}
         features={features}
-        shelfCount={settings.shelfEnabled && settings.shelfShowCount ? fileShelf.items.length : null}
+        shelfCount={null}
         quotaAlert={quotaAlert}
         onOpenPage={openEnabledPage}
         onWindowDragStart={startIslandDrag}
@@ -287,8 +284,6 @@ export function IslandApp() {
           alertedSession={alertedSession}
           agentApprovals={agentApprovals}
           agentUsages={agentUsages}
-          fileShelf={fileShelf}
-          isShelfDropping={isShelfDropping}
           notebookProps={notebookProps}
         />
       </IslandShell>
