@@ -10,19 +10,18 @@
 
 ## 项目概览
 
-**AI Native Island**（仓库名、安装包名 `fly-island`）是 Windows 优先的桌面效率工具，以透明、无边框、始终置顶的 Tauri 悬浮岛形式运行。主要功能：待办、每日笔记与归档，外观设置与预设，媒体控制，剪贴板历史，快捷翻译，QQ 通知、QQ 邮箱和微信提醒，AI 代理状态，以及自动更新。
+**AI Native Island**（安装包名 `ai-native-island`）是 Windows 优先的轻量 AI Native 灵动岛，以透明、无边框、始终置顶的 Tauri 悬浮岛形式运行。产品只有五个业务入口：Agent、日程、消息、AI 快捷窗口、文件传输；设置独立存在。
 
-**命名**：产品名一律写 **AI Native Island**（文件名、包名、链接里写 `fly-island`）。README、文章、发布说明、安装包、界面文案和新代码统一使用新名字；旧产品名只允许出现在 `src-tauri/src/legacy_migration/`、`src/shared/storage/legacyMigration.ts`、NSIS 迁移钩子和守卫白名单中，`pnpm check` 会拦截其他位置的残留。
+**命名**：产品名一律写 **AI Native Island**，文件名、包名和标识里写 `ai-native-island`。它基于 `flyl1u/fly-island`（GPL-3.0）演进；最早的产品名只允许出现在迁移模块、旧 key 迁移、NSIS 迁移钩子和守卫白名单中。上游的自动更新、插件市场和已移除的工具不再属于本产品。
 
 **配图**：写 README、文章、发布说明时，只用 README 当前引用的图片；仓库外或 git 历史里的旧截图、旧宣传素材都已过时，不要拿来参考。
 
-应用有四个窗口，前端通过同一入口的 `?window=` 参数分发：
+应用有三个窗口，前端通过同一入口的 `?window=` 参数分发：
 
 | 窗口 label | 前端入口 | 说明 |
 |---|---|---|
 | `main` | 默认 | 悬浮岛本体，折叠态 / 展开态 / 贴边收起 |
-| `translation` | `?window=translation` | 快捷翻译窗口，常驻、隐藏显示 |
-| `clipboard` | `?window=clipboard` | 剪贴板历史独立窗口，`create: false`，设置里开启后按需创建，默认置顶 |
+| `translation` | `?window=translation` | AI 快捷窗口，常驻、隐藏显示 |
 | `settings` | `?window=settings` | 设置窗口，`create: false`，按需创建 |
 
 **结构重构已完成（Phase 0–6，收尾与待人工验收项见 [refactor-plan.md](docs/architecture/refactor-plan.md)）。** 代码已按 [overview.md](docs/architecture/overview.md) 的目标结构组织：Rust 侧的 `unsafe` 只在 `src-tauri/src/win32/` 中，生产代码不用 `unwrap` / `expect`，clippy 与 ESLint 均为 0 告警。新代码沿用这套结构与子目录规则。
@@ -43,8 +42,8 @@
 │   ├── src/             # 原生命令、后台服务、窗口管理
 │   ├── examples/        # 手动运行的 QQ / 微信探测程序，不进入发布产物
 │   ├── capabilities/    # Tauri 权限能力配置
-│   ├── nsis/            # NSIS 安装器钩子（installerHooks）：把「已安装的应用」里显示的发布者改写为 flyl1u
-│   ├── resources/       # 随安装包附带的第三方文件：网易云进度插件（GPL-3.0，原样附带，含许可证与源码链接）
+│   ├── nsis/            # NSIS 安装器钩子（installerHooks）：安装与卸载时的注册表清理
+│   ├── resources/       # 随安装包附带的第三方文件与许可证
 │   └── tauri.conf.json  # 窗口、更新、打包配置
 ├── web-demo/            # 官网的小岛实时演示：真实 IslandApp + 演示数据 mock + 模拟鼠标；`pnpm build:web-demo` 构建，官网仓库的 scripts/sync-island-demo.mjs 同步过去
 ├── tests/               # unit/ 前端单元测试、scripts/ 脚本测试（node:test，*.test.mjs）；regression/ 浏览器回归页（*.html + *.tsx）
@@ -102,9 +101,9 @@
 
 - `localStorage` key（`fly-island-*`，完整清单见 [contracts.md](docs/architecture/contracts.md)）及其存储的数据格式
 - Tauri 命令名（即 Rust 函数名）、参数名，以及事件名
-- 窗口 label（`main` / `translation` / `settings` / `clipboard`）和 `?window=` 参数值
+- 窗口 label（`main` / `translation` / `settings`）和 `?window=` 参数值
 - 应用标识 `com.ainativeisland.app`、开机自启注册表值 `AI Native Island`、凭据管理器条目、应用数据目录下的文件名（如 `agent-status.json`）
-- 更新端点和 `latest.json` 格式
+- 更新端点和 `latest.json` 格式；本二开默认不启用上游更新（endpoints 为空、公钥为空）
 
 名称契约统一使用新标识；迁移前用户数据由专门迁移模块兼容读取、幂等转换并在成功后清理旧值。变更时必须同步修改前后端，并在提交说明中写明迁移规则。
 

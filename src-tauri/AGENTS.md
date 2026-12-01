@@ -2,6 +2,8 @@
 
 适用于 `src-tauri/` 下的所有文件，在根目录 [AGENTS.md](../AGENTS.md) 的基础上补充原生侧细则。各模块从旧位置迁到新位置的映射见 [docs/architecture/migration-map.md](../docs/architecture/migration-map.md)。
 
+> **2026-12-01 Phase 1 说明**：已移除 `clipboard_history`、`clipboard_window`、`media_control`、`media_plugins`、`lyrics`、`screenshot`、`plugin_host`、`eye_care`、`device_battery`、`weather`、`file_shelf` 及对应 Win32 辅助模块；外部插件工作区和插件市场脚本已删除。下文模块列表包含部分历史条目，当前代码以实际目录为准。
+
 ## 目标结构
 
 ```text

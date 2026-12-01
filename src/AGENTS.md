@@ -2,6 +2,8 @@
 
 适用于 `src/` 下的所有文件，在根目录 [AGENTS.md](../AGENTS.md) 的基础上补充前端细则。各文件从旧位置迁到新位置的映射见 [docs/architecture/migration-map.md](../docs/architecture/migration-map.md)。
 
+> **2026-12-01 Phase 1 说明**：产品收敛为 Agent、日程、消息、AI 快捷窗口、文件传输五个入口。`features/` 下的 clipboard、media、screenshot、weather、battery、plugins、device-battery、eye-care、off-work-countdown、centered-clock、file-shelf 目录和对应窗口已移除；`features/file-transfer` 目前是待接入 LocalSend 的占位页。下文的目录树包含部分历史条目，新代码以当前实际目录和五入口为准。
+
 ## 目标结构
 
 ```text

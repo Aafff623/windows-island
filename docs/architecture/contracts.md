@@ -1,5 +1,7 @@
 # 对外契约清单
 
+> **2026-12-01 Phase 1 说明**：本二开已将产品收敛为 Agent、日程、消息、AI 快捷窗口、文件传输五个入口，并移除剪贴板历史、音乐/歌词、插件市场与插件宿主、截图/OCR/贴图、天气/时钟/倒计时、护眼/电池、旧文件中转。下面的历史条目保留作为迁移与兼容参考；当前窗口只有 `main` / `translation` / `settings`，更新端点默认为空，上游自动更新关闭。
+
 ## 配置备份 / Configuration backup（2026-11-19，issue #87）
 
 备份文件默认名 `fly-island-config-YYYY-MM-DD.json`，UTF-8 JSON：`{ app: "fly-island", formatVersion: 1, exportedAt: "<ISO 8601>", appVersion: "<版本>", localStorage: { "<key>": "<原始字符串>" }, files: { launchAtStartup, agents, plugins, clipboard, data, assets } }`。不同 app、未知版本、缺字段 / 错类型或未知文件均拒绝，不将旧外观主题当备份。总文件上限 256 MiB。
@@ -194,7 +196,7 @@ Codex 会话摘要（2026-11-15）：`list_agent_sessions` 可选返回 `lastCom
 - `open_wechat` / `open_wechat_conversation` 失败时返回错误码 `wechat-open:not-installed`、`wechat-open:no-main-window`、`wechat-open:restore-failed`、`wechat-open:launch-failed`，由前端翻译成中英文提示；微信未运行时这两个命令会尝试启动它（会话命令随后返回 `false`）。
 - 应用数据目录的 `wechat-accessibility.json` 记录 `{ pid, started_at }`，用于重新校验进程并恢复岛屿临时开启的微信辅助功能标志。
 
-- 窗口 label：`main`、`translation`、`settings`、`clipboard`（3.1.0 新增）；前端分发参数为 `?window=translation`、`?window=settings`、`?window=clipboard`。
+- 窗口 label（Phase 1 后）：`main`、`translation`、`settings`；前端分发参数为 `?window=translation`、`?window=settings`。历史版本曾使用 `clipboard` 和截图/贴图动态窗口，现已移除。
 - Tauri 命令：以 `lib.rs` 中 `generate_handler!` 列表为准，命令名即 Rust 函数名。
 - 应用标识 `com.ainativeisland.app`，凭据服务名 `com.ainativeisland.app.qq-mail`、`com.ainativeisland.app.translation`、`com.ainativeisland.app.workbuddy-web`（WorkBuddy 登录 Cookie 副本，用户名 `cookies-active` 的 JSON 为 `{ bank: "Primary" | "Alternate", chunks: 1..8 }`，两组分别使用 `cookies-<0..7>` 和 `cookies-alt-<0..7>`，缺少索引时读取旧版 `cookies-<0..7>`。各段连接后为 Cookie JSON 数组，可选 `same_site` 取值 `Strict`、`Lax` 或 `None`，缺省兼容旧副本）、`com.ainativeisland.app.zcode-coding-plan`（用户名 `usage`，保存 Z Code Coding Plan 平台与 API Key）。
 - 注册表值：`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 下的 `AI Native Island`。

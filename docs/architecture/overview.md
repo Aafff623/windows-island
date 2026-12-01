@@ -1,6 +1,8 @@
 # 架构总览
 
-本文描述 AI Native Island 的运行时架构、目标代码结构、从现有文件到目标位置的迁移映射，以及对外契约清单。编码规则见 [AGENTS.md](../../AGENTS.md)、[src/AGENTS.md](../../src/AGENTS.md) 和 [src-tauri/AGENTS.md](../../src-tauri/AGENTS.md)，迁移步骤见 [refactor-plan.md](refactor-plan.md)，插件 API v1 架构见 [plugins.md](plugins.md)（进程树清理由 `win32/process_job.rs` 封装）。
+本文描述 AI Native Island 的运行时架构、目标代码结构、从现有文件到目标位置的迁移映射，以及对外契约清单。编码规则见 [AGENTS.md](../../AGENTS.md)、[src/AGENTS.md](../../src/AGENTS.md) 和 [src-tauri/AGENTS.md](../../src-tauri/AGENTS.md)，迁移步骤见 [refactor-plan.md](refactor-plan.md)。
+
+> **2026-12-01 Phase 1 说明**：产品已收敛为 Agent、日程、消息、AI 快捷窗口、文件传输五个入口；插件市场、外部插件宿主、剪贴板历史、音乐/歌词、截图/OCR/贴图、天气/时钟/倒计时、护眼/电池和旧文件中转已从当前代码移除。本文和 `plugins.md` 中的相关段落属于历史记录，当前窗口只有 `main` / `translation` / `settings`，更新默认关闭。
 
 ## 运行时架构
 
