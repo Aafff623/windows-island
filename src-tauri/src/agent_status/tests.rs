@@ -632,7 +632,7 @@ fn hooks_state_matches_what_the_installers_write() {
         codex_hooks_state(Some(&old), running, status, None),
         HookInstallState::Outdated
     );
-    let elsewhere = Path::new(r"D:\Fly Island\scripts\fly-island-agent-running.cmd");
+    let elsewhere = Path::new(r"D:\AI Native Island\scripts\fly-island-agent-running.cmd");
     assert_eq!(
         codex_hooks_state(Some(&current), elsewhere, status, None),
         HookInstallState::Outdated
@@ -1814,8 +1814,8 @@ fn a_terminal_tab_is_found_by_title_then_by_folder() {
     assert_eq!(terminal_tab_for(&tabs, None, Some("fly-island")), Some(2));
     // A short name, or one several tabs carry, picks nothing.
     assert_eq!(terminal_tab_for(&tabs, None, Some("D:")), None);
-    let twice = ["a - Fly Island".to_string(), "b - Fly Island".to_string()];
-    assert_eq!(terminal_tab_for(&twice, None, Some("Fly Island")), None);
+    let twice = ["a - AI Native Island".to_string(), "b - AI Native Island".to_string()];
+    assert_eq!(terminal_tab_for(&twice, None, Some("AI Native Island")), None);
     assert_eq!(terminal_tab_for(&tabs, None, None), None);
 }
 

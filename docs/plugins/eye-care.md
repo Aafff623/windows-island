@@ -4,9 +4,9 @@
 
 作者 / Authors：[zlohs (@zloghs)](https://github.com/zloghs)、[flyliu](https://github.com/flyl1u)。插件卡片和分组标题用宿主手绘的应用图标（`src/assets/plugins/eye-care.svg`）；[Logo 说明](../assets/eye-care/README.md) 记录随插件提交的原图形来源与许可。
 
-0.3.0 同步了 #92 的更新（岛内快捷操作、清单 `description` 等新字段），需要 Fly Island 3.4.0 及以上（`plugins/eye-care/min-app-version.txt`），旧版宿主不会被推送此版本。
+0.3.0 同步了 #92 的更新（岛内快捷操作、清单 `description` 等新字段），需要 AI Native Island 3.4.0 及以上（`plugins/eye-care/min-app-version.txt`），旧版宿主不会被推送此版本。
 
-0.2.0 将休息画面交给 Fly Island 宿主：使用同一 React 入口、主题、字体、lucide 与 SettingsLinkButton，替换固定配色的 Win32/GDI 窗口和按钮。窗口遵守[插件规范](README.md)及[插件 PR 自检](../../.github/PULL_REQUEST_TEMPLATE/plugin.md)。
+0.2.0 将休息画面交给 AI Native Island 宿主：使用同一 React 入口、主题、字体、lucide 与 SettingsLinkButton，替换固定配色的 Win32/GDI 窗口和按钮。窗口遵守[插件规范](README.md)及[插件 PR 自检](../../.github/PULL_REQUEST_TEMPLATE/plugin.md)。
 
 ## 使用与兼容
 
@@ -72,7 +72,7 @@
 
 插件市场中显示「开发中」，暂未开放安装。开发者可按[快速开始](quickstart.md)启用外部插件开发模式，用本地索引安装或更新。休息到时宿主也会清理窗口，插件进程即使停止上报，遮罩仍会消失。
 
-真实桌面验收包括多屏与混合 DPI、热插拔、折叠与贴边、托盘隐藏、退出和资源占用。原作者的单屏演示及已完成的实测记录见 [Fly Island #92](https://github.com/flyl1u/fly-island/pull/92)。
+真实桌面验收包括多屏与混合 DPI、热插拔、折叠与贴边、托盘隐藏、退出和资源占用。原作者的单屏演示及已完成的实测记录见 [AI Native Island #92](https://github.com/flyl1u/fly-island/pull/92)。
 
 ## English
 

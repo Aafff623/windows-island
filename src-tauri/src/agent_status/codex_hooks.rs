@@ -8,8 +8,8 @@ use super::{
     AGENT_RUNNING_NOTIFICATION_ARG, AGENT_SESSION_SCRIPT_FILE_NAME,
 };
 
-pub(super) const FLY_ISLAND_AGENT_HOOK_BLOCK_BEGIN: &str = "# BEGIN Fly Island Agent Status Hooks";
-pub(super) const FLY_ISLAND_AGENT_HOOK_BLOCK_END: &str = "# END Fly Island Agent Status Hooks";
+pub(super) const FLY_ISLAND_AGENT_HOOK_BLOCK_BEGIN: &str = "# BEGIN AI Native Island Agent Status Hooks";
+pub(super) const FLY_ISLAND_AGENT_HOOK_BLOCK_END: &str = "# END AI Native Island Agent Status Hooks";
 
 pub(super) fn install_codex_status_hooks(
     config_path: &Path,
@@ -60,7 +60,7 @@ type = "command"
 command = {submit_command}
 command_windows = {submit_command}
 timeout = 1
-statusMessage = "Updating Fly Island agent status"
+statusMessage = "Updating AI Native Island agent status"
 
 [[hooks.Stop]]
 [[hooks.Stop.hooks]]
@@ -68,7 +68,7 @@ type = "command"
 command = {stop_command}
 command_windows = {stop_command}
 timeout = 5
-statusMessage = "Updating Fly Island agent status"
+statusMessage = "Updating AI Native Island agent status"
 
 [[hooks.SessionStart]]
 [[hooks.SessionStart.hooks]]

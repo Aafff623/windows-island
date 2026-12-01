@@ -136,9 +136,9 @@ Read only data necessary for the feature. Third-party profiles and databases are
 
 ### 凭据 / Credentials
 
-宿主将 secret 设置保存在 Windows 凭据管理器：service `com.flyisland.app.plugins`、account `<plugin-id>/<setting-key>`。初始化时秘密只经 stdin 传给插件，不出现在 `get_plugins` 快照或 `plugins-state.json`。保存空 secret 删除条目；卸载清除清单声明的 secret。其他设置明文保存在应用数据目录的 `plugins-state.json`，不应用 text 存 token。
+宿主将 secret 设置保存在 Windows 凭据管理器：service `com.ainativeisland.app.plugins`、account `<plugin-id>/<setting-key>`。初始化时秘密只经 stdin 传给插件，不出现在 `get_plugins` 快照或 `plugins-state.json`。保存空 secret 删除条目；卸载清除清单声明的 secret。其他设置明文保存在应用数据目录的 `plugins-state.json`，不应用 text 存 token。
 
-The host stores secret settings in Windows Credential Manager with service `com.flyisland.app.plugins`, account `<plugin-id>/<setting-key>`. Secrets reach the process through initialization stdin, not `get_plugins` or `plugins-state.json`. Saving an empty secret deletes it; uninstall removes manifest-declared secrets. Nonsecret settings live in plaintext in the app-data `plugins-state.json`; never use text settings for tokens.
+The host stores secret settings in Windows Credential Manager with service `com.ainativeisland.app.plugins`, account `<plugin-id>/<setting-key>`. Secrets reach the process through initialization stdin, not `get_plugins` or `plugins-state.json`. Saving an empty secret deletes it; uninstall removes manifest-declared secrets. Nonsecret settings live in plaintext in the app-data `plugins-state.json`; never use text settings for tokens.
 
 SDK `credentials::load/save(plugin, key, …)` 使用同一命名空间；插件自己保存的凭据也必须使用本插件 id 与已声明 secret key，以便宿主卸载清理。SDK save 不代表宿主设置变更或重启。禁止秘密进入文件、命令行、stdout、stderr、截图、录屏、测试 fixture 或错误响应。宿主日志仅对初始化中已知 secret 做替换，无法替插件遮蔽本地自行读取的秘密。
 

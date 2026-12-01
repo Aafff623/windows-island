@@ -1,12 +1,12 @@
 //! Launch at startup through the current user's Run key.
 //!
-//! The Run value (its name stays `Fly Island`) starts the app with [`AUTOSTART_ARG`], so a
+//! The Run value (its name stays `AI Native Island`) starts the app with [`AUTOSTART_ARG`], so a
 //! launch at sign-in can be told from one by hand. At sign-in the desktop, Explorer and every
 //! other startup app compete for the machine, so the island then shows without taking the
 //! focus and its background services that watch other apps (QQ, WeChat, the NetEase plugin)
 //! wait a little and start one after another ([`hold_after_autostart`]). Values written by
 //! older versions and entries pointing at a removed installation are repaired in the background
-//! when Fly Island is opened by hand.
+//! when AI Native Island is opened by hand.
 
 use std::{
     io::ErrorKind,
@@ -22,7 +22,7 @@ use crate::{legacy_migration, win32::registry};
 
 /// The Run key under `HKEY_CURRENT_USER`.
 pub(super) const STARTUP_REGISTRY_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-pub(super) const STARTUP_REGISTRY_VALUE: &str = "Fly Island";
+pub(super) const STARTUP_REGISTRY_VALUE: &str = "AI Native Island";
 const STARTUP_APPROVED_RUN_KEY: &str =
     r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 /// Passed by the Run value; any other launch has no arguments.
@@ -204,19 +204,19 @@ mod tests {
 
     #[test]
     fn repairs_a_removed_installation_even_if_it_already_had_the_startup_argument() {
-        let current = Path::new(r"D:\Apps\Fly Island.exe");
-        let old = r#""C:\Program Files\Fly Island.exe" --autostart"#;
+        let current = Path::new(r"D:\Apps\AI Native Island.exe");
+        let old = r#""C:\Program Files\AI Native Island.exe" --autostart"#;
         assert_eq!(repaired_command(old, current, |_| true), Some(startup_value_for(current)));
         assert_eq!(repaired_command(old, current, |_| false), None);
     }
 
     #[test]
     fn updates_legacy_working_paths_and_keeps_their_arguments() {
-        let current = Path::new(r"D:\Apps\Fly Island.exe");
-        let repaired = repaired_command(r#"C:\Program Files\小岛\Fly Island.exe --autostart-old"#, current, |_| false);
-        assert_eq!(repaired.as_deref(), Some(r#""C:\Program Files\小岛\Fly Island.exe" --autostart --autostart-old"#));
-        assert_eq!(repaired_command(r#"C:\Program Files\Fly Island.exe --autostart"#, current, |_| false).as_deref(),
-            Some(r#""C:\Program Files\Fly Island.exe" --autostart"#));
+        let current = Path::new(r"D:\Apps\AI Native Island.exe");
+        let repaired = repaired_command(r#"C:\Program Files\小岛\AI Native Island.exe --autostart-old"#, current, |_| false);
+        assert_eq!(repaired.as_deref(), Some(r#""C:\Program Files\小岛\AI Native Island.exe" --autostart --autostart-old"#));
+        assert_eq!(repaired_command(r#"C:\Program Files\AI Native Island.exe --autostart"#, current, |_| false).as_deref(),
+            Some(r#""C:\Program Files\AI Native Island.exe" --autostart"#));
         assert_eq!(repaired_command("shell:AppsFolder", current, |_| false), None);
         assert!(is_startup_command(["--autostart"]));
         assert!(!is_startup_command(["--autostart-old"]));
@@ -225,8 +225,8 @@ mod tests {
     #[test]
     fn startup_value_quotes_paths_with_spaces_and_unicode() {
         assert_eq!(
-            startup_value_for(Path::new(r"C:\Program Files\小岛\Fly Island.exe")),
-            r#""C:\Program Files\小岛\Fly Island.exe" --autostart"#
+            startup_value_for(Path::new(r"C:\Program Files\小岛\AI Native Island.exe")),
+            r#""C:\Program Files\小岛\AI Native Island.exe" --autostart"#
         );
     }
 
@@ -241,6 +241,6 @@ mod tests {
 
     #[test]
     fn startup_contract_uses_the_current_product_name() {
-        assert_eq!(STARTUP_REGISTRY_VALUE, "Fly Island");
+        assert_eq!(STARTUP_REGISTRY_VALUE, "AI Native Island");
     }
 }

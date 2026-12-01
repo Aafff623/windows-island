@@ -10,9 +10,9 @@
 
 ## 项目概览
 
-**Fly Island**（仓库名、安装包名 `fly-island`）是 Windows 优先的桌面效率工具，以透明、无边框、始终置顶的 Tauri 悬浮岛形式运行。主要功能：待办、每日笔记与归档，外观设置与预设，媒体控制，剪贴板历史，快捷翻译，QQ 通知、QQ 邮箱和微信提醒，AI 代理状态，以及自动更新。
+**AI Native Island**（仓库名、安装包名 `fly-island`）是 Windows 优先的桌面效率工具，以透明、无边框、始终置顶的 Tauri 悬浮岛形式运行。主要功能：待办、每日笔记与归档，外观设置与预设，媒体控制，剪贴板历史，快捷翻译，QQ 通知、QQ 邮箱和微信提醒，AI 代理状态，以及自动更新。
 
-**命名**：产品名一律写 **Fly Island**（文件名、包名、链接里写 `fly-island`）。README、文章、发布说明、安装包、界面文案和新代码统一使用新名字；旧产品名只允许出现在 `src-tauri/src/legacy_migration/`、`src/shared/storage/legacyMigration.ts`、NSIS 迁移钩子和守卫白名单中，`pnpm check` 会拦截其他位置的残留。
+**命名**：产品名一律写 **AI Native Island**（文件名、包名、链接里写 `fly-island`）。README、文章、发布说明、安装包、界面文案和新代码统一使用新名字；旧产品名只允许出现在 `src-tauri/src/legacy_migration/`、`src/shared/storage/legacyMigration.ts`、NSIS 迁移钩子和守卫白名单中，`pnpm check` 会拦截其他位置的残留。
 
 **配图**：写 README、文章、发布说明时，只用 README 当前引用的图片；仓库外或 git 历史里的旧截图、旧宣传素材都已过时，不要拿来参考。
 
@@ -103,7 +103,7 @@
 - `localStorage` key（`fly-island-*`，完整清单见 [contracts.md](docs/architecture/contracts.md)）及其存储的数据格式
 - Tauri 命令名（即 Rust 函数名）、参数名，以及事件名
 - 窗口 label（`main` / `translation` / `settings` / `clipboard`）和 `?window=` 参数值
-- 应用标识 `com.flyisland.app`、开机自启注册表值 `Fly Island`、凭据管理器条目、应用数据目录下的文件名（如 `agent-status.json`）
+- 应用标识 `com.ainativeisland.app`、开机自启注册表值 `AI Native Island`、凭据管理器条目、应用数据目录下的文件名（如 `agent-status.json`）
 - 更新端点和 `latest.json` 格式
 
 名称契约统一使用新标识；迁移前用户数据由专门迁移模块兼容读取、幂等转换并在成功后清理旧值。变更时必须同步修改前后端，并在提交说明中写明迁移规则。

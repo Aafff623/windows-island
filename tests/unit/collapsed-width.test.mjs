@@ -115,7 +115,7 @@ test("short and long previews clamp to the configured ends, even with visible st
 
 test("a visible title and the current item both count; a preview replaces both", () => {
   const range = { min: 200, max: 480 };
-  const content = { text: "正在处理的任务", brand: "工作中的 Fly Island", extraWidth: 0 };
+  const content = { text: "正在处理的任务", brand: "工作中的 AI Native Island", extraWidth: 0 };
   assert.ok(width({ range, content }) > width({ range, content: { ...content, brand: null } }));
   assert.equal(width({ range, content, preview: { text: "Hi", extraWidth: 30 } }), 200);
 });

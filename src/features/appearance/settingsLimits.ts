@@ -93,12 +93,12 @@ export function normalizeExpandedScale(value: unknown) {
   return Math.round(Math.min(MAX_EXPANDED_SCALE, Math.max(MIN_EXPANDED_SCALE, scale)) * 100) / 100;
 }
 
-/** The collapsed island's items, in their default order: a running agent, then lyrics, then todos. */
-export const COLLAPSED_ITEMS: readonly CollapsedItem[] = ["agent", "lyrics", "todo", "centeredClock"];
-/** The collapsed island's layout as it always was: the light and the text, then the icons on its right. */
-export const COLLAPSED_SLOTS: readonly CollapsedSlot[] = ["pulse", "text", "mail", "shelf", "music", "agents", "clock", "weather", "battery"];
-/** The header's page dots in their default order; translation joined last (2026-11-11). */
-export const PAGE_DOTS: readonly PageDot[] = ["todo", "music", "clipboard", "shelf", "translation", "battery", "offWorkCountdown", "history"];
+/** The collapsed island's items, in their default order: a running agent, then todos. */
+export const COLLAPSED_ITEMS: readonly CollapsedItem[] = ["agent", "todo"];
+/** The collapsed island's layout: the light and the text, then the status icons on its right. */
+export const COLLAPSED_SLOTS: readonly CollapsedSlot[] = ["pulse", "text", "mail", "shelf", "agents"];
+/** The header's page dots in their default order. */
+export const PAGE_DOTS: readonly PageDot[] = ["todo", "shelf", "translation"];
 
 /** `value` when it is one of `allowed`, else `fallback`: a saved choice from an older or newer build. */
 export function oneOf<T>(allowed: readonly T[], value: unknown, fallback: T): T {

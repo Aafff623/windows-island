@@ -9,18 +9,11 @@ export const FIRST_LAUNCH_STORAGE: Readonly<Record<string, string>> = {
   "fly-island-detached-settings": "true",
   "fly-island-tray-visible": "true",
   "fly-island-auto-update": "true",
-  "fly-island-clipboard-window-pinned": "true",
   "fly-island-qq-notifications-enabled": "true",
   "fly-island-wechat-reminders-enabled": "true",
   "fly-island-wechat-message-preview-enabled": "false",
   "fly-island-wechat-hide-minimized-taskbar": "false",
   "fly-island-office-im-enabled": JSON.stringify({ dingtalk: true, feishu: true, wecom: true }),
-  "fly-island-native-plugins": JSON.stringify(["calendarMarks", "clockWeather", "antigravity", "battery"]),
-  "fly-island-native-plugins-disabled": JSON.stringify(["battery"]),
-  "fly-island-clock-weather": JSON.stringify({
-    showClock: false,
-    showWeather: true,
-  }),
   "fly-island-agent-approval": JSON.stringify({ onIsland: true, whenInFront: false }),
   "fly-island-agent-sounds": JSON.stringify({ enabled: true }),
   "fly-island-todo-remind-minutes": "1",
@@ -30,7 +23,4 @@ export const FIRST_LAUNCH_STORAGE: Readonly<Record<string, string>> = {
   }),
 };
 
-export const FIRST_LAUNCH_CLIPBOARD = {
-  enabled: true, captureImages: true, maxItems: 75, shortcut: "Alt+C", shortcutEnabled: true,
-};
 export const FIRST_LAUNCH_APP_LOG_ENABLED = true;

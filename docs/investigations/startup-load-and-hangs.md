@@ -11,7 +11,7 @@
 
 ## 后续排查（2026-11-21）
 
-- **重复登录启动**。本机 Run 同时注册了带 `--autostart` 的正式版和一份仍存在的旧工作树可执行文件，两者可能在 Windows 登录时同时启动。旧迁移还会用旧命令覆盖正式版命令。新迁移优先保留已配置的 `Fly Island` 命令和启用状态，清理重复入口。只有旧入口时，按当前可执行文件和 `--autostart` 重新注册。
+- **重复登录启动**。本机 Run 同时注册了带 `--autostart` 的正式版和一份仍存在的旧工作树可执行文件，两者可能在 Windows 登录时同时启动。旧迁移还会用旧命令覆盖正式版命令。新迁移优先保留已配置的 `AI Native Island` 命令和启用状态，清理重复入口。只有旧入口时，按当前可执行文件和 `--autostart` 重新注册。
 - **登录后卡顿**。三秒缓存过期时，调整岛屿或首次显示仍会在窗口线程上同步调用 `SHAppBarMessage`。现在只有顶部预留了工作区时，才请求后台线程刷新系统任务栏位置。窗口线程读最近一次快照继续运行，任务栏位置变化后重新定位。底部或侧边任务栏无需查询 Explorer。
 - **QQ 音乐运行时占用**。默认音频端点属于系统输出，QQ 音乐通过自己的 SMTC 会话提供曲目和播放状态。原缓存每五秒重新激活音量和电平接口，采样失败也可能反复重建。现在每五秒只核对默认设备 ID，接口在设备变化或失效时才重建。音频服务暂不可用时延后重试。常规状态轮询复用媒体工作线程上的 SMTC 管理器。
 - 本机默认设备保持不变时，两种刷新路径各测三批，每批 120 次。每次查找并激活两个接口的批次平均耗时中位数为 8.8 ms，查找并校验设备 ID 为 6.4 ms。测量值为墙钟耗时，覆盖单次端点刷新。
@@ -21,7 +21,7 @@
 
 ### 现状
 
-- Run 值 `Fly Island` 只写 `"<exe>"`，无法区分开机启动和手动启动，所有初始化在登录那一刻同时跑。
+- Run 值 `AI Native Island` 只写 `"<exe>"`，无法区分开机启动和手动启动，所有初始化在登录那一刻同时跑。
 - 首次显示 `show_ready_island → show_island → focus_window → force_foreground`：登录时对正在启动的前台程序做 `AttachThreadInput` + `SetForegroundWindow`。
 - QQ 通知监听、微信提醒监听（读微信窗口、UIA、按需写微信进程内存）、网易云插件自动安装（启动 15 秒后，可能下载、可能弹 UAC）都在启动后立刻或很快开始。
 - 每次岛屿改尺寸（`set_island_interaction` 是同步命令，跑在主线程）都调 `SHAppBarMessage` 查任务栏，它要等 Explorer 回应；登录 / 唤醒时 Explorer 正忙，主线程跟着卡。
@@ -114,10 +114,10 @@
 
 **改动**：上述五个命令改为 `async` + `spawn_blocking`，在后台线程执行；命令名、参数、返回值不变。
 
-仍需用户反馈：如果再次出现，请提供 `%LOCALAPPDATA%\com.flyisland.app` 下 WebView2 的崩溃转储和 Windows 事件查看器「应用程序」里的错误。
+仍需用户反馈：如果再次出现，请提供 `%LOCALAPPDATA%\com.ainativeisland.app` 下 WebView2 的崩溃转储和 Windows 事件查看器「应用程序」里的错误。
 
 ## 8. #80 卸载勾选删除应用数据后 AI hook 残留
 
 `src-tauri/nsis/installer-hooks.nsh` 新增 `NSIS_HOOK_PREUNINSTALL`：仅在 `$DeleteAppDataCheckboxState = 1` 且 `$UpdateMode <> 1`（不是更新时的卸载）时，在删除可执行文件之前 `ExecWait "<exe>" --remove-agent-hooks`。变量名按当前 `@tauri-apps/cli` 2.11.4 的 NSIS 模板核对过。
 
-`--remove-agent-hooks` 在 `run()` 最前面处理（单实例插件之前），复用 `remove_managed_codex_hook_block`、`remove_managed_claude_code_hooks` 和回复标记的关闭逻辑，只删 Fly Island 写入的内容；读不了或解析不了的配置文件不碰（`agent_status/uninstall.rs`，有单元测试）。
+`--remove-agent-hooks` 在 `run()` 最前面处理（单实例插件之前），复用 `remove_managed_codex_hook_block`、`remove_managed_claude_code_hooks` 和回复标记的关闭逻辑，只删 AI Native Island 写入的内容；读不了或解析不了的配置文件不碰（`agent_status/uninstall.rs`，有单元测试）。

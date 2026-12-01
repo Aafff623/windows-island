@@ -50,7 +50,7 @@ export const zhCN: SettingsPluginsText = {
     upToDate: "已是最新版本",
     failure: {
       plugin_index_unavailable: "插件目录尚未发布或暂时无法连接，请稍后重试。",
-      plugin_index_incompatible: "插件目录格式不受支持，或插件需要更新版本的 Fly Island。",
+      plugin_index_incompatible: "插件目录格式不受支持，或插件需要更新版本的 AI Native Island。",
       plugin_not_listed: "插件尚未上架，请稍后重试。",
       plugin_package_download_failed: "安装包下载失败，请检查网络后重试。",
       plugin_package_integrity_failed: "安装包校验失败，文件大小或校验和不匹配。",
@@ -115,7 +115,7 @@ export const en: SettingsPluginsText = {
     upToDate: "All up to date",
     failure: {
       plugin_index_unavailable: "The plugin catalog is not published or temporarily unreachable. Try again later.",
-      plugin_index_incompatible: "The catalog format is unsupported, or the plugin needs a newer version of Fly Island.",
+      plugin_index_incompatible: "The catalog format is unsupported, or the plugin needs a newer version of AI Native Island.",
       plugin_not_listed: "This plugin is not yet listed. Try again later.",
       plugin_package_download_failed: "Download failed. Check your connection and try again.",
       plugin_package_integrity_failed: "The download failed its size or checksum check.",

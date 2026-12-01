@@ -30,10 +30,10 @@ test("crossing the target midpoint keeps unequal widths from swapping back on th
 
 test("the collapsed island's order, cover and the page dots load with defaults", () => {
   const settings = normalizeSettings({});
-  assert.deepEqual(settings.collapsedPriority, ["agent", "lyrics", "todo", "centeredClock"]);
+  assert.deepEqual(settings.collapsedPriority, ["agent", "todo"]);
   assert.equal(settings.collapsedShowCover, true);
   assert.equal(normalizeSettings({ collapsedShowCover: false }).collapsedShowCover, false);
-  assert.deepEqual(settings.pageOrder, ["todo", "music", "clipboard", "shelf", "translation", "battery", "offWorkCountdown", "history"]);
+  assert.deepEqual(settings.pageOrder, ["todo", "shelf", "translation"]);
   assert.equal(settings.batteryDisplayMode, "percent");
   assert.equal(normalizeSettings({ batteryDisplayMode: "remaining" }).batteryDisplayMode, "remaining");
   assert.equal(normalizeSettings({ batteryDisplayMode: "alternate" }).batteryDisplayMode, "percent", "a reading that no longer exists falls back to charge");
@@ -41,12 +41,12 @@ test("the collapsed island's order, cover and the page dots load with defaults",
   assert.equal(normalizeSettings({ batteryHistoryEnabled: false }).batteryHistoryEnabled, false);
   assert.equal(normalizeSettings({ batteryHistoryEnabled: "no" }).batteryHistoryEnabled, true);
   const saved = normalizeSettings({ collapsedPriority: ["todo"], collapsedShowCover: true, pageOrder: ["shelf", "todo"] });
-  assert.deepEqual(saved.collapsedPriority, ["todo", "agent", "lyrics", "centeredClock"]);
+  assert.deepEqual(saved.collapsedPriority, ["todo", "agent"]);
   assert.equal(saved.collapsedShowCover, true);
-  assert.deepEqual(saved.pageOrder, ["shelf", "todo", "music", "clipboard", "translation", "battery", "offWorkCountdown", "history"]);
+  assert.deepEqual(saved.pageOrder, ["shelf", "todo", "translation"]);
   const reordered = normalizeSettings({ collapsedLayout: ["battery", "text", "music"], collapsedHidden: ["battery"] });
-  assert.deepEqual(reordered.collapsedLayout, ["battery", "pulse", "text", "music", "mail", "shelf", "agents", "clock", "weather"]);
-  assert.deepEqual(reordered.collapsedHidden, ["battery"]);
+  assert.deepEqual(reordered.collapsedLayout, ["pulse", "text", "mail", "shelf", "agents"]);
+  assert.deepEqual(reordered.collapsedHidden, []);
 });
 
 test("page buttons keep each supported style and default to icons", () => {

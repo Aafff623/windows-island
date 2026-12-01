@@ -1,4 +1,4 @@
-//! One-shot compatibility for installations created before the Fly Island rename.
+//! One-shot compatibility for installations created before the AI Native Island rename.
 //!
 //! All former product identifiers live here so ordinary code and documentation cannot accidentally
 //! publish them again. Every operation is best effort and can be retried safely on the next launch.
@@ -19,15 +19,15 @@ use windows::Win32::System::Registry::HKEY_CURRENT_USER;
 
 use crate::win32::registry;
 
-pub(crate) const NEW_IDENTIFIER: &str = "com.flyisland.app";
+pub(crate) const NEW_IDENTIFIER: &str = "com.ainativeisland.app";
 const OLD_IDENTIFIER: &str = "com.focusd.island";
 const OLD_STARTUP_VALUE: &str = "FocuSD Island";
-const NEW_STARTUP_VALUE: &str = "Fly Island";
+const NEW_STARTUP_VALUE: &str = "AI Native Island";
 const STARTUP_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const OLD_HOOK_SIGNATURE: &str = "focusd-agent-";
 const NEW_HOOK_SIGNATURE: &str = "fly-island-agent-";
 const OLD_HOOK_MARKER: &str = "FocuSD Agent Status Hooks";
-const NEW_HOOK_MARKER: &str = "Fly Island Agent Status Hooks";
+const NEW_HOOK_MARKER: &str = "AI Native Island Agent Status Hooks";
 const OLD_HOOK_HEADER: &str = "X-FocuSD-Hook";
 const NEW_HOOK_HEADER: &str = "X-Fly-Island-Hook";
 const OLD_RULES_FILE: &str = "rules/focusd-island-reply-marker.md";
@@ -57,10 +57,10 @@ pub(crate) fn run() -> bool {
     }
     let Some(migrated) = migrate_data_directories() else {
         crate::win32::message_box::show_warning(
-            "Fly Island",
-            "Fly Island 无法迁移旧版本的数据（文件正被占用）。数据没有丢失，请关闭正在运行的旧版本后重新打开。
+            "AI Native Island",
+            "AI Native Island 无法迁移旧版本的数据（文件正被占用）。数据没有丢失，请关闭正在运行的旧版本后重新打开。
 
-             Fly Island could not move the data from the previous version because its files are in use.              Nothing was lost: close the old version and open Fly Island again.",
+             AI Native Island could not move the data from the previous version because its files are in use.              Nothing was lost: close the old version and open AI Native Island again.",
         );
         return false;
     };
@@ -106,7 +106,7 @@ fn migrate_data_directories() -> Option<Vec<PathBuf>> {
     for root in app_data_roots() {
         for (old_name, new_name) in [
             (OLD_IDENTIFIER, NEW_IDENTIFIER),
-            (OLD_CUSTOM_IDENTIFIER, "com.flyisland.app.custom"),
+            (OLD_CUSTOM_IDENTIFIER, "com.ainativeisland.app.custom"),
         ] {
             let old = root.join(old_name);
             let new = root.join(new_name);
@@ -299,7 +299,7 @@ fn remove_legacy_hook_files(destinations: &[PathBuf]) {
     for root in app_data_roots() {
         for (old_name, new_name) in [
             (OLD_IDENTIFIER, NEW_IDENTIFIER),
-            (OLD_CUSTOM_IDENTIFIER, "com.flyisland.app.custom"),
+            (OLD_CUSTOM_IDENTIFIER, "com.ainativeisland.app.custom"),
         ] {
             let old = root.join(old_name);
             if root.join(new_name).is_dir() {
@@ -316,7 +316,7 @@ fn remove_legacy_hook_files(destinations: &[PathBuf]) {
 
 pub(crate) fn remove_hook_files_everywhere() {
     for root in app_data_roots() {
-        for directory_name in [OLD_IDENTIFIER, NEW_IDENTIFIER, OLD_CUSTOM_IDENTIFIER, "com.flyisland.app.custom"] {
+        for directory_name in [OLD_IDENTIFIER, NEW_IDENTIFIER, OLD_CUSTOM_IDENTIFIER, "com.ainativeisland.app.custom"] {
             let directory = root.join(directory_name);
             for name in OLD_HOOK_FILES.into_iter().chain([
                 "fly-island-agent-approval.ps1",
@@ -387,8 +387,8 @@ pub(crate) fn normalize_hook_text(text: &str) -> String {
                 .replace(OLD_HOOK_HEADER, NEW_HOOK_HEADER)
                 .replace(OLD_HOOK_MARKER, NEW_HOOK_MARKER)
                 .replace("focusd-island", "fly-island")
-                .replace("FocuSD Island", "Fly Island")
-                .replace("FocuSD agent", "Fly Island agent")
+                .replace("FocuSD Island", "AI Native Island")
+                .replace("FocuSD agent", "AI Native Island agent")
         })
         .collect()
 }
@@ -571,7 +571,7 @@ mod tests {
     fn hook_normalization_accepts_both_generations() {
         let old = format!("{OLD_HOOK_SIGNATURE}status.ps1\n{OLD_HOOK_MARKER}");
         assert!(contains_managed_hook_signature(&old));
-        assert_eq!(normalize_hook_text(&old), "fly-island-agent-status.ps1\nFly Island Agent Status Hooks");
+        assert_eq!(normalize_hook_text(&old), "fly-island-agent-status.ps1\nAI Native Island Agent Status Hooks");
     }
 
     #[test]

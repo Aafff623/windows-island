@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::legacy_migration;
 
-const SERVICE: &str = "com.flyisland.app.relay-accounts";
+const SERVICE: &str = "com.ainativeisland.app.relay-accounts";
 static ACCOUNTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 fn account_lock() -> Result<std::sync::MutexGuard<'static, ()>, String> {

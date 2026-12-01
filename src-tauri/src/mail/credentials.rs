@@ -4,7 +4,7 @@ use keyring::{Entry, Error as KeyringError};
 
 use crate::legacy_migration;
 
-const CREDENTIAL_SERVICE: &str = "com.flyisland.app.qq-mail";
+const CREDENTIAL_SERVICE: &str = "com.ainativeisland.app.qq-mail";
 
 pub(super) fn credential(email: &str) -> Result<Entry, String> {
     Entry::new(CREDENTIAL_SERVICE, email).map_err(|_| "无法访问 Windows 邮箱凭据。".into())

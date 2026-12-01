@@ -28,7 +28,7 @@ const QQ_APP_ID: &str = "QQ";
 const REGISTRATION_REPAIR: &str =
     include_str!("repair-qq-notification-registration.ps1");
 
-const DIAGNOSTIC_TITLE: &str = "Fly Island QQ 通知诊断";
+const DIAGNOSTIC_TITLE: &str = "AI Native Island QQ 通知诊断";
 
 const DIAGNOSTIC_BODY: &str = "这是本机通道测试，不是聊天消息。";
 
@@ -311,7 +311,7 @@ fn read_qq_notification(
     // The island's own channel test.
     if parts
         .first()
-        .is_some_and(|title| title == "Fly Island QQ notification diagnostic")
+        .is_some_and(|title| title == "AI Native Island QQ notification diagnostic")
         && parts
             .iter()
             .any(|body| body == "Local channel test; this is not a chat message.")

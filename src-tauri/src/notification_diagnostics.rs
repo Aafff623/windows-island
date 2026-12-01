@@ -14,7 +14,7 @@ pub fn verification_identifier() -> Option<String> {
     if run_id.len() != 32 || !run_id.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return None;
     }
-    Some(format!("com.flyisland.app.verification.{run_id}"))
+    Some(format!("com.ainativeisland.app.verification.{run_id}"))
 }
 
 pub fn start(app: &AppHandle) -> Result<(), String> {
@@ -36,7 +36,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         .duration_since(UNIX_EPOCH)
         .map_err(|error| error.to_string())?
         .as_millis();
-    let directory = std::env::temp_dir().join("Fly Island-notification-verification");
+    let directory = std::env::temp_dir().join("AI Native Island-notification-verification");
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
     let path = directory.join(format!("{run_id}.json"));
     let app = app.clone();

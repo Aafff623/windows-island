@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "fly-island",
+  "productName": "ai-native-island",
   "version": "3.4.9",
-  "identifier": "com.flyisland.app",
+  "identifier": "com.ainativeisland.app",
   "build": {
     "beforeDevCommand": "node scripts/stop-running-island.mjs && pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "fly-island",
+        "title": "AI Native Island",
         "width": 1100,
         "height": 460,
         "decorations": false,
@@ -27,7 +27,7 @@
       {
         "label": "translation",
         "create": false,
-        "title": "fly-island 翻译",
+        "title": "AI Native Island 翻译",
         "url": "index.html?window=translation",
         "width": 480,
         "height": 640,
@@ -44,7 +44,7 @@
       {
         "label": "settings",
         "create": false,
-        "title": "fly-island",
+        "title": "AI Native Island",
         "url": "index.html?window=settings",
         "width": 800,
         "height": 660,
@@ -62,11 +62,7 @@
   "plugins": {
     "updater": {
       "pubkey": "",
-      "endpoints": [
-        "https://github.com/flyl1u/fly-island/releases/latest/download/latest.json",
-        "https://ghfast.top/https://github.com/flyl1u/fly-island/releases/latest/download/latest.json",
-        "https://gh-proxy.com/https://github.com/flyl1u/fly-island/releases/latest/download/latest.json"
-      ],
+      "endpoints": [],
       "windows": {
         "installMode": "passive"
       }

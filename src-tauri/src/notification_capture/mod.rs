@@ -320,7 +320,7 @@ pub async fn set_notification_capture_config(
         use windows::UI::Notifications::Management::UserNotificationListenerAccessStatus as Access;
         if crate::win32::notification_access::request(&app).await? != Access::Allowed {
             return Err(
-                "Allow Fly Island to access Windows notifications in Windows Settings.".into(),
+                "Allow AI Native Island to access Windows notifications in Windows Settings.".into(),
             );
         }
     }

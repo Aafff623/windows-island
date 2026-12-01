@@ -10,7 +10,7 @@
 
 ## 更名迁移
 
-新安装使用 `%APPDATA%/com.flyisland.app` 与 `%LOCALAPPDATA%/com.flyisland.app`。启动时在创建 Tauri 窗口前，`legacy_migration` 对迁移前目录及可选 `.custom` 目录执行幂等的同卷改名（文件被刚退出的旧版本 WebView 占用时退避重试约 6 秒），仍失败则递归复制，复制完整后删除旧目录；不覆盖已存在的新目录。改名和复制都失败时弹窗说明并**直接退出**，不让 Tauri 建出空的新目录（否则旧数据再也不会被迁移），下一次启动重试。WebView localStorage 由前端入口第一个 import（`src/shared/storage/runLegacyMigration.ts`）同步把旧前缀键复制到 `fly-island-`，保证任何模块读取存储之前完成，新键优先，成功后删除旧键。凭据、自启值和回复标记文件也由同一迁移模块一次性转存并清理。Codex / Claude Code 配置里迁移前写入的 Hook 指向已搬走的脚本，setup 阶段 `agent_status/hook_migration.rs` 检测到旧签名时，对相应的那一家用设置页同一套安装函数重写一次（只替换岛屿自己的条目）。
+新安装使用 `%APPDATA%/com.ainativeisland.app` 与 `%LOCALAPPDATA%/com.ainativeisland.app`。启动时在创建 Tauri 窗口前，`legacy_migration` 对迁移前目录及可选 `.custom` 目录执行幂等的同卷改名（文件被刚退出的旧版本 WebView 占用时退避重试约 6 秒），仍失败则递归复制，复制完整后删除旧目录；不覆盖已存在的新目录。改名和复制都失败时弹窗说明并**直接退出**，不让 Tauri 建出空的新目录（否则旧数据再也不会被迁移），下一次启动重试。WebView localStorage 由前端入口第一个 import（`src/shared/storage/runLegacyMigration.ts`）同步把旧前缀键复制到 `fly-island-`，保证任何模块读取存储之前完成，新键优先，成功后删除旧键。凭据、自启值和回复标记文件也由同一迁移模块一次性转存并清理。Codex / Claude Code 配置里迁移前写入的 Hook 指向已搬走的脚本，setup 阶段 `agent_status/hook_migration.rs` 检测到旧签名时，对相应的那一家用设置页同一套安装函数重写一次（只替换岛屿自己的条目）。
 
 ## 配置迁移 / Configuration transfer（2026-11-19）
 
@@ -32,8 +32,8 @@ English: backups cover app storage and explicitly selected user-data files, impo
 | 岛屿字体、字号、刘海基准尺寸、额度环筛选 | `fly-island-settings`。字体模式为 `fontFamily`，本机字体名称为 `localFontFamily`。其他字段见 [对外契约](contracts.md) | `features/appearance/` |
 | 笔记本电池读数样式 | `fly-island-settings.batteryReadoutStyle`，缺省为经典反色。沿用跨窗口同步，不新增文件或存储 key | `features/battery/preferences.ts`、`features/appearance/storage.ts` |
 | 笔记本电池满电时隐藏 | `fly-island-settings.batteryHideWhenFull`，缺省为开启，沿用跨窗口同步 | `features/battery/preferences.ts`、`features/appearance/storage.ts` |
-| WorkBuddy 官网登录与余额 | `%LOCALAPPDATA%/com.flyisland.app/workbuddy-web/WebView2` 保存独立浏览器配置。同级 `connected` 文件记录已成功连接。积分汇总缓存在内存，有效结果缓存 5 分钟。额度读取成功后，把独立配置里的 WorkBuddy 域 Cookie 备份到 Windows 凭据管理器（`com.flyisland.app.workbuddy-web`），保留过期时间和 Cookie 属性。`cookies-active` 指向 `cookies-0`…`cookies-7` 或 `cookies-alt-0`…`cookies-alt-7` 的完整一组，旧版没有索引时读取 `cookies-0`…`cookies-7`。启动时补回缺失的可用 Cookie。官方登录凭据单独使用 `oauth-login-active` 索引和 `oauth-login-0`…`oauth-login-7` / `oauth-login-alt-0`…`oauth-login-alt-7` 两组分片（每片最多 2400 字节），完整写入后切换索引；兼容旧单条 `oauth-login`，成功保存后清理旧条目。断开时清除浏览数据、凭据管理器副本和连接标记 | `agent_status/workbuddy_connection.rs`、`agent_status/workbuddy_cookie_vault.rs`、`agent_status/workbuddy_usage.rs` |
-| Z Code Coding Plan API Key 与平台 | Windows 凭据管理器（service `com.flyisland.app.zcode-coding-plan`，account `usage`）保存 `{ platform, apiKey }`；平台为 `bigmodel` / `zai`，清除时将 Key 设为 null 并保留平台。Key 不进入 localStorage 或明文文件。API Key 优先查询，未配置时回退到 Z Code 桌面版登录；额度缓存仅在内存保存 5 分钟，设置变化后清除并立即重新查询 | `agent_status/zcode_api_key.rs`、`agent_status/zcode_usage.rs` |
+| WorkBuddy 官网登录与余额 | `%LOCALAPPDATA%/com.ainativeisland.app/workbuddy-web/WebView2` 保存独立浏览器配置。同级 `connected` 文件记录已成功连接。积分汇总缓存在内存，有效结果缓存 5 分钟。额度读取成功后，把独立配置里的 WorkBuddy 域 Cookie 备份到 Windows 凭据管理器（`com.ainativeisland.app.workbuddy-web`），保留过期时间和 Cookie 属性。`cookies-active` 指向 `cookies-0`…`cookies-7` 或 `cookies-alt-0`…`cookies-alt-7` 的完整一组，旧版没有索引时读取 `cookies-0`…`cookies-7`。启动时补回缺失的可用 Cookie。官方登录凭据单独使用 `oauth-login-active` 索引和 `oauth-login-0`…`oauth-login-7` / `oauth-login-alt-0`…`oauth-login-alt-7` 两组分片（每片最多 2400 字节），完整写入后切换索引；兼容旧单条 `oauth-login`，成功保存后清理旧条目。断开时清除浏览数据、凭据管理器副本和连接标记 | `agent_status/workbuddy_connection.rs`、`agent_status/workbuddy_cookie_vault.rs`、`agent_status/workbuddy_usage.rs` |
+| Z Code Coding Plan API Key 与平台 | Windows 凭据管理器（service `com.ainativeisland.app.zcode-coding-plan`，account `usage`）保存 `{ platform, apiKey }`；平台为 `bigmodel` / `zai`，清除时将 Key 设为 null 并保留平台。Key 不进入 localStorage 或明文文件。API Key 优先查询，未配置时回退到 Z Code 桌面版登录；额度缓存仅在内存保存 5 分钟，设置变化后清除并立即重新查询 | `agent_status/zcode_api_key.rs`、`agent_status/zcode_usage.rs` |
 | 贴边收起样式 | 原有 `fly-island-settings` 对象的 `tuckStyle` 字段：`edge` / `line` / `hidden`，缺失或非法值按 `edge`；沿用跨窗口 storage 同步，不新增文件或 key | `features/appearance/storage.ts`、`settingsDefaults.ts`、`normalizeBehaviorSettings.ts`；通过 `windows/island/useIslandWindow.ts` 同步至原生内存状态 |
 | 三色刷新和上一版颜色 | 同一 `localStorage`：`fly-island-color-refresh-v1` 为 `"1"` 时不再刷新；`fly-island-color-backup` 保存 `{ islandBackgroundColor, taskTextColor, pulseColor }`（大写 `#RRGGBB`），批量改色先备份，回退交换当前 / 备份；新用户或三色已匹配新默认值时只写标记、不新建备份，损坏备份视为空 | `features/appearance/storage.ts`；迁移流程 `colorRefresh.ts`、格式校验 `colorPalette.ts` |
 | 会话排序默认值迁移（已撤） | 2026-11-19 起不再读写 `fly-island-session-sort-recent-v1`：已存的 `agentSessionSort` 原样保留，不再把 `"status"` 改成 `"recent"` | `features/appearance/storage.ts` |
@@ -53,12 +53,12 @@ English: backups cover app storage and explicitly selected user-data files, impo
 | Claude 桌面版的用量：Claude 桌面版每次向 Anthropic 取用量（打开时约每 15 分钟）都会往自己的数据目录追加一条样本（`t` 毫秒时间、`org`、`u.fh` 5 小时已用 %、`u.sd` 7 天已用 %，以及 `so` / `sn` 等按模型的周窗口；version 1 把 `fh` / `sd` 直接放在样本里）。取所有安装里最新的一条；样本没有重置时间，所以比窗口长度还旧的窗口不显示（5 小时的超过 5 小时、7 天的超过 7 天）。没有 magpie 时，和 claude-hud 快照比谁更新就用谁，`source` 为 `claudeDesktop`；不联网、不读登录 | 只读 `plan-usage-history.json`：`%APPDATA%\Claude\`、商店版的 `%LOCALAPPDATA%\Claude-Data\<包>\` 或 `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\`（也看其下 `appdata\`），至多读 4 MiB | `agent_status/claude_desktop_usage.rs` |
 | Codex 用量（B4）：Agent 页的 Codex 额度环。读 Codex 自己写的会话记录里最新一个带额度的 `token_count` 事件（`rate_limits` 的 `primary` / `secondary`，按 `window_minutes` 分：一天以内为 5 小时、八天以内为 7 天，更长的（免费账号的 30 天窗口 43200）按天数单列为 "30d"；窗口为 null 的跳过；`limit_id` 不是 `codex` 的事件（其他额度桶）跳过；取各文件里事件时间最新的一条，不按文件修改时间——换账号后旧会话文件可能更晚被改动，但里面是旧账号的额度），每 30 秒读一次；不联网、不读 Codex 登录；Tauri 命令 `get_codex_usage`，返回和 `get_agent_usage` 相同的结构，`source` 为 `codex` | 只读 `%CODEX_HOME%` 或 `~/.codex/sessions/<年>/<月>/<日>/rollout-*.jsonl`（含长对话的分页 `-<thread>_<页>.jsonl`；最近 7 天、最新 20 个文件，各读末尾 256 KiB），以及 `archived_sessions/rollout-*.jsonl`（压缩的 `.jsonl.zst` 不读） | `agent_status/codex_usage.rs` |
 | Codex / Claude Code hook 配置 | `~/.codex/config.toml`、`~/.claude/settings.json` 中带标记的受管区块 | `agent_status` |
-| QQ 邮箱授权码、翻译 API 密钥 | Windows 凭据管理器（`com.flyisland.app.qq-mail`、`com.flyisland.app.translation`；翻译密钥按服务分条目，用户名为服务 id，DeepSeek 沿用 `deepseek`） | `qq_mail`、`translation` |
+| QQ 邮箱授权码、翻译 API 密钥 | Windows 凭据管理器（`com.ainativeisland.app.qq-mail`、`com.ainativeisland.app.translation`；翻译密钥按服务分条目，用户名为服务 id，DeepSeek 沿用 `deepseek`） | `qq_mail`、`translation` |
 | 待办 Markdown 导出 | 用户选择的目录（经过校验） | `system` |
 | 每日 Markdown 反向同步偏好 | 同一 WebView2 `localStorage`：`fly-island-todo-file-sync`，仅字符串 `"true"` 开启，默认关闭 | `features/todos/storage.ts`、`useTodoFileSyncSetting.ts` |
 | 反向同步共同基线、文件版本、待稳定采样、串行保存队列 | 仅在主窗口内存，每日期和目录一个协调器；重启用既有 `fly-island-last-saved-signature` 重建共同内容，不增加待办副本 key。每 1.5 秒读取一次，稳定变化才修改列表和笔记；导入继续写既有待办/笔记/归档 key。跨天归档前先处理文件，临时不稳定/编辑中延后，损坏文件保留后将本地数据归档并进入新一天 | `features/todos/todoMarkdownSync.ts`、`useTodoFileSync.ts`、`useTodoSaving.ts`、`useTodoRollover.ts` |
 | 同步冲突恢复副本 | 用户保存目录：`YYYY-MM-DD.conflict-<Unix 纳秒>-island.md` 与 `-file.md`，分别保留冲突前的岛屿与文件内容；只在有冲突时创建，不自动清理。写失败时尽力保存 `-write-error.md` 原文件副本 | `system/todo_sync.rs`；读取/写入 IPC 类型收口在 `features/todos/api.ts` |
-| 开机自启 | `HKCU\...\Run` 下的值 `Fly Island` | `system` |
+| 开机自启 | `HKCU\...\Run` 下的值 `AI Native Island` | `system` |
 | 剪贴板历史（条目、收藏、备注与剪贴板设置）；图片原图和 128px 缩略图 | 应用数据目录（`clipboard-history.json`；图片在 `clipboard-images/`），可在设置里移到自选文件夹，位置记在应用数据目录的 `clipboard-location.json` | `clipboard_history/store.rs`、`clipboard_history/location.rs` |
 | 剪贴板独立窗口上次关闭时的位置 | 应用数据目录（`clipboard-window.json`） | `clipboard_window/bounds.rs` |
 | 剪贴板悬停预览 | WebView2 的 `localStorage`，在 `fly-island-settings.clipboardHoverPreview` 保存。默认关闭，岛内和独立窗口共用 | `features/appearance/storage.ts` |
@@ -91,11 +91,11 @@ WebView2 localStorage 的 `fly-island-native-plugins` 记录安装的内置插�
 
 ## 插件 API v1
 
-原生应用数据目录下 `plugins-state.json` 保存安装清单、启用状态、非秘密插件 settings、开发模式与索引 URL；临时原子写文件 `plugins-state.json.tmp`。这是需要在前端启动前恢复进程的安装注册表，不扩展或迁移现有 fly-island-settings。秘密存 Windows 凭据管理器 service `com.flyisland.app.plugins`，account `<id>/<setting-key>`，只经 stdin 发给对应插件，不返回前端。
+原生应用数据目录下 `plugins-state.json` 保存安装清单、启用状态、非秘密插件 settings、开发模式与索引 URL；临时原子写文件 `plugins-state.json.tmp`。这是需要在前端启动前恢复进程的安装注册表，不扩展或迁移现有 fly-island-settings。秘密存 Windows 凭据管理器 service `com.ainativeisland.app.plugins`，account `<id>/<setting-key>`，只经 stdin 发给对应插件，不返回前端。
 
 `plugins/<id>/` 存经索引校验的包；`.staging-<id>` / `.backup-<id>` 只用于安装事务。`plugin-logs/<id>.log` 保存有限 stderr。额度、会话和通知仅在内存，停用清空，不落盘。开发目录路径记录在注册表，卸载不会删除开发目录。
 
-豆包独立登录取得的 Cookie 也写入凭据管理器 `doubao/cookie`。旧插件自己的 `%APPDATA%/com.flyisland.app/plugins/doubao/cookie.txt` 仅在凭据保存成功后迁移并删除；不读取或修改用户日常浏览器 profile。
+豆包独立登录取得的 Cookie 也写入凭据管理器 `doubao/cookie`。旧插件自己的 `%APPDATA%/com.ainativeisland.app/plugins/doubao/cookie.txt` 仅在凭据保存成功后迁移并删除；不读取或修改用户日常浏览器 profile。
 
 仓库内 `artifacts/plugins/` 为忽略的 zip 与 plugins-index.json 构建产物；本地测试数据在 node_modules/.cache/plugin-tests/。插件 crate 的 target 不入库。
 
@@ -133,8 +133,8 @@ Antigravity 额度缓存升级为版本 2，在原字段外增加 `fiveHour`、`
 
 居中时钟偏好保存在 `fly-island-centered-clock`，默认 24 小时制、不显示秒和日期；卸载保留。折叠内容优先级 `collapsedPriority` 缺少 `centeredClock` 时在末尾补齐。
 
-中转站账号整体保存在 Windows 凭据管理器 service `com.flyisland.app.relay-accounts`。索引 `index` 为 `{ chunks, generation }`；新分片命名 `chunk-<generation>-<n>`，成功切换索引后删除旧代。兼容没有 generation 的 `chunk-<n>`。账号不写入 localStorage 或日志，IPC 只返回配置和遮罩，保留非秘密 `userId`；余额仅在内存缓存。
+中转站账号整体保存在 Windows 凭据管理器 service `com.ainativeisland.app.relay-accounts`。索引 `index` 为 `{ chunks, generation }`；新分片命名 `chunk-<generation>-<n>`，成功切换索引后删除旧代。兼容没有 generation 的 `chunk-<n>`。账号不写入 localStorage 或日志，IPC 只返回配置和遮罩，保留非秘密 `userId`；余额仅在内存缓存。
 
-Apple Music 媒体令牌保存在凭据 service `com.flyisland.app.apple-music-lyrics`、account `media-user-token`。`lyricsAppleMusic` 布尔开关沿用 `fly-island-settings`，缺失默认 false。歌词仍缓存于 `lyrics-cache/`，使用令牌 SHA-256 区分账号；不保存原始令牌到文件。
+Apple Music 媒体令牌保存在凭据 service `com.ainativeisland.app.apple-music-lyrics`、account `media-user-token`。`lyricsAppleMusic` 布尔开关沿用 `fly-island-settings`，缺失默认 false。歌词仍缓存于 `lyrics-cache/`，使用令牌 SHA-256 区分账号；不保存原始令牌到文件。
 
 增强 OCR 资源仅在显式下载后写入 `app_data_dir()/screenshot-ocr/ppocr-v4-ort-1.22/`，固定模型、字典、DLL 和许可证；`.download` 是未完成的暂存目录，完整校验后一次改名生效。卸载插件保留下载，模型不进入安装包，识别图片不上传。截图贴图临时 PNG 沿用 `app_data_dir()/pinned-images/`，关闭窗口清理。

@@ -69,15 +69,15 @@ const BLOCK_END: &str = "<!-- /fly-island: reply marker -->";
 
 /// The instruction, in the island's own words.
 const BLOCK_BODY: &str = "\
-## Reply status marker (added by Fly Island)
+## Reply status marker (added by AI Native Island)
 
-End every reply with one extra line that holds only one of these characters, so Fly Island can show what this session is waiting for:
+End every reply with one extra line that holds only one of these characters, so AI Native Island can show what this session is waiting for:
 
 - `↩` you asked the user a question, or need their decision or input, before you can go on
 - `⋯` you are waiting for a background task you started yourself (a background command, a subagent) and will continue on your own
 - `✓` the work is finished and nothing is needed from the user
 
-Write the character alone on the last line, without backticks, and nothing after it. To stop, switch off \"Reply status marker\" in Fly Island's Settings → AI Agent, which deletes this file.";
+Write the character alone on the last line, without backticks, and nothing after it. To stop, switch off \"Reply status marker\" in AI Native Island's Settings → AI Agent, which deletes this file.";
 
 pub(super) fn block() -> String {
     format!("{BLOCK_START}\n{BLOCK_BODY}\n{BLOCK_END}")

@@ -190,7 +190,7 @@ mod tests {
 
     #[test]
     fn missing_keys_and_values_read_as_none() {
-        let missing_key = r"Software\Fly Island\NoSuchKey";
+        let missing_key = r"Software\AI Native Island\NoSuchKey";
         assert_eq!(read_string(HKEY_CURRENT_USER, missing_key, "Value"), None);
         assert_eq!(
             read_string(HKEY_LOCAL_MACHINE, CURRENT_VERSION, "NoSuchValue"),

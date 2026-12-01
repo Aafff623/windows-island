@@ -50,7 +50,7 @@ for (const file of trackedFiles()) {
   if (occurrences.length === 0) continue;
   const cap = ALLOWLIST.get(file);
   if (cap === undefined) {
-    for (const index of occurrences) violations.push(`${file}:${lineNumber(text, index)}: 产品名是 Fly Island，旧名只能出现在迁移模块`);
+    for (const index of occurrences) violations.push(`${file}:${lineNumber(text, index)}: 产品名是 AI Native Island，旧名只能出现在迁移模块`);
   } else if (occurrences.length > cap) {
     violations.push(`${file}: ${occurrences.length} legacy markers exceeds allowlist cap ${cap}`);
   }

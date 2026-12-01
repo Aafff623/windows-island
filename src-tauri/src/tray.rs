@@ -120,7 +120,7 @@ pub(crate) fn build_tray(app: &App) -> tauri::Result<()> {
     }) });
 
     let mut tray = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip("Fly Island")
+        .tooltip("AI Native Island")
         .menu(&menu)
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match event.id.as_ref() {

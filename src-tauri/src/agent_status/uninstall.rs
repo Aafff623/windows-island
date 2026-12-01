@@ -127,7 +127,7 @@ mod tests {
     #[test]
     fn only_the_island_hooks_come_out_of_claude_settings() {
         let ours = super::super::claude_hooks::claude_code_status_hook_entry(
-            Path::new("C:/Users/me/AppData/Roaming/com.flyisland.app/fly-island-agent-status.ps1"),
+            Path::new("C:/Users/me/AppData/Roaming/com.ainativeisland.app/fly-island-agent-status.ps1"),
             "completed",
         );
         let mut config = json!({

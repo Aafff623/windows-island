@@ -21,7 +21,7 @@ For release users and source builds, use the in-app installer:
 The installer writes the hook scripts to the current user's app data directory:
 
 ```text
-%APPDATA%\com.flyisland.app\
+%APPDATA%\com.ainativeisland.app\
 ```
 
 It then updates:
@@ -31,7 +31,7 @@ It then updates:
 %USERPROFILE%\.claude\settings.json
 ```
 
-The operation is repeatable. Running **安装/修复** again rewrites fly-island's managed hooks to the current app-data script path and removes older fly-island hook entries that referenced development paths such as `D:\Fly Island\scripts`. fly-island hooks under events it no longer writes are removed too, and an event left with no hooks is dropped.
+The operation is repeatable. Running **安装/修复** again rewrites fly-island's managed hooks to the current app-data script path and removes older fly-island hook entries that referenced development paths such as `D:\AI Native Island\scripts`. fly-island hooks under events it no longer writes are removed too, and an event left with no hooks is dropped.
 
 While the approval endpoint runs (approving on the island), Claude Code also gets the approval hooks: an HTTP `PermissionRequest` hook, a `PreToolUse` hook for `AskUserQuestion`, and an activity hook on `PostToolUse`, `PostToolUseFailure`, `PermissionDenied`, `Stop`, `SubagentStop` and `UserPromptSubmit`. The activity hook runs `curl.exe` (part of Windows 10 and 11) in the background (`"async": true`) to post the hook's input to `/claude/activity`; it never delays Claude Code, and with the island closed it gives up after a second. It lets the island close a card whose request was already answered in the terminal (docs/architecture/agent-island-interaction.md, 第 2 条). Installs from before 2026-11-07 lack it and show as needing repair.
 
@@ -85,7 +85,7 @@ With `notification`, the script copies the hook's stdin JSON (session id, the ev
 
 The settings page reads `get_agent_hooks_state` when it opens and after **安装/修复**. It builds the hooks Install/Repair would write and compares: each agent is `current` when all of them are there as written, `outdated` when fly-island hooks differ (for example installed before the `Notification` hook, or pointing at an old script folder), or `notInstalled`; it also reports whether the app-data scripts differ from the ones in this build. When anything is outdated, the page shows a yellow notice and highlights **安装/修复**; nothing is changed until the user clicks it. Design notes: [architecture/agent-session-title.md](architecture/agent-session-title.md).
 
-**Bringing the window forward**: Windows refuses to activate another app's window unless the island got the last input, so the island attaches to the foreground thread's input first (`win32::window::force_foreground`). If Windows still keeps the window behind, its taskbar button flashes and the click counts as found. **Diagnosing**: each click appends one line to `agent-focus.log` in the app data folder (`%APPDATA%\com.flyisland.app`), naming each step and its result (for example `process=registry(5), tab=process, window=orca | focused`), without window titles or conversation text; ask for it when someone reports "没找到对应的窗口". An ended session that was never seen running by an island with this version cannot be traced and says so ("会话可能已经关掉了").
+**Bringing the window forward**: Windows refuses to activate another app's window unless the island got the last input, so the island attaches to the foreground thread's input first (`win32::window::force_foreground`). If Windows still keeps the window behind, its taskbar button flashes and the click counts as found. **Diagnosing**: each click appends one line to `agent-focus.log` in the app data folder (`%APPDATA%\com.ainativeisland.app`), naming each step and its result (for example `process=registry(5), tab=process, window=orca | focused`), without window titles or conversation text; ask for it when someone reports "没找到对应的窗口". An ended session that was never seen running by an island with this version cannot be traced and says so ("会话可能已经关掉了").
 
 ## Session Source
 
@@ -136,13 +136,13 @@ When a session's parent chain breaks before its terminal (Git Bash's fork and ex
 
 A session in a terminal (Windows Terminal, an editor's terminal, WezTerm, Orca) has no such link: its tab is selected as described here. After an extension link the editor's terminal is not looked for, as the session has none. A Codex thread split over several rollout files (`rollout-<time>-<thread>_<page>.jsonl`) is found by any of its pages.
 
-**VS Code** and editors built on it (Cursor, Windsurf, VSCodium, Trae, Kiro) have no way to select one of their terminals from outside. With the **Fly Island extension** (`tixxin.fly-island`, source in `packages/vscode-extension/`) installed in that editor, after the editor window comes to the front the island opens `<scheme>://tixxin.fly-island/focus?pids=<session process chain>&title=<session title>` (`vscode`, `vscode-insiders`, `cursor`, `windsurf`, `vscodium`, `trae`, `kiro`). The editor hands the link to the window used last, which is the one just brought forward, and the extension shows the terminal whose shell is one of those processes, or else the only terminal named like the session; it does nothing when none matches. The island first looks for a `tixxin.fly-island-<version>` folder in the editor's extensions folder (`~/.vscode/extensions`, `~/.cursor/extensions`, ...; ignoring ones listed in `.obsolete`), since opening the link without the extension would make the editor offer to install it. It also skips the link when Windows kept the window behind. The log notes `editor-terminal=sent`, `no-extension` or `failed`.
+**VS Code** and editors built on it (Cursor, Windsurf, VSCodium, Trae, Kiro) have no way to select one of their terminals from outside. With the **AI Native Island extension** (`tixxin.fly-island`, source in `packages/vscode-extension/`) installed in that editor, after the editor window comes to the front the island opens `<scheme>://tixxin.fly-island/focus?pids=<session process chain>&title=<session title>` (`vscode`, `vscode-insiders`, `cursor`, `windsurf`, `vscodium`, `trae`, `kiro`). The editor hands the link to the window used last, which is the one just brought forward, and the extension shows the terminal whose shell is one of those processes, or else the only terminal named like the session; it does nothing when none matches. The island first looks for a `tixxin.fly-island-<version>` folder in the editor's extensions folder (`~/.vscode/extensions`, `~/.cursor/extensions`, ...; ignoring ones listed in `.obsolete`), since opening the link without the extension would make the editor offer to install it. It also skips the link when Windows kept the window behind. The log notes `editor-terminal=sent`, `no-extension` or `failed`.
 
 ## WorkBuddy 登录态与续期
 
-Fly Island 用独立的 WebView2 配置登录 WorkBuddy 官网。首次读到积分后，官网 Cookie 备份到 Windows 凭据管理器。重启 Fly Island 或 Windows 后，应用会补回仍可用的 Cookie，包括没有 `Expires` 的会话 Cookie。备份写入成功后才切换到新副本。
+AI Native Island 用独立的 WebView2 配置登录 WorkBuddy 官网。首次读到积分后，官网 Cookie 备份到 Windows 凭据管理器。重启 AI Native Island 或 Windows 后，应用会补回仍可用的 Cookie，包括没有 `Expires` 的会话 Cookie。备份写入成功后才切换到新副本。
 
-连接成功后，Fly Island 在隐藏窗口访问用量页，让官网按原有流程请求 `/console/account`。读取积分确认会话有效后，更新凭据副本。应用根据 `session` 和 `session_2` 的可见期限，在首次观察到的剩余期限约用去 80% 前后安排访问，最长间隔 30 分钟。缺少到期时间时每 30 分钟访问一次。窗口只在用户主动点击「去登录」时显示。
+连接成功后，AI Native Island 在隐藏窗口访问用量页，让官网按原有流程请求 `/console/account`。读取积分确认会话有效后，更新凭据副本。应用根据 `session` 和 `session_2` 的可见期限，在首次观察到的剩余期限约用去 80% 前后安排访问，最长间隔 30 分钟。缺少到期时间时每 30 分钟访问一次。窗口只在用户主动点击「去登录」时显示。
 
 缺少 Cookie、网络错误、请求超时或网页加载失败会显示「暂时读不到 WorkBuddy 积分」，后台按 30 秒、1 分钟、2 分钟、5 分钟、10 分钟、15 分钟退避。恢复后重新按正常间隔读取。经过恢复仍连续两次收到服务器明确拒绝，且两次相隔至少 1 分钟时，才显示「WorkBuddy 登录已过期」并清除凭据副本。
 
@@ -153,7 +153,7 @@ Fly Island 用独立的 WebView2 配置登录 WorkBuddy 官网。首次读到积
 After using the in-app installer, run these commands with the app-data scripts:
 
 ```powershell
-$dir = Join-Path $env:APPDATA 'com.flyisland.app'
+$dir = Join-Path $env:APPDATA 'com.ainativeisland.app'
 & "$dir\fly-island-agent-running.cmd" codex
 powershell -NoProfile -ExecutionPolicy Bypass -File "$dir\fly-island-agent-status.ps1" codex completed
 

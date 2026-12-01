@@ -1,4 +1,4 @@
-//! What to answer while one of Fly Island's own windows is in front (B2-4).
+//! What to answer while one of AI Native Island's own windows is in front (B2-4).
 //!
 //! When a full-screen app exits or is minimized, Windows often hands the foreground to the
 //! island or the settings window. #73 made that case keep the last answer, so that the island

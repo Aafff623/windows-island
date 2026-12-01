@@ -17,8 +17,8 @@
 
 不会写 Antigravity 的文件、安装钩子，会话标题与回复也不会写入诊断日志。点击会话会切到已打开的 Antigravity 窗口；没有打开时不启动它。
 
-In **Settings → Plugins**, install Antigravity by [lilipeng0615-cyber](https://github.com/lilipeng0615-cyber). Fly Island reads Antigravity's local conversation store read-only and, for quota, asks its language server on `127.0.0.1` only after confirming that the port belongs to an Antigravity process (no proxy, no redirects, 3-second limit, silent on failure). Nothing is read or requested while the plugin is not installed and enabled.
+In **Settings → Plugins**, install Antigravity by [lilipeng0615-cyber](https://github.com/lilipeng0615-cyber). AI Native Island reads Antigravity's local conversation store read-only and, for quota, asks its language server on `127.0.0.1` only after confirming that the port belongs to an Antigravity process (no proxy, no redirects, 3-second limit, silent on failure). Nothing is read or requested while the plugin is not installed and enabled.
 
-The quota indicator stays visible while installed, enabled and selected. The last successful model snapshot is cached in Fly Island’s own cache directory and survives restarts; it contains no credentials. Fresh numbers still require Antigravity’s language server. Unknown or expired windows show dim arcs instead of old percentages. Disk snapshots older than seven days are ignored.
+The quota indicator stays visible while installed, enabled and selected. The last successful model snapshot is cached in AI Native Island’s own cache directory and survives restarts; it contains no credentials. Fresh numbers still require Antigravity’s language server. Unknown or expired windows show dim arcs instead of old percentages. Disk snapshots older than seven days are ignored.
 
 双窗口接口返回 `response.groups[].buckets[]` 的 `window`、`remainingFraction`、`resetTime`、`disabled`。禁用桶跳过；缺失的 5 小时／每周窗口显示暂无数据。旧模型余额缓存只保留模型信息。

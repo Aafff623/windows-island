@@ -11,7 +11,7 @@ use tauri::webview::{
 
 use super::workbuddy_auth::CookieMetadata;
 
-const SERVICE: &str = "com.flyisland.app.workbuddy-web";
+const SERVICE: &str = "com.ainativeisland.app.workbuddy-web";
 const ACTIVE_ENTRY: &str = "cookies-active";
 /// Each Credential Manager blob holds at most 2560 bytes.
 const CHUNK_BYTES: usize = 2400;

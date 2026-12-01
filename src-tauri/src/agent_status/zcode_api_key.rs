@@ -3,7 +3,7 @@
 use keyring::Entry;
 use serde::{Deserialize, Serialize};
 
-const SERVICE: &str = "com.flyisland.app.zcode-coding-plan";
+const SERVICE: &str = "com.ainativeisland.app.zcode-coding-plan";
 const USER: &str = "usage";
 const SETTINGS_ERROR: &str = "zcode_api_key:storage";
 

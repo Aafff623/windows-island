@@ -1,4 +1,4 @@
-﻿; NSIS installer hooks for Fly Island's identifier migration.
+﻿; NSIS installer hooks for AI Native Island's identifier migration.
 ; The former manufacturer key is read only here so an automatic update keeps the
 ; existing install directory and one uninstall entry. The old key is removed after
 ; the new template has written its own registration.
@@ -24,7 +24,7 @@
 
 !macro NSIS_HOOK_POSTINSTALL
   ; Show the requested publisher in Windows' installed-apps list.
-  WriteRegStr SHCTX "${UNINSTKEY}" "Publisher" "flyl1u"
+  WriteRegStr SHCTX "${UNINSTKEY}" "Publisher" "AI Native Island"
   ; The new registration is authoritative; remove the stale manufacturer branch.
   DeleteRegKey HKCU "Software\${LEGACY_MANUFACTURER}"
 !macroend
@@ -37,7 +37,7 @@
   ; The generated template removes the product-name value (fly-island); the
   ; migration contract uses the title shown to users, so clean both spellings.
   ${If} $UpdateMode <> 1
-    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Fly Island"
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "AI Native Island"
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${LEGACY_STARTUP_VALUE}"
   ${EndIf}
   ${If} $DeleteAppDataCheckboxState = 1

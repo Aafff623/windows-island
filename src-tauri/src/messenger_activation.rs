@@ -37,7 +37,7 @@ mod tests {
             let window = CreateWindowExW(
                 WINDOW_EX_STYLE::default(),
                 w!("STATIC"),
-                w!("Fly Island activation test"),
+                w!("AI Native Island activation test"),
                 WS_POPUP,
                 0,
                 0,

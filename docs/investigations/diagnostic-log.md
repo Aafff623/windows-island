@@ -1,4 +1,4 @@
-# Fly Island 诊断日志
+# AI Native Island 诊断日志
 
 ## 如何收集
 
@@ -25,7 +25,7 @@ ZIP 内包含：
 | `island / hover、drag_start、drag_blocked、drag_end、tray_hide` | 指针进入 / 离开原生命中区；拖动开始、被拒、释放位置、吸回顶边或收进托盘。不会记录每次指针移动。 |
 | `window / apply_stage_geometry、stage_failed` | 目标显示器的物理边界、目标位置、缩放、窗口高度、顶部保留区和实际是否计划动画；原因区分已保存位置、跟随指针/前台、主屏和回退。结果未变不重复。 |
 | `window / topology、monitor` | 显示器拓扑变更和逐屏快照，包含主屏标记；仅用于观测，不修改窗口行为。 |
-| `fullscreen / foreground` | 发生活跃状态、屏幕覆盖或系统信号变化时记前台窗口类名、进程文件名、是否覆盖显示器和 Windows 通知信号。若 Fly Island 自己在前台并沿用上次结果，`retained=true`，未读取的判定输入标为 `not_read`。 |
+| `fullscreen / foreground` | 发生活跃状态、屏幕覆盖或系统信号变化时记前台窗口类名、进程文件名、是否覆盖显示器和 Windows 通知信号。若 AI Native Island 自己在前台并沿用上次结果，`retained=true`，未读取的判定输入标为 `not_read`。 |
 | `media / session` | SMTC 会话 AUMID（桌面程序路径只取文件名）和播放状态，切换时记录，不记录曲名、歌词、专辑或播放进度。 |
 | `weather / city_search、locate、locate_fallback、forecast` | 请求搜索语言、输入长度及返回城市数；定位方式、回退原因及耗时；天气查询结果与耗时。位置只记城市级名称和一位小数坐标，不记搜索原文、IP、请求 URL 或响应正文。 |
 | `plugin / netease_operation` | 网易云插件安装/卸载结果与原生错误类别。其他插件的启动信息在启动头，现有 stderr 只记录安全分类。 |
