@@ -3,7 +3,7 @@ import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton
 import { SettingsRow } from "../../components/settings/SettingsRow";
 import { SettingsToggleRow } from "../../components/settings/SettingsToggleRow";
 import { useTelegramNotifications } from "../../features/messages/telegram/useTelegramNotifications";
-import { PluginIcon } from "../../features/plugins/PluginIcon";
+import { Send } from "lucide-react";
 import { useTranslation } from "../../i18n";
 
 /** The installed Telegram plugin's group on the Messages page: its receive switch and access. */
@@ -14,7 +14,7 @@ export function TelegramSettingsGroup() {
   const needsAccess = snapshot.enabled && (snapshot.status === "permissionRequired" || snapshot.status === "permissionDenied");
   const error = actionError || snapshot.error || (needsAccess ? t.qq.status[snapshot.status] : null);
 
-  return <SettingsGroup anchor="telegram" icon={<PluginIcon id="telegram" size={16} />}
+  return <SettingsGroup anchor="telegram" icon={<Send size={16} strokeWidth={1.5} />}
     title={t.settings.plugins.market.items.telegram.name}
     footer={error ? <span className="messages-settings__error" role="alert">{error}</span> : labels.telegramHint}>
     <SettingsToggleRow title={labels.telegramReceive} checked={snapshot.enabled} onChange={(enabled) => void setEnabled(enabled)} />

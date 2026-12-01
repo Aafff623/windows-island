@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useQQNotifications } from "../../features/messages/qq-notifications/QQNotifications";
 import { useWeChatReminders } from "../../features/messages/wechat/WeChatReminders";
 import { useMail } from "../../features/messages/mail/MailPanel";
-import { usePluginPreview } from "../../features/messages/pluginNotifications";
 import { useOfficeIm } from "../../features/messages/office-im/useOfficeIm";
 import { useTelegramNotifications } from "../../features/messages/telegram/useTelegramNotifications";
 import { latestMessagePreview, type MessagePreview } from "../../features/messages/messagePreview";
@@ -24,18 +23,16 @@ export function useIslandNotices(settings: IslandSettings, { mode, isTucked, qui
   const qqNotifications = useQQNotifications(canPreviewMessages, previewSeconds);
   const wechatReminders = useWeChatReminders(canPreviewMessages, { previewSeconds });
   const qqMail = useMail(canPreviewMessages, { previewSeconds, autoCopyOtp: settings.autoCopyOtp, previewBody: settings.messageAutoExpand });
-  // Plugin previews keep their own 8 s unless an adaptive or game-mode duration applies.
-  const pluginPreview = usePluginPreview(canPreviewMessages, settings.messageAutoExpand || quiet ? previewSeconds : undefined);
   const office = useOfficeIm(canPreviewMessages, previewSeconds);
   const telegram = useTelegramNotifications(canPreviewMessages, previewSeconds, true);
   // Kept while the cursor is on it, and counted as showing, so the island neither opens under the
   // cursor nor slides back mid-read; not in game mode, where clicks pass through it.
   useNotificationCapture();
-  const latest = useLatestPreview(qqNotifications, wechatReminders, pluginPreview, qqMail, office.preview, telegram.preview);
+  const latest = useLatestPreview(qqNotifications, wechatReminders, null, qqMail, office.preview, telegram.preview);
   const preview = useHeldPreview(latest, !quiet, (held) =>
     held.source !== "telegram" || telegram.snapshot.items.some(({ id }) => id === held.telegramId));
   const hasMessagePreview = Boolean(
-    qqNotifications.preview || wechatReminders.preview || qqMail.preview || pluginPreview || office.preview || telegram.preview || preview,
+    qqNotifications.preview || wechatReminders.preview || qqMail.preview || office.preview || telegram.preview || preview,
   );
   return { qqNotifications, wechatReminders, qqMail, telegram, preview, hasMessagePreview };
 }

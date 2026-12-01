@@ -1,6 +1,4 @@
 import type { IslandSettings } from "../appearance/types";
-import { NATIVE_PLUGIN_IDS } from "../plugins/native/catalog";
-import { loadNativePluginStates } from "../plugins/native/storage";
 import { logDiagnostic } from "./api";
 
 export function diagnosticIslandSettings(settings: IslandSettings) {
@@ -16,8 +14,4 @@ export function diagnosticIslandSettings(settings: IslandSettings) {
 
 export function logStartupSettings(settings: IslandSettings) {
   logDiagnostic("startup", "settings", diagnosticIslandSettings(settings));
-  const plugins = loadNativePluginStates();
-  for (const id of NATIVE_PLUGIN_IDS) {
-    if (plugins.installed[id]) logDiagnostic("startup", "builtin_plugin", { id, enabled: plugins.enabled[id] });
-  }
 }

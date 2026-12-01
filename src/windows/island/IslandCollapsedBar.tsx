@@ -5,8 +5,6 @@ import type { BatterySnapshot } from "../../features/battery/snapshot";
 import type { BatteryDisplayMode, BatteryReadoutStyle } from "../../features/battery/preferences";
 import { BatteryStatusButton } from "../../features/battery/BatteryStatusButton";
 import { AgentProviderIcon } from "../../features/agent-status/AgentProviderIcon";
-import { BatteryAlertPopup } from "../../features/device-battery/BatteryAlertPopup";
-import type { BatteryAlert } from "../../features/device-battery/lowBattery";
 import type { QuotaAlert } from "../../features/agent-status/quotaAlerts";
 import { QuotaAlertPopup } from "../../features/agent-status/QuotaAlertPopup";
 import type { AgentSession } from "../../features/agent-status/session";
@@ -89,7 +87,6 @@ type IslandCollapsedBarProps = {
   shelfCount: number | null;
   /** Claude's or Codex's usage reaching the alert level, or resetting; it takes the place of the text while shown. */
   quotaAlert?: QuotaAlert | null;
-  batteryAlert?: BatteryAlert | null;
   /** A todo round reaching its reminder before the end; it takes the place of the text while shown. */
   agentVisualState: AgentVisualState;
   onOpenPage: (page: IslandPage) => void;
@@ -137,7 +134,6 @@ export function IslandCollapsedBar({
   showMusic,
   shelfCount,
   quotaAlert = null,
-  batteryAlert = null,
   agentVisualState,
   onOpenPage,
   onOpenMessages,
@@ -148,7 +144,7 @@ export function IslandCollapsedBar({
   const offWork = useWorkCountdown();
   const clockWeather = useClockWeather();
   const centeredClock = useCenteredClock();
-  const centeredClockVisible = centeredClock.installed && collapsedItem === "centeredClock" && !preview && !quotaAlert && !batteryAlert;
+  const centeredClockVisible = centeredClock.installed && collapsedItem === "centeredClock" && !preview && !quotaAlert;
   const clockWeatherVisible = clockWeather.installed && clockWeather.settings.showClock
     && !(centeredClock.installed && (centeredClock.settings.showTime || centeredClock.settings.showDate));
   const weatherOn = clockWeather.installed && clockWeather.settings.showWeather && collapsedLayout.includes("weather");
@@ -193,7 +189,7 @@ export function IslandCollapsedBar({
   };
 
   const reader = Boolean(noticeReader && preview && !isExpanded && !isTucked);
-  const contentKey = quotaAlert || batteryAlert ? "alert" : (showCollapsedText ? collapsedItem : null) ?? "idle";
+  const contentKey = quotaAlert ? "alert" : (showCollapsedText ? collapsedItem : null) ?? "idle";
 
   // The text and the status icons, placed in the order Settings → Appearance arranged.
   const slots: Record<CollapsedSlot, ReactNode> = {
@@ -238,7 +234,7 @@ export function IslandCollapsedBar({
               if (preview) {
                 openPreview(preview);
               } else {
-                onOpenPage(batteryAlert ? "plugin:device-battery" : page);
+                onOpenPage(page);
               }
             }
           }}
@@ -248,7 +244,7 @@ export function IslandCollapsedBar({
           <CollapsedMessageContent preview={preview} enabled={!isExpanded && !isTucked} contentKey={contentKey}>
             {quotaAlert ? (
               <QuotaAlertPopup alert={quotaAlert} />
-            ) : batteryAlert ? <BatteryAlertPopup alert={batteryAlert} /> : <>
+            ) : <>
             {contentKey === "idle" && offWork.installed && (
               <CollapsedCountdown active={!isExpanded && !isTucked} onOpen={() => onOpenPage("offWorkCountdown")} />
             )}

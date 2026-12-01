@@ -1,5 +1,4 @@
-export { usePlugins } from "./usePlugins";
-export { PLUGINS_ENABLED } from "../releaseFlags.ts";
-export { runPluginAction } from "./api";
-export type { PluginsSnapshot, PluginQuota, PluginNotification } from "./api";
 export * from "./native";
+
+/** External plugin runtime is not part of this product any more. */
+export const PLUGINS_ENABLED = false;

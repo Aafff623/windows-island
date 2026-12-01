@@ -1,7 +1,6 @@
 import { AgentHooksSettingsSection } from "../../features/agent-status/AgentHooksSettingsSection";
 import { AgentReplyMarkerSettings } from "../../features/agent-status/AgentReplyMarkerSettings";
 import { useAgentStatusSettings } from "../../features/agent-status/useAgentStatusSettings";
-import { PluginPageGroups } from "./PluginSettingsGroup";
 
 /**
  * Settings → AI Agent → Connection: installing and repairing the Claude Code and Codex hooks, each
@@ -15,7 +14,6 @@ export function AgentConnectSettingsPage() {
     <>
       <AgentHooksSettingsSection {...agentStatus} />
       <AgentReplyMarkerSettings />
-      <PluginPageGroups page="agentConnect" />
     </>
   );
 }

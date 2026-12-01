@@ -8,7 +8,6 @@ import { RelayQuotaRings } from "./RelayQuotaRing";
 import { WorkbuddyQuotaRing } from "./WorkbuddyQuotaRing";
 import { AGENT_PROVIDER_LABELS } from "./status";
 import "./AgentQuotaRings.css";
-import { PluginQuotaRings } from "./PluginQuotaRings";
 
 export { QUOTA_COLORS } from "./quotaColors";
 
@@ -28,7 +27,6 @@ export function AgentQuotaRings({ usages: given }: { usages?: AgentUsages }) {
       {usages.dsh ? <DshQuotaRing usage={usages.dsh} now={usages.readAt} /> : usages.dshProblem && <DshProblemNote problem={usages.dshProblem} />}
       {usages.workbuddy && <WorkbuddyQuotaRing usage={usages.workbuddy} now={Math.max(usages.readAt, usages.workbuddy.updatedAt)} />}
       {usages.relay && <RelayQuotaRings usage={usages.relay} now={usages.readAt} />}
-      <PluginQuotaRings items={usages.plugins ?? []} />
     </div>
   );
 }

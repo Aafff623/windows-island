@@ -1,28 +1,14 @@
-import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppearanceSettingsPage } from "./AppearanceSettingsPage";
 import { DEFAULT_SETTINGS_CATEGORY, settingsGroups, type SettingsCategory } from "./categories";
 import { GeneralSettingsPage } from "./GeneralSettingsPage";
 import { AgentSettingsPage } from "./AgentSettingsPage";
 import { AgentConnectSettingsPage } from "./AgentConnectSettingsPage";
-import { ClipboardSettingsPage } from "./ClipboardSettingsPage";
 import { LayoutEditor } from "./LayoutEditor";
-import { MusicSettingsPage } from "./MusicSettingsPage";
 import { MessagesSettingsPage } from "./MessagesSettingsPage";
-import { PluginsSettingsPage } from "./PluginsSettingsPage";
-import { DeviceBatterySettings } from "../../features/device-battery/DeviceBatterySettings";
-import { standalonePages } from "../../features/plugins/placement.ts";
-import { usePlacedPlugins } from "../../features/plugins/usePlacedPlugins";
-import { PluginPageGroups } from "./PluginSettingsGroup";
-import { useAvailableCategory, useOpenPluginSettings } from "./usePluginPageNavigation";
-import { ClockWeatherSettingsPage } from "./ClockWeatherSettingsPage";
-import { CenteredClockSettingsPage } from "./CenteredClockSettingsPage";
-import { ScreenshotPluginSettings } from "./ScreenshotPluginSettings";
-import { OffWorkCountdownSettingsPage } from "./OffWorkCountdownSettingsPage";
-import { BatterySettings } from "../../features/battery/BatterySettings";
 import { SETTINGS_FOCUS_STORAGE_KEY, takeFocusRequest, requestPanelPreview } from "./storage";
 import { TodosSettingsPage } from "./TodosSettingsPage";
 import { TranslationSettingsPage } from "./TranslationSettingsPage";
-import { AboutSettingsPage } from "./AboutSettingsPage";
 import { DEFAULT_SETTINGS, withAppearanceFrom } from "../../features/appearance/settings";
 import { ResetAppearanceButton } from "../../features/appearance/ResetAppearanceButton";
 import { withColorBackup } from "../../features/appearance/storage";
@@ -33,22 +19,6 @@ import { useSaveDirectorySetting } from "../../features/todos/useSaveDirectorySe
 import { useLocale } from "../../i18n";
 import { useCategoryTitle } from "./useCategoryTitle";
 import { useSettingsSearch, type SettingsSearchTarget } from "./useSettingsSearch";
-
-type PluginSettingsPageProps = {
-  settings: IslandSettings;
-  onSettingsChange: (settings: IslandSettings | ((current: IslandSettings) => IslandSettings)) => void;
-};
-
-/** Plugin pages with controls of their own; a packaged plugin's manifest settings follow below. */
-const STANDALONE_SETTINGS_PAGES: Partial<Record<SettingsCategory, ComponentType<PluginSettingsPageProps>>> = {
-  clockWeather: ClockWeatherSettingsPage,
-  centeredClock: CenteredClockSettingsPage,
-  screenshot: ScreenshotPluginSettings,
-  "plugin:offWorkCountdown": OffWorkCountdownSettingsPage,
-  devices: DeviceBatterySettings,
-  battery: ({ settings, onSettingsChange }) => <BatterySettings preferences={settings}
-    onChange={(patch) => onSettingsChange((current) => ({ ...current, ...patch }))} />,
-};
 
 /**
  * Every settings page with its sidebar. Shown as a page of the island or in the
@@ -78,18 +48,10 @@ export function SettingsPanel({
   const saveDirectory = useSaveDirectorySetting();
   const [category, setCategory] = useState<SettingsCategory>(DEFAULT_SETTINGS_CATEGORY);
   const [searchTarget, setSearchTarget] = useState<SettingsSearchTarget | null>(null);
-  const placed = usePlacedPlugins();
   const categoryTitle = useCategoryTitle();
-  const pluginPages = standalonePages(placed);
-  const categoryList = useMemo(
-    () => settingsGroups(pluginPages.map((plugin) => plugin.category as SettingsCategory)).flatMap((group) => group.categories),
-    [pluginPages],
-  );
-  const openPluginSettings = useOpenPluginSettings(setCategory);
+  const categoryList = useMemo(() => settingsGroups().flatMap((group) => group.categories), []);
 
   const pageFor = (entry: SettingsCategory) => {
-    const pluginPage = pluginPages.find((plugin) => plugin.category === entry);
-    const CustomPage = STANDALONE_SETTINGS_PAGES[entry];
     return (
       <>
         {entry === "general" && (
@@ -116,14 +78,8 @@ export function SettingsPanel({
           <MessagesSettingsPage settings={settings} qqNotifications={qqNotifications} wechatReminders={wechatReminders} onSettingsChange={setSettings} />
         )}
         {entry === "translation" && <TranslationSettingsPage settings={settings} onSettingsChange={setSettings} />}
-        {entry === "clipboard" && <ClipboardSettingsPage settings={settings} onSettingsChange={setSettings} />}
-        {entry === "music" && <MusicSettingsPage settings={settings} onSettingsChange={setSettings} />}
         {entry === "agents" && <AgentSettingsPage settings={settings} onSettingsChange={setSettings} onOpenConnect={() => setCategory("agentConnect")} />}
         {entry === "agentConnect" && <AgentConnectSettingsPage />}
-        {pluginPage && CustomPage && <CustomPage settings={settings} onSettingsChange={setSettings} />}
-        {pluginPage && <PluginPageGroups page={pluginPage.category} />}
-        {entry === "plugins" && <PluginsSettingsPage settings={settings} onSettingsChange={setSettings} onOpenSettings={openPluginSettings} />}
-        {entry === "about" && <AboutSettingsPage />}
       </>
     );
   };
@@ -146,7 +102,7 @@ export function SettingsPanel({
     setCategory(next);
   }, [clearSearch]);
 
-  const activeCategory = useAvailableCategory(category, placed, changeCategory);
+  const activeCategory = categoryList.includes(category) ? category : DEFAULT_SETTINGS_CATEGORY;
   const highlightSaveDirectory = saveDirectory.highlight;
 
   // The island asks for the save path when an export has nowhere to go; it lives on the todos page.
@@ -159,11 +115,7 @@ export function SettingsPanel({
     const section = takeFocusRequest();
     if (section === "savePath") focusSavePath();
     if (section === "translation") changeCategory("translation");
-    if (section === "music") changeCategory("music");
-    if (section === "devices") changeCategory("devices");
     if (section === "mail") changeCategory("messages");
-    if (section === "updates") changeCategory("about");
-    if (section === "plugins") changeCategory("plugins");
   }, [changeCategory, focusSavePath]);
 
   useEffect(() => {

@@ -6,15 +6,12 @@ import { AgentQuotaSettings } from "../../features/agent-status/AgentQuotaSettin
 import { ZcodeApiKeySettingsRow } from "../../features/agent-status/ZcodeApiKeySettingsRow";
 import { RelayAccountSettingsRow } from "../../features/agent-status/RelayAccountSettingsRow";
 import { WorkbuddySignInRow } from "../../features/agent-status/WorkbuddySignInRow";
-import { NATIVE_AGENTS, useNativeAgents } from "../../features/agent-status/nativeAgents";
+import { useNativeAgents } from "../../features/agent-status/nativeAgents";
 import { AGENT_PROVIDER_LABELS } from "../../features/agent-status/status";
-import { PluginIcon } from "../../features/plugins/PluginIcon";
-import type { NativePluginId } from "../../features/plugins/native/catalog";
 import type { IslandSettings } from "../../features/appearance/types";
 import { useTranslation } from "../../i18n";
 import { ModuleSwitchSection } from "./ModuleSwitchSection";
 import { AgentSessionListSettings } from "./AgentSessionListSettings";
-import { PluginPageGroups } from "./PluginSettingsGroup";
 
 /**
  * Settings → AI Agent → AI sessions: the module switch, the title on the collapsed island,
@@ -33,17 +30,6 @@ export function AgentSettingsPage({
 }) {
   const t = useTranslation();
   const native = useNativeAgents(settings);
-  /** An installed Agent plugin's own group: its switch and whatever else it needs set. */
-  const agentPluginGroup = (id: NativePluginId) => {
-    const agent = NATIVE_AGENTS.find((item) => item.id === id);
-    if (!agent) return null;
-    return <SettingsGroup anchor={agent.id} icon={<PluginIcon id={agent.id} size={16} />} title={AGENT_PROVIDER_LABELS[agent.id]}>
-      <SettingsToggleRow title={t.settings.agent.sources.showOnIsland} description={t.settings.agent.sources.native[agent.id]}
-        checked={settings[agent.setting]} onChange={(checked) => onSettingsChange({ ...settings, [agent.setting]: checked })} />
-      {agent.id === "zcode" && <ZcodeApiKeySettingsRow polling={settings.agentStatusEnabled && native.zcode && (settings.agentQuotaSources.includes("zcode") || settings.agentQuotaAlertPercent > 0)} />}
-      {agent.id === "relay" && <RelayAccountSettingsRow polling={settings.agentStatusEnabled && native.relay && (settings.agentQuotaSources.includes("relay") || settings.agentQuotaAlertPercent > 0)} />}
-    </SettingsGroup>;
-  };
 
   return (
     <>
@@ -78,6 +64,12 @@ export function AgentSettingsPage({
       </SettingsGroup>
       <AgentQuotaSettings sources={settings.agentQuotaSources} offered={(source) => source === "kimiCode" || source === "zcode" || source === "antigravity" || source === "relay" ? native[source] : true}
         onChange={(agentQuotaSources) => onSettingsChange({ ...settings, agentQuotaSources })} />
+      <SettingsGroup title={AGENT_PROVIDER_LABELS.zcode}>
+        <ZcodeApiKeySettingsRow polling={settings.agentStatusEnabled && native.zcode && (settings.agentQuotaSources.includes("zcode") || settings.agentQuotaAlertPercent > 0)} />
+      </SettingsGroup>
+      <SettingsGroup title={AGENT_PROVIDER_LABELS.relay}>
+        <RelayAccountSettingsRow polling={settings.agentStatusEnabled && native.relay && (settings.agentQuotaSources.includes("relay") || settings.agentQuotaAlertPercent > 0)} />
+      </SettingsGroup>
       <SettingsGroup title={t.settings.agent.sessionTitleSection}>
         <SettingsToggleRow
           title={t.settings.agent.sessionTitle}
@@ -88,7 +80,6 @@ export function AgentSettingsPage({
       </SettingsGroup>
       <AgentSessionListSettings settings={settings} onSettingsChange={onSettingsChange} />
       <AgentAlertSettings settings={settings} onSettingsChange={onSettingsChange} />
-      <PluginPageGroups page="agents" renderNative={agentPluginGroup} />
     </>
   );
 }

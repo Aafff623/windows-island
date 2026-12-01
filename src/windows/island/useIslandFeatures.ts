@@ -4,15 +4,12 @@ import type { MessageView } from "../../features/messages/Messages";
 import type { MailController } from "../../features/messages/mail/MailPanel";
 import { useOfficeSources } from "../../features/messages/office-im/useOfficeIm";
 import { getCaptureConfig, listenCaptureChanged } from "../../features/notification-capture/api";
-import { useNativePlugins, usePlugins } from "../../features/plugins";
-import { PLUGIN_RUNTIME_ENABLED } from "../../features/releaseFlags.ts";
-import { islandPageFor, pluginPagesFrom, resolveIslandPage, resolveMessageSource, type IslandFeatures } from "./features";
+import { islandPageFor, resolveIslandPage, resolveMessageSource, type IslandFeatures } from "./features";
 import type { IslandPage } from "./types";
 import type { IslandModeReason } from "./diagnosticMode";
 
 type IslandFeatureOptions = {
   settings: IslandSettings;
-  clipboardEnabled: boolean;
   qqEnabled: boolean;
   wechatEnabled: boolean;
   telegramEnabled: boolean;
@@ -27,14 +24,11 @@ type IslandFeatureOptions = {
 };
 
 /**
- * The modules switched on, and the island kept consistent with them: an open page or
- * message source that gets switched off moves to one still on, opening a page that is
- * off opens the first one on instead (or nothing when all are off), and switching mail
- * off pauses its sync until it is switched back on.
+ * The core modules switched on, and the island kept consistent with them: an
+ * open page or message source that gets switched off moves to one still on.
  */
 export function useIslandFeatures({
   settings,
-  clipboardEnabled,
   qqEnabled,
   wechatEnabled,
   telegramEnabled,
@@ -46,8 +40,6 @@ export function useIslandFeatures({
   setMessageSource,
   openIslandPage,
 }: IslandFeatureOptions) {
-  const plugins = usePlugins();
-  const nativePlugins = useNativePlugins();
   const office = useOfficeSources();
   const [captureEnabled, setCaptureEnabled] = useState(false);
   useEffect(() => {
@@ -61,20 +53,13 @@ export function useIslandFeatures({
     }).catch(() => {});
     return () => { cancelled = true; off?.(); };
   }, []);
-  const hasPluginMessages = Object.values(plugins.registry.installed).some((p) => p.enabled && p.manifest.contributes.includes("notifications"));
-  const pluginPages = useMemo(
-    () => (PLUGIN_RUNTIME_ENABLED ? pluginPagesFrom(plugins.registry.installed, plugins.live) : []),
-    [plugins],
-  );
+
   const features = useMemo<IslandFeatures>(() => ({
     history: captureEnabled,
-    plugin: hasPluginMessages,
     dingtalk: office.dingtalk,
     feishu: office.feishu,
     wecom: office.wecom,
     todo: settings.todoEnabled,
-    music: settings.musicEnabled,
-    clipboard: clipboardEnabled,
     shelf: settings.shelfEnabled,
     qq: qqEnabled,
     wechat: wechatEnabled,
@@ -82,10 +67,8 @@ export function useIslandFeatures({
     qqMail: settings.mailEnabled,
     agents: settings.agentStatusEnabled,
     translation: settings.translationEnabled && settings.translationTarget === "island",
-    pluginPages,
     battery: hasBattery,
-    offWorkCountdown: nativePlugins.offWorkCountdown,
-  }), [clipboardEnabled, qqEnabled, settings.agentStatusEnabled, settings.mailEnabled, settings.musicEnabled, settings.shelfEnabled, settings.todoEnabled, settings.translationEnabled, settings.translationTarget, wechatEnabled, hasBattery, telegramEnabled, hasPluginMessages, pluginPages, office.dingtalk, office.feishu, office.wecom, nativePlugins.offWorkCountdown, captureEnabled]);
+  }), [qqEnabled, settings.agentStatusEnabled, settings.mailEnabled, settings.shelfEnabled, settings.todoEnabled, settings.translationEnabled, settings.translationTarget, wechatEnabled, hasBattery, telegramEnabled, office.dingtalk, office.feishu, office.wecom, captureEnabled]);
 
   useEffect(() => {
     const next = islandPageFor(page, features, settings.clipboardDetached);

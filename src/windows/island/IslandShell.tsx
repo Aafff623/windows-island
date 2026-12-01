@@ -3,7 +3,6 @@ import { shoulderedShapeCss } from "../../features/appearance/cornerShape";
 import { isGlass } from "../../features/appearance/settings";
 import { useRef, type CSSProperties, type ReactNode, type TransitionEvent } from "react";
 import type { AgentSession } from "../../features/agent-status/session";
-import type { BatteryAlert } from "../../features/device-battery/lowBattery";
 import type { QuotaAlert } from "../../features/agent-status/quotaAlerts";
 import type { AgentVisualState } from "../../features/agent-status/status";
 import type { CollapsedItem, CollapsedSlot, IslandCornerShape, IslandShape, Material, PageButtonStyle, PageDot, TuckStyle } from "../../features/appearance/types";
@@ -15,7 +14,6 @@ import type { WeChatRemindersController } from "../../features/messages/wechat/W
 import type { TelegramNotificationsController } from "../../features/messages/telegram/useTelegramNotifications";
 import { useTranslation } from "../../i18n";
 import type { IslandFeatures } from "./features";
-import { isPluginPage } from "./features";
 import { IslandCollapsedBar } from "./IslandCollapsedBar";
 import type { BatteryPowerEstimate } from "../../features/battery/powerEstimate";
 import type { BatterySnapshot } from "../../features/battery/snapshot";
@@ -107,7 +105,6 @@ type IslandShellProps = {
   shelfCount: number | null;
   /** Claude's or Codex's usage reaching the alert level, or resetting. */
   quotaAlert?: QuotaAlert | null;
-  batteryAlert?: BatteryAlert | null;
   onOpenPage: (page: IslandPage) => void;
   onWindowDragStart: (fromHeader?: boolean) => void;
   onCollapse: () => void;
@@ -188,7 +185,6 @@ export function IslandShell({
   features,
   shelfCount,
   quotaAlert = null,
-  batteryAlert = null,
   onOpenPage,
   onWindowDragStart,
   onCollapse,
@@ -212,7 +208,7 @@ export function IslandShell({
   const { handleGlassPointerMove, resetGlassPointer } = useGlassPointer(isLiquidGlass);
   const isPreparing = useIslandPreparing(isExpanded);
   const islandRef = useRef<HTMLElement>(null);
-  const wheelSwitches = !isExpanded && !isTucked && !preview && !quotaAlert && !batteryAlert;
+  const wheelSwitches = !isExpanded && !isTucked && !preview && !quotaAlert;
   useCollapsedWheelSwitch(islandRef, wheelSwitches ? onSwitchCollapsedItem ?? null : null);
   const tuckMorphClass = useTuckMorph(isTucked, tuckStyle);
   const contentRef = usePageFadeIn<HTMLDivElement>(page, mode);
@@ -223,7 +219,7 @@ export function IslandShell({
   const className = [
     "island",
     `island--${mode}`,
-    `island--${isPluginPage(page) ? "plugin" : page}`,
+    `island--${page}`,
     `island--material-${material}`,
     isPreparing && !isExpanded ? "island--preparing" : "",
     isDetached || islandShape === "capsule" ? "island--detached" : "island--docked",
@@ -331,10 +327,9 @@ export function IslandShell({
             agentSession={agentSession}
             agentSessionCount={features.agents ? activeAgentSessionCount : null}
             mediaState={mediaState}
-            showMusic={features.music}
+            showMusic={features.music === true}
             shelfCount={shelfCount}
             quotaAlert={quotaAlert}
-            batteryAlert={batteryAlert}
             agentVisualState={agentVisualState}
             onOpenPage={onOpenPage}
             onOpenMessages={onOpenMessages}

@@ -1,6 +1,6 @@
 import { SettingsGroup } from "../../components/settings/SettingsGroup";
 import { SettingsToggleRow } from "../../components/settings/SettingsToggleRow";
-import { PluginIcon } from "../../features/plugins/PluginIcon";
+import { Building2 } from "lucide-react";
 import type { NativePluginId } from "../../features/plugins/native/catalog";
 import { OFFICE_SOURCES } from "../../features/messages/messagePreview";
 import { useOfficeImEnabled, useOfficeImSnapshot } from "../../features/messages/office-im/useOfficeIm";
@@ -18,7 +18,7 @@ export function OfficeImSettingsGroup({ id }: { id: NativePluginId }) {
   const footer = error
     ? <span className="messages-settings__error" role="alert">{error}</span>
     : t.settings.plugins.market.officeHint(t.messages.sourceLabels[source]);
-  return <SettingsGroup anchor={source} icon={<PluginIcon id={source} size={16} />}
+  return <SettingsGroup anchor={source} icon={<Building2 size={16} strokeWidth={1.5} />}
     title={t.settings.plugins.market.items[source].name} footer={footer}>
     <SettingsToggleRow title={t.messages.office.receive(t.messages.sourceLabels[source])}
       checked={enabled[source]} onChange={(on) => setEnabled(source, on)} />

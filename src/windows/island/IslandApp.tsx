@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { useIslandScreenshot } from "./useIslandScreenshot";
 import { visibleCollapsedSlots } from "../../features/appearance/collapsedLayout";
 // First: the message panels it loads bring CSS that must come before the page panels' and the shell's.
-import { useLowBatteryAlert } from "../../features/device-battery/useLowBatteryAlert";
 import { quotaAlertText } from "../../features/agent-status/QuotaAlertPopup";
 import { collapsedMessageText } from "../../features/messages/messagePreview";
 import { useIslandNotices } from "./useIslandNotices";
@@ -49,7 +48,6 @@ import { useMessageView } from "./useMessageView";
 import { useSettingsPageHeight } from "./useSettingsPageHeight";
 import { useIslandMemoryPressure } from "./useIslandMemoryPressure";
 import { useIslandPickerOpen } from "../../lib/islandPicker";
-import { usePluginAlerts } from "./usePluginAlerts";
 import { TODO_DATE_PICKER_EXPANDED_ISLAND_HEIGHT } from "./layout";
 // Must stay the last import: IslandApp.css overrides the feature styles above.
 import "./IslandApp.css";
@@ -102,7 +100,6 @@ export function IslandApp() {
 
   const { features, openEnabledPage } = useIslandFeatures({
     settings,
-    clipboardEnabled: clipboardHistory.settings.enabled,
     qqEnabled: qqNotifications.snapshot.enabled,
     wechatEnabled: wechatReminders.snapshot.enabled,
     telegramEnabled: telegram.active,
@@ -114,12 +111,6 @@ export function IslandApp() {
     setMessageSource,
     openIslandPage,
   });
-  const batteryAlert = useLowBatteryAlert(
-    features.pluginPages?.some((entry) => entry.id === "device-battery") ?? false,
-    mode === "collapsed" && !isTucked && !game.quiet && !hasMessagePreview && quotaAlert === null,
-  );
-  // Eye Care's break time opens the island when the screen time is up and keeps it open.
-  usePluginAlerts(features, openIslandPage, collapseIsland, game.quiet);
   const collapsed = mode === "collapsed" && !isTucked;
   const { collapsedTaskTitle, collapsedTodoCount, collapsedItem, peekedAgent, switchCollapsedItem, collapsedIslandWidth: collapsedWidthTarget, statusFit, idleDisplay, todoRotation, collapsedTimer } =
     useCollapsedTodo(
@@ -135,7 +126,7 @@ export function IslandApp() {
         activeIds: settings.todoEnabled ? activeTodoIds : [], timers: settings.todoEnabled ? timers : [],
         // The extra is the source icon and the spacing round the sender's dot, or the code's button.
         notice: collapsed && preview ? { text: collapsedMessageText(preview, t.messages), extraWidth: preview.otpCode ? 140 : 30 } : null,
-        alertText: quotaAlert ? quotaAlertText(quotaAlert, t.agent.quota) : batteryAlert ? t.deviceBattery.lowAlert(batteryAlert.name, batteryAlert.percent) : null },
+        alertText: quotaAlert ? quotaAlertText(quotaAlert, t.agent.quota) : null },
     );
   const collapsedCover = collapsedItem === "lyrics" ? cover : null;
   const notice = useMessageNotice(preview, settings, { mode, isTucked, quiet: game.quiet, collapsedIslandWidth: collapsedWidthTarget });
@@ -161,8 +152,6 @@ export function IslandApp() {
   });
   const { fileShelf, isShelfDropping } = useIslandShelf(settings, navigation);
   const pickerOpen = useIslandPickerOpen();
-  // The plugin page open, if any: its page fits the entries and buttons the plugin reports.
-  const pluginPage = features.pluginPages?.find((info) => info.page === page);
   const expandedIslandHeight = Math.max(pickerOpen && page === "todo" ? TODO_DATE_PICKER_EXPANDED_ISLAND_HEIGHT : 0, getExpandedIslandHeight({
     page,
     todoPageMode,
@@ -181,7 +170,6 @@ export function IslandApp() {
     agentAlertRowHeight: agentCardHeight,
     settingsContentHeight,
     shelfItems: fileShelf.items.length,
-    pluginPanel: pluginPage ? { rows: pluginPage.rows, actions: pluginPage.actions, note: pluginPage.note } : undefined,
     showBatteryHistory: settings.batteryHistoryEnabled,
   }));
   const scheme = useDocumentTheme(settings);
@@ -215,7 +203,7 @@ export function IslandApp() {
     quiet: game.quiet,
     browserOnIslandMonitor: game.browserOnIslandMonitor,
     hasMessagePreview,
-    namesAgent: settings.showCollapsedText && collapsedItem === "agent" && !quotaAlert && !batteryAlert,
+    namesAgent: settings.showCollapsedText && collapsedItem === "agent" && !quotaAlert,
     openEnabledPage,
   });
 
@@ -298,7 +286,6 @@ export function IslandApp() {
         features={features}
         shelfCount={settings.shelfEnabled && settings.shelfShowCount ? fileShelf.items.length : null}
         quotaAlert={quotaAlert}
-        batteryAlert={batteryAlert}
         onOpenPage={openEnabledPage}
         onWindowDragStart={startIslandDrag}
         onCollapse={collapseIsland}
@@ -323,17 +310,12 @@ export function IslandApp() {
           onDetachedSettingsChange={(value) => void changePresentation(value)}
           onSettingsHeight={reportSettingsHeight}
           features={features}
-          battery={battery.snapshot}
-          batteryHistory={battery.history}
-          batteryEstimate={battery.estimate}
           qqMail={qqMail}
           qqNotifications={qqNotifications}
           wechatReminders={wechatReminders}
           telegram={telegram}
           messageSource={messageSource}
           openMessages={openMessages}
-          media={media}
-          clipboard={clipboard}
           agentSessions={listedAgentSessions}
           unseenAgentSessions={unseenAgentSessions}
           agentRemoval={agentRemoval}

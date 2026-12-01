@@ -12,9 +12,6 @@ mod lyrics;
 mod media_control;
 mod media_plugins;
 mod legacy_migration;
-mod plugin_host;
-mod eye_care;
-mod device_battery;
 mod release_flags;
 mod messenger_activation;
 mod notification_diagnostics;
@@ -145,10 +142,6 @@ pub fn run() {
             }
             system::fullscreen::start(app.handle());
             media_plugins::init(app.handle());
-            if let Err(error) = plugin_host::init(app.handle()) {
-                eprintln!("failed to initialize plugins: {error}");
-            }
-            app_log::record_plugins(app.handle());
             agent_status::reply_marker::init();
             agent_status::workbuddy_connection::init(app.handle());
             if !isolated {
@@ -170,9 +163,6 @@ pub fn run() {
             agent_approval;
             media_control;
             media_plugins;
-            plugin_host;
-            eye_care;
-            device_battery;
             lyrics;
             clipboard_history;
             translation;
@@ -194,7 +184,6 @@ pub fn run() {
                     clipboard_window::remember_bounds(handle);
                     agent_approval::shutdown();
                     wechat_reminders::shutdown();
-                    plugin_host::shutdown(handle);
                 }
             })
         });

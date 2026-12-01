@@ -1,7 +1,6 @@
 import type { AgentUsage, DshProblem, DshUsage, RelayUsage, UsageWindow, WorkbuddyUsage } from "./api";
 import type { AgentQuotaSource } from "../appearance/types";
 import type { HoverCardLine } from "../../components/IslandHoverCard";
-import type { PluginQuota } from "../plugins";
 import type { Translations } from "../../i18n/types";
 
 /**
@@ -63,7 +62,6 @@ export function withoutPastWindows(usage: AgentUsage | null, now: number): Agent
 
 /** Claude's and Codex's usage as last read, and when (for staleness and countdowns). */
 export type AgentUsages = {
-  plugins?: PluginQuota[];
   claude: AgentUsage | null;
   codex: AgentUsage | null;
   dsh?: DshUsage | null;
@@ -94,7 +92,6 @@ export function filterQuotaUsages(usages: AgentUsages, sources: readonly AgentQu
     antigravity: sources.includes("antigravity") ? usages.antigravity : null,
     relay: sources.includes("relay") ? usages.relay : null,
     readAt: usages.readAt,
-    plugins: usages.plugins,
   };
 }
 
@@ -124,7 +121,7 @@ export function quotaRings(usage: AgentUsage | null): { outer: UsageWindow | nul
 
 /** The Agent page reserves one row when at least one selected source has data. */
 export function usageLineCount(usages: AgentUsages): number {
-  return quotaRings(usages.claude) || quotaRings(usages.codex) || quotaRings(usages.kimi ?? null) || quotaRings(usages.zcode ?? null) || quotaRings(usages.antigravity ?? null) || usages.dsh?.wallets.length || usages.dshProblem || usages.workbuddy || usages.relay?.accounts.length || usages.plugins?.length ? 1 : 0;
+  return quotaRings(usages.claude) || quotaRings(usages.codex) || quotaRings(usages.kimi ?? null) || quotaRings(usages.zcode ?? null) || quotaRings(usages.antigravity ?? null) || usages.dsh?.wallets.length || usages.dshProblem || usages.workbuddy || usages.relay?.accounts.length ? 1 : 0;
 }
 
 type UsageText = Translations["agent"]["usage"];

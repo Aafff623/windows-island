@@ -31,18 +31,3 @@ pub(super) fn record(app: &AppHandle) {
         event(Category::Startup, "taskbar", &[("reason", "launch"), ("edge", edge), ("auto_hide", &auto_hide.to_string())]);
     });
 }
-
-pub(crate) fn record_plugins(app: &AppHandle) {
-    use tauri::Manager;
-    let Some(host) = app.try_state::<crate::plugin_host::PluginHost>() else {
-        event(Category::Startup, "plugins", &[("reason", "host_unavailable")]);
-        return;
-    };
-    let installed = host.public_snapshot().registry.installed;
-    event(Category::Startup, "plugins", &[("reason", "launch"), ("count", &installed.len().to_string())]);
-    for (id, plugin) in installed.iter().take(96) {
-        event(Category::Startup, "plugin", &[
-            ("reason", "launch"), ("id", id), ("version", &plugin.manifest.version), ("enabled", &plugin.enabled.to_string()),
-        ]);
-    }
-}

@@ -2,15 +2,13 @@ use std::{collections::BTreeMap, path::Path};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::Manager;
-use crate::{agent_status::transfer::AgentTransfer, clipboard_history::transfer::ClipboardTransfer,
-    plugin_host::transfer::PluginTransfer};
+use crate::{agent_status::transfer::AgentTransfer, clipboard_history::transfer::ClipboardTransfer};
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct TransferFiles {
     pub launch_at_startup: bool,
     pub agents: AgentTransfer,
-    pub plugins: PluginTransfer,
     pub clipboard: ClipboardTransfer,
     pub data: BTreeMap<String, Value>,
     pub assets: BTreeMap<String, String>,
@@ -33,7 +31,6 @@ pub(super) async fn collect(app: &tauri::AppHandle, history: bool) -> Result<Tra
     let files = TransferFiles {
         launch_at_startup: crate::system::startup::get_launch_at_startup()?,
         agents: crate::agent_status::transfer::export(app).await?,
-        plugins: crate::plugin_host::transfer::export(&root),
         clipboard: tauri::async_runtime::spawn_blocking(move || crate::clipboard_history::transfer::export(history))
             .await.map_err(|error| error.to_string())??,
         data, assets: super::assets::collect(&root)?,
@@ -46,7 +43,6 @@ impl TransferFiles {
     pub(super) fn includes_history(&self) -> bool { self.clipboard.includes_history() }
 
     pub(super) fn validate(&self) -> Result<(), String> {
-        self.plugins.validate()?;
         self.clipboard.validate()?;
         super::assets::validate(&self.assets)?;
         for (name, value) in &self.data {
@@ -75,9 +71,6 @@ impl TransferFiles {
         for name in super::assets::collect(root)?.keys() {
             plan.entry(root.join(name)).or_insert(None);
         }
-        let (registry, missing, pending) = self.plugins.plan(root)?;
-        plan.insert(root.join("plugins-state.json"), Some(serde_json::to_vec_pretty(&registry).map_err(|e| e.to_string())?));
-        plan.insert(root.join("plugins-restore.json"), Some(pending));
-        Ok((plan, missing))
+        Ok((plan, Vec::new()))
     }
 }

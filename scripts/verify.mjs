@@ -46,11 +46,7 @@ const runPnpm = (label, args, env) => run(label, process.execPath, [pnpm, ...arg
 const runCargo = (label, args) => run(label, "cargo", args, testsEnv);
 
 async function nativeTests() {
-  // The host tests launch this example and share its debug target directory.
-  const fixture = await runCargo("Plugin test fixture", ["build", "--locked", "--manifest-path", "plugins/example-hello/Cargo.toml"]);
-  if (!fixture.passed) return [fixture];
-  const host = await runCargo("Rust host tests", ["test", "--locked", "--manifest-path", "src-tauri/Cargo.toml"]);
-  return [fixture, host];
+  return [await runCargo("Rust host tests", ["test", "--locked", "--manifest-path", "src-tauri/Cargo.toml"])];
 }
 
 const tasks = [];
@@ -62,7 +58,6 @@ if (selected("frontend")) {
 if (selected("regression")) tasks.push(runPnpm("Browser regressions", ["test:regression"]));
 if (selected("native")) {
   tasks.push(nativeTests());
-  tasks.push(run("Plugin tests", "cargo", ["test", "--locked", "--manifest-path", "plugins/Cargo.toml", "--workspace"], pluginsEnv));
 }
 if (selected("desktop")) tasks.push(runPnpm("Desktop build", ["tauri", "build", "--no-bundle"], desktopEnv));
 

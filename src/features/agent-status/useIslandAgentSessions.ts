@@ -4,8 +4,6 @@ import { countActiveSessions, filterSessions, isSessionActive } from "./sessionL
 import { useAgentSessions } from "./useAgentSessions";
 import { useHiddenSessions } from "./useHiddenSessions";
 import { useUnseenSessions } from "./useUnseenSessions";
-import { usePlugins } from "../plugins";
-import { pluginSessions } from "./pluginSessions";
 import { nativeSessionSources, useNativeAgents, type NativeAgentSettings } from "./nativeAgents";
 
 type AgentSessionSettings = Pick<
@@ -22,8 +20,7 @@ export function useIslandAgentSessions(settings: AgentSessionSettings) {
   // title for three seconds after its file last changed. Answered from a cache in about 1 ms.
   const native = useNativeAgents(settings);
   const builtInSessions = useAgentSessions(settings.agentStatusEnabled, 1000, settings.agentSessionHours, nativeSessionSources(native));
-  const plugins = usePlugins();
-  const allAgentSessions = useMemo(() => settings.agentStatusEnabled ? [...builtInSessions, ...pluginSessions(plugins, settings.agentSessionHours, Date.now())] : builtInSessions, [builtInSessions, plugins, settings.agentSessionHours, settings.agentStatusEnabled]);
+  const allAgentSessions = builtInSessions;
   // Hidden agents are left out of the page, the count, the collapsed title, alerts and sounds.
   const shownAgentSessions = useMemo(
     () => filterSessions(allAgentSessions, { claudeCode: settings.agentShowClaudeCode, codex: settings.agentShowCodex, dsh: settings.agentShowDsh, workbuddy: settings.agentShowWorkbuddy, ...native }),

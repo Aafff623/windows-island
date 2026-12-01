@@ -1,6 +1,3 @@
-import type { MarketPluginId } from "../../../features/plugins/native/catalog";
-import type { PluginFailure } from "../../../features/plugins/errors";
-
 import { zhCN as clockWeatherZh, en as clockWeatherEn, type ClockWeatherText } from "./clockWeather.ts";
 import { zhCN as centeredClockZh, en as centeredClockEn, type CenteredClockText } from "./centeredClock.ts";
 
@@ -26,8 +23,8 @@ export type SettingsPluginMarketText = {
   downloaded: (done: string, total: string) => string; progressNamed: (name: string) => string;
   openSettingsNamed: (name: string) => string; updateAvailable: (version: string) => string; updateNamed: (name: string) => string;
   upToDate: string;
-  failure: Record<PluginFailure, string>;
-  items: Record<MarketPluginId, { name: string; description: string }>;
+  failure: Record<string, string>;
+  items: Record<string, { name: string; description: string }>;
 };
 
 export const zhCN: SettingsPluginsText = {

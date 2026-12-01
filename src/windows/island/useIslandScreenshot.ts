@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { setNativePluginEnabled, useNativePlugins } from "../../features/plugins/native";
+import { useNativePlugins } from "../../features/plugins/native";
 import { configureScreenshotPlugin } from "../../features/screenshot/api";
 import { updateScreenshotSettings, useScreenshotSettings } from "../../features/screenshot/useScreenshotSettings";
 
@@ -13,7 +13,6 @@ export function useIslandScreenshot() {
       .catch((error: unknown) => {
         if (disposed || !enabled) return;
         updateScreenshotSettings({ shortcutIssue: { shortcut, reason: String(error) } });
-        setNativePluginEnabled("screenshot", false);
       });
     return () => { disposed = true; };
   }, [enabled, shortcut, shortcutEnabled]);

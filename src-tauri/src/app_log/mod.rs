@@ -90,8 +90,6 @@ pub fn init(app: &AppHandle) {
     startup::record(app);
 }
 
-pub(crate) use startup::record_plugins;
-
 fn state() -> AppLogState {
     let path = log_dir().map(|dir| dir.join(file::FILE_NAME)).unwrap_or_default();
     let bytes = file::total_bytes(path.parent().unwrap_or(&path));

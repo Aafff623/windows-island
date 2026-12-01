@@ -25,7 +25,6 @@ pub(crate) mod notification_access;
 pub(crate) mod toast_activation;
 pub(crate) mod ole;
 pub(crate) mod process;
-pub(crate) mod process_job;
 pub(crate) mod process_env;
 pub(crate) mod process_memory;
 pub(crate) mod process_times;
@@ -45,5 +44,3 @@ pub(crate) mod webview_memory;
 
 pub(crate) mod media_plugin_registry;
 pub(crate) mod media_plugin_elevation;
-
-pub(crate) mod eye_care;

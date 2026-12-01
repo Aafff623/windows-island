@@ -83,21 +83,19 @@ try {
     "Pages sit in three named groups (Plugins and About after them), set apart by space rather than visible headings");
   check(host.querySelector(".settings-search-field__input") && !host.querySelector("button[aria-expanded]"),
     "The sidebar starts with a search field and has nothing to fold");
-  check(listed().join() === "general,appearance,todos,music,translation,clipboard,messages,agents,agentConnect,plugins,about",
+  check(listed().join() === "general,appearance,todos,messages,translation,agents,agentConnect",
     "Every page is listed once, in sidebar order");
   const listGroups = [...host.querySelectorAll<HTMLElement>(".settings-sidebar__list .settings-sidebar__group")];
   const lastGroup = listGroups[listGroups.length - 1];
-  // Plugins now shares the final untitled group with About; the author link still follows.
-  check(!host.querySelector(".settings-sidebar__footer") && !lastGroup?.getAttribute("aria-label")
-    && [...lastGroup.querySelectorAll<HTMLElement>("[data-category]")].map(item => item.dataset.category).join() === "plugins,about"
-    && lastGroup.previousElementSibling?.querySelector("li:last-child [data-category='agentConnect']"),
-    "Plugins then About share the final untitled group below Connection, not pinned to a footer");
-  check(settingsCategoryFor("plugins") === "plugins" && settingsCategoryFor("clockWeather") === "clockWeather"
-    && settingsCategoryFor("centeredClock") === "centeredClock", "Plugin routes remain available, including optional clock pages");
+  check(!host.querySelector(".settings-sidebar__footer") && lastGroup?.getAttribute("aria-label") === "agents"
+    && [...lastGroup.querySelectorAll<HTMLElement>("[data-category]")].map(item => item.dataset.category).join() === "agents,agentConnect",
+    "The Agent pages share the final group");
+  check(settingsCategoryFor("plugins") === "general" && settingsCategoryFor("clockWeather") === "general"
+    && settingsCategoryFor("centeredClock") === "general", "Removed pages fall back to General");
   check(element(".settings-sidebar__item--active").dataset.category === "general", "The open page is marked");
-  await act(async () => { element<HTMLButtonElement>("[data-category='clipboard']").click(); });
-  check(opened[opened.length - 1] === "clipboard" && element(".settings-sidebar__item--active").dataset.category === "clipboard"
-    && element("[data-category='clipboard']").getAttribute("aria-current") === "page", "Clicking a page opens and marks it");
+  await act(async () => { element<HTMLButtonElement>("[data-category='messages']").click(); });
+  check(opened[opened.length - 1] === "messages" && element(".settings-sidebar__item--active").dataset.category === "messages"
+    && element("[data-category='messages']").getAttribute("aria-current") === "page", "Clicking a page opens and marks it");
 
   document.documentElement.dataset.testResult = "passed";
 } catch (error) {

@@ -52,15 +52,7 @@ jobs:
       - name: Rust tests
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/src-tauri/target
-        run: |
-          cargo build --manifest-path plugins/example-hello/Cargo.toml
-          cargo test --manifest-path src-tauri/Cargo.toml
-
-      - name: Plugin workspace tests
-        run: cargo test --manifest-path plugins/Cargo.toml --workspace
-
-      - name: Plugin workspace clippy
-        run: cargo clippy --manifest-path plugins/Cargo.toml --workspace --all-targets -- -D warnings
+        run: cargo test --manifest-path src-tauri/Cargo.toml
 
       # 结构重构后 clippy 为 0 告警（AGENTS.md），新告警直接让检查失败。
       - name: Clippy

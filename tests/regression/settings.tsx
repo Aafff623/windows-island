@@ -18,8 +18,7 @@ import { checkTodoRotation } from "./settingsTodoRotation";
 import { checkTodoFileSync } from "./settingsTodoFileSync";
 import { checkMessagePreview } from "./settingsMessagePreview";
 import { checkMusicShortcuts } from "./settingsMusicShortcuts";
-import { checkClockWeatherSettingsPage, prepareClockWeatherSettings } from "./clockWeatherSettings";
-import { PLUGINS_ENABLED } from "../../src/features/releaseFlags.ts";
+import { prepareClockWeatherSettings } from "./clockWeatherSettings";
 const query = new URLSearchParams(location.search);
 const automated = query.has("test");
 Object.assign(globalThis, { isTauri: true, IS_REACT_ACT_ENVIRONMENT: automated });
@@ -151,17 +150,7 @@ if (!automated) {
       check(category === "messages" || rowCount <= maxRows, `${category}: the page keeps to a handful of rows (${rowCount})`);
     }
     check(settingsCategoryFor("sounds") === "agents" && settingsCategoryFor("agentAlerts") === "agents" && settingsCategoryFor("agentApprovals") === "agents"
-      && settingsCategoryFor("shelf") === "clipboard" && settingsCategoryFor("weather") === "clockWeather", "Old names of merged pages open the page they became");
-    if (query.has("clockWeather")) await checkClockWeatherSettingsPage(locale, openPage, click, check);
-    if (PLUGINS_ENABLED) {
-      await openPage("plugins");
-      const plugins = element(".editor-panel .plugins-settings");
-      check(plugins.textContent?.includes("暂无插件") && Boolean(plugins.querySelector("svg.lucide-puzzle")),
-        "The plugins page renders its installed section and puzzle empty state");
-    } else {
-      await openPage("plugins");
-      check(document.querySelector(".plugin-development") && !document.querySelector(".plugins-settings"), "The release shows the plugin guide without runtime controls");
-    }
+      && settingsCategoryFor("shelf") === "todos" && settingsCategoryFor("weather") === "general", "Old names of merged pages open the page they became");
     await checkAppearance(check);
     const materialButton = (label: string) => [...document.querySelectorAll<HTMLButtonElement>(".editor-panel button")].find((button) => button.textContent === label);
     const strengthRow = () => [...document.querySelectorAll(".settings-row")].some((row) => row.textContent?.includes("玻璃强度"));

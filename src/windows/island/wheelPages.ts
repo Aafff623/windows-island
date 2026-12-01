@@ -12,9 +12,8 @@ export function wheelPageOrder(pageOrder: PageDot[], features: IslandFeatures, c
   if (features.agents) pages.push("agents");
   for (const dot of pageOrder) {
     if (dot === "clipboard" && clipboardDetached) continue;
-    if (features[dot]) pages.push(dot);
+    if (isPageEnabled(dot, features)) pages.push(dot);
   }
-  pages.push(...(features.pluginPages ?? []).map((info) => info.page));
   if (isPageEnabled("qq", features)) pages.push("qq");
   return pages;
 }

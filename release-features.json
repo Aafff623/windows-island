@@ -1,5 +1,3 @@
 {
-  "plugins": false,
-  "mailOtp": false,
-  "pluginMarket": true
+  "mailOtp": false
 }

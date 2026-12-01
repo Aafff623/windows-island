@@ -2,7 +2,6 @@ import { useState } from "react";
 import { OfficeImSettingsGroup } from "./OfficeImSettingsGroup";
 import { NotificationCaptureSettings } from "../../features/notification-capture/NotificationCaptureSettings";
 import { TelegramSettingsGroup } from "./TelegramSettingsGroup";
-import { PluginPageGroups } from "./PluginSettingsGroup";
 import { MAIL_OTP_ENABLED } from "../../features/releaseFlags.ts";
 import { SettingsGroup } from "../../components/settings/SettingsGroup";
 import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton";
@@ -81,8 +80,10 @@ export function MessagesSettingsPage({
         )}
       </SettingsGroup>
       <MailGroups settings={settings} onSettingsChange={onSettingsChange} />
-      <PluginPageGroups page="messages"
-        renderNative={(id) => id === "telegram" ? <TelegramSettingsGroup /> : <OfficeImSettingsGroup id={id} />} />
+      <TelegramSettingsGroup />
+      <OfficeImSettingsGroup id="dingtalk" />
+      <OfficeImSettingsGroup id="feishu" />
+      <OfficeImSettingsGroup id="wecom" />
     </>
   );
 }

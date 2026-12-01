@@ -6,7 +6,6 @@ fn sample() -> Value {
     json!({ "app": "fly-island", "formatVersion": 1, "exportedAt": "2026-11-19T00:00:00Z", "appVersion": "3.2.8",
         "localStorage": { "fly-island-future": "raw" },
         "files": { "launchAtStartup": false, "agents": { "codex": false, "claudeCode": false, "replyMarker": false },
-            "plugins": { "developerMode": false, "indexUrl": "", "installed": [] },
             "clipboard": { "settings": { "enabled": true, "captureImages": true, "maxItems": 30 }, "history": null },
             "data": { "file-shelf.json": { "items": [] } }, "assets": {} } })
 }
@@ -60,7 +59,6 @@ fn plan_preserves_device_files_and_current_clipboard_without_opt_in() {
     let (plan, missing) = backup.files.plan(&directory).unwrap();
     assert!(!plan.contains_key(&directory.join("settings-window.json")));
     assert!(!plan.contains_key(&directory.join("clipboard-location.json")));
-    assert!(plan.contains_key(&directory.join("plugins-restore.json")));
     assert!(missing.is_empty());
     assert_eq!(fs::read_to_string(directory.join("settings-window.json")).unwrap(), "device");
     fs::remove_dir_all(directory).unwrap();

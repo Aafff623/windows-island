@@ -2,7 +2,6 @@ import { messagePanelHeight, type MessageView } from "../../features/messages/Me
 import type { TodoItem, TodoPageMode } from "../../features/todos/types";
 import { BASE_EXPANDED_ISLAND_HEIGHT, DAILY_NOTE_EXPANDED_ISLAND_HEIGHT, MUSIC_EXPANDED_ISLAND_HEIGHT, TODO_ARCHIVE_EXPANDED_ISLAND_HEIGHT, TODO_CALENDAR_EXPANDED_ISLAND_HEIGHT, TODO_GROW_START_ROWS, TODO_ROW_HEIGHT, getAgentAlertExpandedHeight, getAgentPageExpandedHeight, getClipboardExpandedHeight, getTodoScrollStartRows, getTodoVisualRows } from "./layout";
 import type { AgentSessionView } from "../../features/appearance/types";
-import { getEyeCareIslandHeight } from "../../features/eye-care/islandHeight";
 import { getShelfLayout } from "../../features/file-shelf/fileShelf";
 import type { IslandPage } from "./types";
 
@@ -118,7 +117,6 @@ export function getExpandedIslandHeight({
   agentAlertRowHeight,
   settingsContentHeight = null,
   shelfItems = 0,
-  pluginPanel,
   showBatteryHistory = false,
 }: ExpandedHeightInput) {
   // The upcoming list and calendar each scroll inside their fixed height.
@@ -165,10 +163,5 @@ export function getExpandedIslandHeight({
           : getAgentPageExpandedHeight(agentVisibleRows, agentUsageLines, agentSessionView, fontScale)
       : page === "clipboard"
         ? getClipboardExpandedHeight(clipboardVisibleRows)
-        : page === "plugin:device-battery" ? Math.min(420, maxPanelHeight)
-        : page === "plugin:eye-care"
-          ? Math.min(getEyeCareIslandHeight(pluginPanel?.rows ?? 0, pluginPanel?.actions ?? 0, pluginPanel?.note ?? false), maxPanelHeight)
-        : page.startsWith("plugin:")
-          ? Math.min(getPluginExpandedHeight(pluginPanel?.rows ?? 0, pluginPanel?.actions ?? 0), maxPanelHeight)
-          : Math.min(messagePanelHeight(messageSource, isReadingMail), maxPanelHeight);
+        : Math.min(messagePanelHeight(messageSource, isReadingMail), maxPanelHeight);
 }
