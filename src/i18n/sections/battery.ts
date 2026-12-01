@@ -1,5 +1,6 @@
-import type { BatteryState } from "../../features/battery/display";
-import type { BatteryDisplayMode, BatteryReadoutStyle } from "../../features/battery/preferences";
+type BatteryState = "charging" | "full" | "plugged" | "idle" | "pluggedDischarging" | "onBattery" | "unknown";
+type BatteryDisplayMode = "percent" | "remaining";
+type BatteryReadoutStyle = "inverted" | "badge";
 
 export type BatteryText = {
   name: string;

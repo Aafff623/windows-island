@@ -1,5 +1,4 @@
-import { Clipboard, FolderInput, History, Languages, ListChecks, Music2, Timer, type LucideIcon } from "lucide-react";
-import { NotebookBatteryIcon } from "../battery/NotebookBatteryIcon";
+import { Battery, Clipboard, FolderInput, History, Languages, ListChecks, Music2, Timer, type LucideIcon } from "lucide-react";
 import type { PageDot } from "./types";
 
 export const PAGE_ICONS: Record<PageDot, LucideIcon> = {
@@ -8,9 +7,7 @@ export const PAGE_ICONS: Record<PageDot, LucideIcon> = {
   clipboard: Clipboard,
   shelf: FolderInput,
   translation: Languages,
-  // The notebook battery keeps the mark its card and its settings entry use; the plain cell
-  // outline belongs to "设备电量与音频".
-  battery: NotebookBatteryIcon,
+  battery: Battery,
   offWorkCountdown: Timer,
   history: History,
 };

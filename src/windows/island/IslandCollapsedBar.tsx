@@ -1,9 +1,5 @@
 import { Fragment, type ReactNode } from "react";
 import { Bot, Inbox } from "lucide-react";
-import type { BatteryPowerEstimate } from "../../features/battery/powerEstimate";
-import type { BatterySnapshot } from "../../features/battery/snapshot";
-import type { BatteryDisplayMode, BatteryReadoutStyle } from "../../features/battery/preferences";
-import { BatteryStatusButton } from "../../features/battery/BatteryStatusButton";
 import { AgentProviderIcon } from "../../features/agent-status/AgentProviderIcon";
 import type { QuotaAlert } from "../../features/agent-status/quotaAlerts";
 import { QuotaAlertPopup } from "../../features/agent-status/QuotaAlertPopup";
@@ -21,11 +17,8 @@ import { MailOtpCode } from "../../features/messages/mail/MailOtpCode";
 import type { QQNotificationsController } from "../../features/messages/qq-notifications/QQNotifications";
 import type { WeChatRemindersController } from "../../features/messages/wechat/WeChatReminders";
 import type { TelegramNotificationsController } from "../../features/messages/telegram/useTelegramNotifications";
-import { CollapsedClock, CollapsedWeather, useClockWeather, useCurrentWeather } from "../../features/weather";
-import { CollapsedCenteredClock, useCenteredClock } from "../../features/centered-clock";
 import { useTranslation } from "../../i18n";
 import { TodoCountdown } from "../../features/todos/TodoCountdown";
-import { CollapsedCountdown, useWorkCountdown } from "../../features/off-work-countdown";
 import { useUpdatePending } from "../../features/updater/useUpdatePending";
 import { isTodoTimerEndingSoon, type TodoTimer } from "../../features/todos/timer";
 import { CollapsedTodoContent, type TodoRotationDisplay } from "./CollapsedTodoContent";
@@ -60,10 +53,6 @@ type IslandCollapsedBarProps = {
   collapsedItem: CollapsedItem | null;
   /** Where the text and each status icon sit, left to right (Settings → Appearance). */
   collapsedLayout: readonly CollapsedSlot[];
-  battery?: BatterySnapshot | null;
-  batteryEstimate?: BatteryPowerEstimate | null;
-  batteryDisplay: BatteryDisplayMode;
-  batteryReadoutStyle: BatteryReadoutStyle;
   collapsedOrder?: readonly CollapsedSlot[];
   agentSession: AgentSession | null;
   /**
@@ -108,10 +97,6 @@ export function IslandCollapsedBar({
   collapsedTodoCount,
   collapsedItem,
   collapsedLayout,
-  battery,
-  batteryEstimate,
-  batteryDisplay,
-  batteryReadoutStyle,
   collapsedOrder = collapsedLayout,
   agentSession,
   agentSessionCount,
@@ -124,14 +109,6 @@ export function IslandCollapsedBar({
   onTuck,
 }: IslandCollapsedBarProps) {
   const t = useTranslation();
-  const offWork = useWorkCountdown();
-  const clockWeather = useClockWeather();
-  const centeredClock = useCenteredClock();
-  const centeredClockVisible = centeredClock.installed && collapsedItem === "centeredClock" && !preview && !quotaAlert;
-  const clockWeatherVisible = clockWeather.installed && clockWeather.settings.showClock
-    && !(centeredClock.installed && (centeredClock.settings.showTime || centeredClock.settings.showDate));
-  const weatherOn = clockWeather.installed && clockWeather.settings.showWeather && collapsedLayout.includes("weather");
-  const weather = useCurrentWeather(weatherOn, clockWeather.settings.location);
   // A pending update shows a red dot even collapsed, so it is not missed.
   const updatePending = useUpdatePending();
   const { didDragRef, prepareWindowDrag, handleWindowDragMove, cancelWindowDrag } =
@@ -194,9 +171,8 @@ export function IslandCollapsedBar({
         <span className={pulseClassName} />
       </button>
     ),
-    clock: clockWeatherVisible && <CollapsedClock active={!isExpanded && !isTucked} />,
-    weather: weatherOn && weather && clockWeather.settings.location
-      ? <CollapsedWeather location={clockWeather.settings.location} reading={weather} /> : null,
+    clock: null,
+    weather: null,
     text: (
       <div className="island__text-slot">
         <button
@@ -226,10 +202,7 @@ export function IslandCollapsedBar({
             {quotaAlert ? (
               <QuotaAlertPopup alert={quotaAlert} />
             ) : <>
-            {contentKey === "idle" && offWork.installed && (
-              <CollapsedCountdown active={!isExpanded && !isTucked} onOpen={() => onOpenPage("offWorkCountdown")} />
-            )}
-            {showCollapsedText && brandText !== null && collapsedItem !== "centeredClock" && (
+            {showCollapsedText && brandText !== null && (
               <span className="island__brand">{brandText}</span>
             )}
             {showCollapsedText && shownAgent && (
@@ -280,15 +253,7 @@ export function IslandCollapsedBar({
       </button>
       ),
     music: null,
-    battery: battery && (
-      <BatteryStatusButton
-        snapshot={battery}
-        estimate={batteryEstimate}
-        displayMode={batteryDisplay}
-        readoutStyle={batteryReadoutStyle}
-        onOpen={() => onOpenPage("battery")}
-      />
-    ),
+    battery: null,
     agents: agentSessionCount === null ? (
       <button
         className="island__quiet-button"
@@ -316,7 +281,7 @@ export function IslandCollapsedBar({
 
   return <>
     <div
-      className={`island__collapsed${centeredClockVisible ? " island__collapsed--centered-clock" : ""}`}
+      className="island__collapsed"
       data-under-notice={reader || undefined}
       aria-hidden={isExpanded || reader}
       inert={isExpanded || reader}
@@ -326,7 +291,6 @@ export function IslandCollapsedBar({
         }
       }}
     >
-      {centeredClockVisible && <CollapsedCenteredClock className="island__centered-clock" settings={centeredClock.settings} active={!isExpanded && !isTucked} />}
       {collapsedOrder.map((slot) => slot === "text" ? <Fragment key={slot}>{slots.text}</Fragment>
         : <CollapsedPresence key={slot} className="island__status-slot" animate={animateWidth}>
           {collapsedLayout.includes(slot) && slots[slot]}

@@ -1,14 +1,11 @@
 import { isUpdateTodo } from "../../features/todos/updateTodo";
 import { useMemo, useState } from "react";
-import { useClockWeather, useCurrentWeather } from "../../features/weather";
 import { useCollapsedChrome } from "./useCollapsedChrome";
-import { fitClockWeather } from "../../features/weather";
 import { idleTextDisplay } from "../../features/appearance/idleText";
 import type { CollapsedItem, IslandSettings } from "../../features/appearance/types";
 import type { TodoItem } from "../../features/todos/types";
 import { formatTodoCountdown, type TodoTimer } from "../../features/todos/timer";
-import { useLocale, useTranslation } from "../../i18n";
-import { formatCenteredClock, useCenteredClock } from "../../features/centered-clock";
+import { useTranslation } from "../../i18n";
 import { useTodoRotation } from "./useIslandAutomation";
 import { getCollapsedTextUnits } from "../../utils/text";
 import { collapsedWidthTarget, type CollapsedWidthContent } from "./collapsedWidth";
@@ -20,12 +17,7 @@ import type { TodoRotationDisplay } from "./CollapsedTodoContent";
 
 // Stands in for the agent icon (16px plus gap) when sizing the island for a session title.
 const AGENT_ICON_TEXT = "MM";
-// Lyric lines come and go every few seconds; the island keeps its widest size for them rather
-// than resizing with each line.
-const LYRICS_WIDTH_TEXT = "♪".repeat(24);
 const NO_RUNNING_AGENTS: readonly RunningAgent[] = [];
-// The song's cover (22px) and the gap after it.
-const COVER_WIDTH = 30;
 // An alert's icon and the spacing round its parts.
 const ALERT_CHROME = 30;
 // A countdown pill beside the todo title: gap, padding and about 7px a digit (12px a CJK glyph).
@@ -48,23 +40,14 @@ export function useCollapsedTodo(
   settings: IslandSettings,
   isRotationPaused: boolean,
   agentTitle: string | null = null,
-  { lyricsPlaying = false, lyricsAvailable = false, agentActive = false, coverWanted = false, timer = null, activeIds, timers, notice = null, alertText = null, runningAgents = NO_RUNNING_AGENTS, agentPeekAllowed = false }: {
-    lyricsPlaying?: boolean; coverWanted?: boolean; timer?: TodoTimer | null; activeIds?: string[]; timers?: TodoTimer[];
-    lyricsAvailable?: boolean; agentActive?: boolean;
+  { agentActive = false, timer = null, activeIds, timers, notice = null, alertText = null, runningAgents = NO_RUNNING_AGENTS, agentPeekAllowed = false }: {
+    timer?: TodoTimer | null; activeIds?: string[]; timers?: TodoTimer[];
+    agentActive?: boolean;
     notice?: CollapsedWidthContent | null; alertText?: string | null;
     runningAgents?: readonly RunningAgent[]; agentPeekAllowed?: boolean;
   } = {},
 ) {
   const t = useTranslation();
-  const { locale } = useLocale();
-  const clockWeather = useClockWeather();
-  const centeredClock = useCenteredClock();
-  // Dragged off the island in Settings → Appearance, they take no room and fetch nothing.
-  const centeredClockOn = centeredClock.installed && (centeredClock.settings.showTime || centeredClock.settings.showDate);
-  const clockOn = clockWeather.installed && clockWeather.settings.showClock && !centeredClockOn
-    && !settings.collapsedHidden.includes("clock");
-  const weather = useCurrentWeather(clockWeather.installed && clockWeather.settings.showWeather && !settings.collapsedHidden.includes("weather"),
-    clockWeather.settings.location);
   // Only the automatic width is measured; a manual width is the whole island.
   const chrome = useCollapsedChrome(settings.collapsedAutoWidth, settings.islandFontPercent / 100,
     `${settings.fontFamily}:${settings.localFontFamily}`);
@@ -106,12 +89,12 @@ export function useCollapsedTodo(
     ? pendingTodoCount
     : null;
   const available = {
-    centeredClock: centeredClockOn,
+    centeredClock: false,
     agent: agentTitle !== null,
-    lyrics: lyricsPlaying,
+    lyrics: false,
     todo: collapsedTaskTitle !== null || collapsedTodoCount !== null,
   };
-  const canSwitchTo = { ...available, agent: available.agent && agentActive, lyrics: lyricsPlaying && lyricsAvailable };
+  const canSwitchTo = { ...available, agent: available.agent && agentActive, lyrics: false };
   const [choice, setChoice] = useState<CollapsedItem | null>(null);
   const selection = resolveCollapsedItem(settings.collapsedPriority, available, canSwitchTo, choice,
     activeTodoId !== null && pendingTodoIds.includes(activeTodoId), Boolean(timers?.length || timer));
@@ -144,28 +127,25 @@ export function useCollapsedTodo(
     const todoText = rotating && rotationTodos.length
       ? rotationTodos.reduce((widest, todo) => getCollapsedTextUnits(todo.title) > getCollapsedTextUnits(widest) ? todo.title : widest, "")
       : collapsedTaskTitle ?? (collapsedTodoCount !== null ? idleDisplay.pending ?? t.island.pendingTodos(collapsedTodoCount) : null);
-    const centerText = formatCenteredClock(new Date(2026, 0, 2, 12, 34, 56), centeredClock.settings, locale);
     const itemText = collapsedItem === "agent"
       ? AGENT_ICON_TEXT + shownAgentTitle
-      : collapsedItem === "lyrics" ? LYRICS_WIDTH_TEXT : collapsedItem === "todo" ? todoText : collapsedItem === "centeredClock" ? centerText : null;
+      : collapsedItem === "todo" ? todoText : null;
     return {
-      text: collapsedItem === "centeredClock" ? centerText : settings.showCollapsedText ? itemText ?? "" : "",
+      text: settings.showCollapsedText ? itemText ?? "" : "",
       brand: settings.showCollapsedText ? idleDisplay.brand : null,
-      fixedText: collapsedItem === "lyrics",
+      fixedText: false,
       extraWidth: widestTimer && collapsedItem === "todo" && settings.showCollapsedText ? timerPillWidth(widestTimer, fontScale) : 0,
     };
-  }, [centeredClock.settings, locale, shownAgentTitle, collapsedItem, collapsedTaskTitle, collapsedTodoCount, fontScale, settings.showCollapsedText,
+  }, [shownAgentTitle, collapsedItem, collapsedTaskTitle, collapsedTodoCount, fontScale, settings.showCollapsedText,
     idleDisplay.brand, idleDisplay.pending, t, collapsedTimer, timers, rotating, rotationTodos]);
 
-  const statusFit = fitClockWeather(settings.collapsedAutoWidth ? settings.collapsedAutoWidthMax : settings.collapsedWidth,
-    clockOn, weather !== null, fontScale);
-  const coverWidth = coverWanted && collapsedItem === "lyrics" ? COVER_WIDTH : 0;
+  const statusFit = { clock: false, weather: false };
   const replacement = notice ?? (alertText === null ? null : { text: alertText, extraWidth: ALERT_CHROME });
   const collapsedIslandWidth = collapsedWidthTarget({
     manual: settings.collapsedWidth,
     range: settings.collapsedAutoWidth ? { min: settings.collapsedAutoWidthMin, max: settings.collapsedAutoWidthMax } : null,
-    content: { ...content, extraWidth: content.extraWidth + coverWidth },
-    preview: replacement && { ...replacement, extraWidth: replacement.extraWidth + coverWidth },
+    content,
+    preview: replacement,
     fontScale, chrome: chrome.width, measure: chrome.measure,
     stageWidth: window.innerWidth, devicePixelRatio: window.devicePixelRatio,
   });

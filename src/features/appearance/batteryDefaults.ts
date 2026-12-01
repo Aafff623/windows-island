@@ -1,3 +1,4 @@
+/** Legacy laptop-battery settings kept so older stored settings still normalize. */
 export const BATTERY_DISPLAY_MODES = ["percent", "remaining"] as const;
 export type BatteryDisplayMode = typeof BATTERY_DISPLAY_MODES[number];
 

@@ -1,4 +1,4 @@
-import type { BatteryPreferences } from "../battery/preferences";
+import type { BatteryPreferences } from "./batteryDefaults.ts";
 import type { TodoPendingDisplay } from "./idleText.ts";
 export type TranslationTarget = "window" | "island";
 

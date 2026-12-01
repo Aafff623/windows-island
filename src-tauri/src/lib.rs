@@ -19,7 +19,6 @@ mod system;
 mod translation;
 mod tray;
 mod office_im;
-mod weather;
 mod wechat_reminders;
 mod win32;
 
@@ -152,7 +151,6 @@ pub fn run() {
             ; tray
             ; app_log
             ; config_transfer
-            ; weather
             ; holidays
             ; notification_capture
         ))

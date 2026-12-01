@@ -1,6 +1,6 @@
 // Compatibility defaults: keep older profiles' missing fields and reset behaviour stable.
 import { DEFAULT_LYRICS_SETTINGS } from "./lyricsDefaults.ts";
-import { DEFAULT_BATTERY_PREFERENCES } from "../battery/preferences.ts";
+import { DEFAULT_BATTERY_PREFERENCES } from "./batteryDefaults.ts";
 import {
   DEFAULT_AGENT_VISIBLE_ROWS, DEFAULT_AUTO_TUCK_RETRACT_DELAY_MS, DEFAULT_CLIPBOARD_VISIBLE_ROWS, DEFAULT_HOVER_COLLAPSE_DELAY_MS,
   DEFAULT_HOVER_EXPAND_DELAY_MS, DEFAULT_ISLAND_CORNER_RADIUS, DEFAULT_MAX_PANEL_HEIGHT, DEFAULT_SHELF_ITEMS, DEFAULT_TASK_TEXT_COLOR,

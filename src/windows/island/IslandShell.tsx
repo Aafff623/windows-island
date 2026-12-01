@@ -14,9 +14,6 @@ import type { TelegramNotificationsController } from "../../features/messages/te
 import { useTranslation } from "../../i18n";
 import type { IslandFeatures } from "./features";
 import { IslandCollapsedBar } from "./IslandCollapsedBar";
-import type { BatteryPowerEstimate } from "../../features/battery/powerEstimate";
-import type { BatterySnapshot } from "../../features/battery/snapshot";
-import type { BatteryDisplayMode, BatteryReadoutStyle } from "../../features/battery/preferences";
 import { IslandHeader } from "./IslandHeader";
 import type { IslandMode, IslandPage, NativeGlassState } from "./types";
 import { useGlassPointer } from "./useGlassPointer";
@@ -76,10 +73,6 @@ type IslandShellProps = {
   /** Scrolling over the collapsed island: the next (1) or previous (-1) item for its text. */
   onSwitchCollapsedItem?: (direction: 1 | -1) => void;
   collapsedLayout: readonly CollapsedSlot[];
-  battery?: BatterySnapshot | null;
-  batteryEstimate?: BatteryPowerEstimate | null;
-  batteryDisplay: BatteryDisplayMode;
-  batteryReadoutStyle: BatteryReadoutStyle;
   collapsedOrder?: readonly CollapsedSlot[];
   /** Order of the header's page dots, and saving a new one after a drag. */
   pageOrder: PageDot[];
@@ -158,10 +151,6 @@ export function IslandShell({
   collapsedItem,
   onSwitchCollapsedItem,
   collapsedLayout,
-  battery,
-  batteryEstimate,
-  batteryDisplay,
-  batteryReadoutStyle,
   collapsedOrder,
   pageOrder,
   pageButtonStyle,
@@ -304,10 +293,6 @@ export function IslandShell({
             collapsedTodoCount={collapsedTodoCount}
             collapsedItem={collapsedItem}
             collapsedLayout={collapsedLayout}
-            battery={battery}
-            batteryEstimate={batteryEstimate}
-            batteryDisplay={batteryDisplay}
-            batteryReadoutStyle={batteryReadoutStyle}
             collapsedOrder={collapsedOrder}
             agentSession={agentSession}
             agentSessionCount={features.agents ? activeAgentSessionCount : null}

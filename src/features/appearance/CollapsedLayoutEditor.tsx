@@ -1,13 +1,9 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { AudioLines, Inbox, Mail } from "lucide-react";
+import { Inbox, Mail } from "lucide-react";
 import { SettingsGroup } from "../../components/settings/SettingsGroup";
 import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton";
 import { useTranslation } from "../../i18n";
 import { moveItem } from "../../utils/order.ts";
-import { WeatherIcon, useClockWeather } from "../weather";
-import { BatteryReadout } from "../battery/BatteryReadout";
-import { useCenteredClock } from "../centered-clock";
-import { useNativePlugins } from "../plugins";
 import { placeCollapsedLayout, visibleCollapsedSlots } from "./collapsedLayout";
 import { COLLAPSED_SLOTS } from "./settingsLimits";
 import type { CollapsedSlot, IslandSettings } from "./types";
@@ -18,9 +14,8 @@ import { useResolvedScheme } from "./useDocumentTheme";
 import "./IslandPreview.css";
 import "./CollapsedLayoutEditor.css";
 
-const CLOCK_WEATHER_SLOTS: readonly CollapsedSlot[] = ["clock", "weather"];
-// The battery slot as the editor draws it: a sample reading, not this computer's.
-const BATTERY_SAMPLE = { percent: 72, state: "onBattery", low: false } as const;
+/** Slots whose features were removed from the product. */
+const REMOVED_SLOTS: readonly CollapsedSlot[] = ["music", "clock", "weather", "battery"];
 
 /** Whether each icon's feature is on; a switched-off one shows grey and keeps its place. */
 function slotsOn(settings: IslandSettings): Record<CollapsedSlot, boolean> {
@@ -29,9 +24,9 @@ function slotsOn(settings: IslandSettings): Record<CollapsedSlot, boolean> {
     text: true,
     mail: settings.mailEnabled,
     shelf: settings.shelfEnabled && settings.shelfShowCount,
-    music: settings.musicEnabled,
+    music: false,
     agents: true, clock: false, weather: false,
-    battery: true,
+    battery: false,
   };
 }
 
@@ -54,15 +49,7 @@ export function CollapsedLayoutEditor({
 }) {
   const text = useTranslation().settings.appearance.collapsedIsland.layout;
   const preview = islandPreviewStyle(settings, useResolvedScheme(settings.colorScheme));
-  const clockWeather = useClockWeather();
-  const centeredClock = useCenteredClock();
-  const centeredClockActive = centeredClock.installed && (centeredClock.settings.showTime || centeredClock.settings.showDate);
-  const batteryInstalled = useNativePlugins().battery;
-  // Plugin slots exist once their plugin is installed; until then they keep their saved places.
-  const absent = useMemo<readonly CollapsedSlot[]>(
-    () => [...(clockWeather.installed ? [] : CLOCK_WEATHER_SLOTS), ...(batteryInstalled ? [] : ["battery" as const]), ...(clockWeather.installed && centeredClockActive ? ["clock" as const] : [])],
-    [batteryInstalled, centeredClockActive, clockWeather.installed],
-  );
+  const absent = REMOVED_SLOTS;
   const arrangement = useMemo<SlotArrangement>(() => ({
     shown: visibleCollapsedSlots(settings.collapsedLayout, settings.collapsedHidden).filter((slot) => !absent.includes(slot)),
     hidden: settings.collapsedHidden.filter((slot) => !absent.includes(slot)),
@@ -74,8 +61,7 @@ export function CollapsedLayoutEditor({
   }), [absent, onSettingsChange, settings]);
   const drag = useCollapsedSlotDrag(arrangement, apply);
   const { shown, hidden } = drag.current;
-  const on = { ...slotsOn(settings), clock: clockWeather.settings.showClock && !centeredClockActive,
-    weather: clockWeather.settings.showWeather && clockWeather.settings.location !== null };
+  const on = slotsOn(settings);
   const isDefault = settings.collapsedLayout.join() === COLLAPSED_SLOTS.join() && settings.collapsedHidden.length === 0;
 
   // A slot moved with the keys between the island and the box is a new button: keep it focused.
@@ -111,11 +97,11 @@ export function CollapsedLayoutEditor({
     text: text.textSample,
     mail: <Mail size={15} strokeWidth={1.6} absoluteStrokeWidth />,
     shelf: <><Inbox size={13} strokeWidth={1.6} absoluteStrokeWidth />2</>,
-    music: <AudioLines size={15} strokeWidth={1.6} absoluteStrokeWidth />,
+    music: null,
     agents: settings.agentStatusEnabled ? "1" : null,
-    clock: "12:34",
-    weather: <><WeatherIcon code={2} />23°</>,
-    battery: <BatteryReadout level={BATTERY_SAMPLE} value="72%" readoutStyle={settings.batteryReadoutStyle} />,
+    clock: null,
+    weather: null,
+    battery: null,
   };
   const slotClass = (slot: CollapsedSlot) => [
     "collapsed-layout__slot",
