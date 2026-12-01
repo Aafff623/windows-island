@@ -1,8 +1,6 @@
 mod agent_approval;
 mod app_log;
 mod agent_status;
-mod clipboard_history;
-mod clipboard_window;
 mod config_transfer;
 mod file_icons;
 mod file_shelf;
@@ -95,7 +93,6 @@ pub fn run() {
             // First, so whatever goes wrong while the rest starts is in the log.
             app_log::init(app.handle());
             tray::build_tray(app)?;
-            clipboard_history::init(app.handle());
             translation::init(app.handle());
             screenshot::init(app.handle());
             if let Err(error) = file_shelf::init(app.handle()) {
@@ -164,11 +161,9 @@ pub fn run() {
             media_control;
             media_plugins;
             lyrics;
-            clipboard_history;
             translation;
             settings_window
             ; tray
-            ; clipboard_window
             ; app_log
             ; config_transfer
             ; weather
@@ -178,10 +173,9 @@ pub fn run() {
         ))
         .build(context)
         .map(|app| {
-            app.run(|handle, event| {
+            app.run(|_handle, event| {
                 // Hooks still waiting go back to the terminal rather than hit their timeout.
                 if let tauri::RunEvent::Exit = event {
-                    clipboard_window::remember_bounds(handle);
                     agent_approval::shutdown();
                     wechat_reminders::shutdown();
                 }

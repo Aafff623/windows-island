@@ -1,4 +1,4 @@
-import { normalizeClipboardShortcut } from "../clipboard/index.ts";
+import { normalizeShortcut } from "../../lib/shortcut.ts";
 
 // Corresponds to MediaShortcuts in src-tauri/src/media_control/hotkeys.rs.
 export type MusicShortcuts = { playPause: string; previous: string; next: string };
@@ -10,6 +10,6 @@ export function normalizeMusicShortcuts(value: unknown): MusicShortcuts {
   const record = value && typeof value === "object" && !Array.isArray(value)
     ? value as Record<string, unknown> : {};
   const key = (action: MusicShortcutAction) => typeof record[action] === "string"
-    ? normalizeClipboardShortcut(record[action], "") : "";
+    ? normalizeShortcut(record[action], "") : "";
   return { playPause: key("playPause"), previous: key("previous"), next: key("next") };
 }

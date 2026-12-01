@@ -13,7 +13,6 @@ import { useSettingsNavigation } from "./useSettingsNavigation";
 import { useIslandSettings } from "../../features/appearance/useIslandSettings";
 import { useDocumentTheme } from "../../features/appearance/useDocumentTheme";
 import { resolveSchemeColors } from "../../features/appearance/theme";
-import { useClipboardHistory } from "../../features/clipboard/useClipboardHistory";
 // Imported after the page panels so its CSS keeps its place in the cascade.
 import { IslandShell } from "./IslandShell";
 import { useMediaState } from "../../features/media/useMediaState";
@@ -64,7 +63,7 @@ export function IslandApp() {
   useIslandScreenshot();
   const t = useTranslation();
   const navigation = useIslandNavigation();
-  const { mode, isTucked, page, setPage, collapseIsland, tuckIsland, revealIsland, minimizeToEdge, openIslandPage, toggleClipboardHistory } = navigation;
+  const { mode, isTucked, page, setPage, collapseIsland, tuckIsland, revealIsland, minimizeToEdge, openIslandPage } = navigation;
   useIslandMemoryPressure(mode);
   const [settings, setSettings] = useIslandSettings();
   const detachedSettings = useSettingsPresentation();
@@ -95,8 +94,6 @@ export function IslandApp() {
 
   const { messageSource, setMessageSource, openMessages } = useMessageView(qqMail.closeReader, openIslandPage);
 
-  const clipboard = useClipboardHistory(toggleClipboardHistory);
-  const { clipboardHistory } = clipboard;
 
   const { features, openEnabledPage } = useIslandFeatures({
     settings,
@@ -161,7 +158,6 @@ export function IslandApp() {
     messageSource,
     isReadingMail: qqMail.wantsTallPanel,
     maxPanelHeight: settings.maxPanelHeight,
-    clipboardVisibleRows: settings.clipboardVisibleRows,
     todoVisibleRows: settings.todoVisibleRows,
     agentVisibleRows: settings.agentVisibleRows,
     agentSessionView: settings.agentSessionView,
@@ -207,19 +203,14 @@ export function IslandApp() {
     openEnabledPage,
   });
 
-  useIslandKeyboard(
-    clipboardHistory.settings.enabled && clipboardHistory.settings.shortcutEnabled,
-    clipboardHistory.settings.shortcut,
-    toggleClipboardHistory,
-    collapseIsland,
-  );
+  useIslandKeyboard(collapseIsland);
 
   useCtrlWheelPages({
     enabled: settings.ctrlWheelPages,
     headerEnabled: settings.headerWheelPages,
     mode,
     page,
-    pages: wheelPageOrder(settings.pageOrder, features, settings.clipboardDetached),
+    pages: wheelPageOrder(settings.pageOrder, features, false),
     onPageChange: setPage,
   });
 

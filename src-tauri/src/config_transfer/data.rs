@@ -2,21 +2,20 @@ use std::{collections::BTreeMap, path::Path};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::Manager;
-use crate::{agent_status::transfer::AgentTransfer, clipboard_history::transfer::ClipboardTransfer};
+use crate::agent_status::transfer::AgentTransfer;
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct TransferFiles {
     pub launch_at_startup: bool,
     pub agents: AgentTransfer,
-    pub clipboard: ClipboardTransfer,
     pub data: BTreeMap<String, Value>,
     pub assets: BTreeMap<String, String>,
 }
 
 const JSON_FILES: [&str; 4] = ["file-shelf.json", "agent-remote-hosts.json", "app-log.json", "media-plugins-auto.json"];
 
-pub(super) async fn collect(app: &tauri::AppHandle, history: bool) -> Result<TransferFiles, String> {
+pub(super) async fn collect(app: &tauri::AppHandle) -> Result<TransferFiles, String> {
     let root = app.path().app_data_dir().map_err(|e| e.to_string())?;
     let mut data = BTreeMap::new();
     for name in JSON_FILES {
@@ -31,8 +30,6 @@ pub(super) async fn collect(app: &tauri::AppHandle, history: bool) -> Result<Tra
     let files = TransferFiles {
         launch_at_startup: crate::system::startup::get_launch_at_startup()?,
         agents: crate::agent_status::transfer::export(app).await?,
-        clipboard: tauri::async_runtime::spawn_blocking(move || crate::clipboard_history::transfer::export(history))
-            .await.map_err(|error| error.to_string())??,
         data, assets: super::assets::collect(&root)?,
     };
     files.validate()?;
@@ -40,10 +37,9 @@ pub(super) async fn collect(app: &tauri::AppHandle, history: bool) -> Result<Tra
 }
 
 impl TransferFiles {
-    pub(super) fn includes_history(&self) -> bool { self.clipboard.includes_history() }
+    pub(super) fn includes_history(&self) -> bool { false }
 
     pub(super) fn validate(&self) -> Result<(), String> {
-        self.clipboard.validate()?;
         super::assets::validate(&self.assets)?;
         for (name, value) in &self.data {
             if !JSON_FILES.contains(&name.as_str()) || !value.is_object() { return Err("Unknown or invalid configuration data file".into()); }
@@ -65,7 +61,6 @@ impl TransferFiles {
             let bytes = self.data.get(name).map(serde_json::to_vec_pretty).transpose().map_err(|e| e.to_string())?;
             plan.insert(root.join(name), bytes);
         }
-        for (path, bytes) in self.clipboard.plan(root)? { plan.insert(path, Some(bytes)); }
         for (name, bytes) in super::assets::validate(&self.assets)? { plan.insert(root.join(name), Some(bytes)); }
         // Only recognised sound assets are removed; no general directory recursion on imported paths.
         for name in super::assets::collect(root)?.keys() {

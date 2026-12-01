@@ -30,12 +30,11 @@ export function findShortcutOwner(shortcut: string, owners: readonly ShortcutOwn
 }
 
 /** Active optional shortcuts plus approval keys, reserved even while no card is showing. */
-export function collectShortcutOwners({ clipboard, translation, music, approvals }: {
-  clipboard: ShortcutOwner & { enabled: boolean };
+export function collectShortcutOwners({ translation, music, approvals }: {
   translation: ShortcutOwner & { enabled: boolean };
   music: readonly ShortcutOwner[];
   approvals: readonly ShortcutOwner[];
 }): ShortcutOwner[] {
-  return [...[clipboard, translation].filter((owner) => owner.enabled), ...music, ...approvals]
+  return [...[translation].filter((owner) => owner.enabled), ...music, ...approvals]
     .filter((owner) => Boolean(shortcutKey(owner.shortcut)));
 }

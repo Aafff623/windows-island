@@ -1,8 +1,7 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { setClipboardHistorySettings } from "../../features/clipboard/api.ts";
 import { setAppLogEnabled } from "../../features/diagnostics/api.ts";
 import { captureFirstLaunch } from "../../features/onboarding/firstLaunch.ts";
-import { FIRST_LAUNCH_APP_LOG_ENABLED, FIRST_LAUNCH_CLIPBOARD } from "../../features/onboarding/defaults.ts";
+import { FIRST_LAUNCH_APP_LOG_ENABLED } from "../../features/onboarding/defaults.ts";
 import { completeFirstLaunchDefaults, seedFirstLaunchDefaults } from "../../features/onboarding/storage.ts";
 
 /** All windows finish initialization before reading settings; only main changes native preferences. */
@@ -15,7 +14,6 @@ export async function initializeFirstLaunchDefaults(mainWindow: boolean): Promis
     if (!completeFirstLaunchDefaults()) return;
     if (!isTauri()) return;
     const results = await Promise.allSettled([
-      setClipboardHistorySettings(FIRST_LAUNCH_CLIPBOARD),
       setAppLogEnabled(FIRST_LAUNCH_APP_LOG_ENABLED),
     ]);
     for (const result of results) {

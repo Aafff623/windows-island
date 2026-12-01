@@ -3,10 +3,10 @@ import { ShortcutResetButton } from "../../components/controls/ShortcutResetButt
 import { ShortcutRecordButton } from "../../components/controls/ShortcutRecordButton";
 import { SettingsToggleRow } from "../../components/settings/SettingsToggleRow";
 import { useTranslation } from "../../i18n";
-import { buildShortcutFromEvent } from "../clipboard/shortcut";
+import { buildShortcutFromEvent } from "../../lib/shortcut.ts";
 import { setTranslationShortcut } from "./api";
 import { DEFAULT_SETTINGS, type TranslationSettings } from "./storage";
-import "../clipboard/ClipboardSettingsSection.css";
+import "../../components/controls/ShortcutRows.css";
 
 /**
  * The global shortcut that opens translation, recorded in place. Opening the row

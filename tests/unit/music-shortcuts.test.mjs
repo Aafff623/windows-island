@@ -30,21 +30,17 @@ test("music storage tolerates corrupt JSON and denied storage, and persists clea
   } finally { delete globalThis.window; }
 });
 
-test("music, clipboard, translation and reserved approvals detect conflicts in both directions", () => {
-  const clipboard = { id: "clipboard", label: "Clipboard", shortcut: "Ctrl+Shift+W", enabled: true };
+test("music, translation and reserved approvals detect conflicts in both directions", () => {
   const translation = { id: "translation", label: "Translation", shortcut: "Ctrl+Alt+Space", enabled: true };
   const music = [{ id: "music-playPause", label: "Play / pause", shortcut: "Ctrl+Alt+P" }, { id: "music-next", label: "Next", shortcut: "" }];
   const approvals = [{ id: "approval-allow", label: "Agent approval", shortcut: "Ctrl+Alt+Y" }];
-  const owners = collectShortcutOwners({ clipboard, translation, music, approvals });
-  assert.equal(findShortcutOwner("Shift+Control+W", owners, "music-playPause"), "Clipboard");
+  const owners = collectShortcutOwners({ translation, music, approvals });
   assert.equal(findShortcutOwner("Alt+Ctrl+Space", owners, "music-next"), "Translation");
-  assert.equal(findShortcutOwner("Ctrl+Alt+P", owners, "clipboard"), "Play / pause");
   assert.equal(findShortcutOwner("Ctrl+Alt+P", owners, "translation"), "Play / pause");
   assert.equal(findShortcutOwner("Alt+Control+Y", owners, "music-playPause"), "Agent approval");
   assert.equal(findShortcutOwner("Ctrl+Alt+P", owners, "music-playPause"), null);
   assert.equal(findShortcutOwner("", owners, "music-playPause"), null);
-  const off = collectShortcutOwners({ clipboard: { ...clipboard, enabled: false }, translation: { ...translation, enabled: false }, music: [], approvals });
-  assert.equal(findShortcutOwner(clipboard.shortcut, off, "music-next"), null);
+  const off = collectShortcutOwners({ translation: { ...translation, enabled: false }, music: [], approvals });
   assert.equal(findShortcutOwner(translation.shortcut, off, "music-next"), null);
   assert.equal(findShortcutOwner("Ctrl+Alt+Y", off, "music-next"), "Agent approval");
 });

@@ -4,7 +4,6 @@ import { useTranslation } from "../../i18n";
 import { ModuleSwitchSection } from "./ModuleSwitchSection";
 import { TranslationShortcutRows } from "../../features/translation/TranslationShortcutRows";
 import { useTranslationSettings } from "../../features/translation/useTranslationSettings";
-import { useClipboardSettings } from "../../features/clipboard/useClipboardSettings";
 import { findShortcutOwner } from "./shortcutConflicts";
 import { SettingsGroup } from "../../components/settings/SettingsGroup";
 import { useMusicShortcuts } from "../../features/media/useMusicShortcuts";
@@ -19,9 +18,8 @@ export function TranslationSettingsPage({
 }) {
   const t = useTranslation();
   const [translationSettings, setTranslationSettings] = useTranslationSettings();
-  const [clipboardSettings] = useClipboardSettings();
   const [musicShortcuts] = useMusicShortcuts();
-  const owners = useSettingsShortcutOwners(settings, clipboardSettings, translationSettings, musicShortcuts);
+  const owners = useSettingsShortcutOwners(settings, translationSettings, musicShortcuts);
   const takenBy = (shortcut: string) => findShortcutOwner(shortcut, owners, "translation");
 
   return (

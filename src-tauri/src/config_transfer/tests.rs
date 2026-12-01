@@ -6,7 +6,6 @@ fn sample() -> Value {
     json!({ "app": "fly-island", "formatVersion": 1, "exportedAt": "2026-11-19T00:00:00Z", "appVersion": "3.2.8",
         "localStorage": { "fly-island-future": "raw" },
         "files": { "launchAtStartup": false, "agents": { "codex": false, "claudeCode": false, "replyMarker": false },
-            "clipboard": { "settings": { "enabled": true, "captureImages": true, "maxItems": 30 }, "history": null },
             "data": { "file-shelf.json": { "items": [] } }, "assets": {} } })
 }
 

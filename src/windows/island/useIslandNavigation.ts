@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { IslandMode, IslandPage } from "./types";
 import type { PreviewSnapshot } from "./panelPreviewPlan";
-import { openDetachedClipboardHistory } from "../clipboard/api";
-import { showClipboardHistoryIsland } from "../../features/clipboard/api";
 import { loadLastPage, saveLastPage } from "./lastPage";
 import type { IslandModeReason } from "./diagnosticMode";
 import { useModeDiagnostics } from "./useModeDiagnostics";
@@ -26,7 +24,6 @@ export function useIslandNavigation() {
   const [page, setPage] = useState<IslandPage>(loadLastPage);
   const markMode = useModeDiagnostics(mode, isTucked, isPeekTuck && !isTucked);
   useEffect(() => saveLastPage(page), [page]);
-  const clipboardShortcutToggleAt = useRef(0);
   const applyPreviewState = useCallback((snapshot: PreviewSnapshot) => {
     markMode("preview");
     setMode(snapshot.mode);
@@ -131,7 +128,6 @@ export function useIslandNavigation() {
   }, [markMode, tuckSource]);
 
   const openIslandPage = useCallback((nextPage: IslandPage, reason: IslandModeReason = "click") => {
-    if (nextPage === "clipboard" && openDetachedClipboardHistory()) return;
     markMode(reason);
     setPage(nextPage);
     setMode("expanded");
@@ -139,30 +135,6 @@ export function useIslandNavigation() {
     setIsPeekTuck(false);
     setTuckSource(null);
   }, [markMode]);
-
-  const openClipboardHistory = useCallback(() => {
-    openIslandPage("clipboard", "shortcut");
-  }, [openIslandPage]);
-
-  const toggleClipboardHistory = useCallback(() => {
-    const now = Date.now();
-
-    if (now - clipboardShortcutToggleAt.current < 250) {
-      return;
-    }
-
-    clipboardShortcutToggleAt.current = now;
-
-    if (openDetachedClipboardHistory()) return;
-
-    if (mode === "expanded" && page === "clipboard") {
-      setIslandMode("collapsed", "shortcut");
-      return;
-    }
-
-    void showClipboardHistoryIsland().catch((error) => console.error("Failed to show clipboard island", error));
-    openClipboardHistory();
-  }, [mode, openClipboardHistory, page, setIslandMode]);
 
   return {
     isPreviewing, setIsPreviewing, applyPreviewState,
@@ -187,6 +159,5 @@ export function useIslandNavigation() {
     endPeek,
     resumePeek,
     openIslandPage,
-    toggleClipboardHistory,
   };
 }

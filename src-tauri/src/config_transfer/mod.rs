@@ -71,13 +71,14 @@ pub(crate) async fn dialog(window: &tauri::WebviewWindow, name: Option<String>, 
 pub async fn export_config(window: tauri::WebviewWindow, app: tauri::AppHandle,
     local_storage: BTreeMap<String, String>, include_clipboard_history: bool, exported_at: String, title: String,
 ) -> Result<bool, String> {
+    let _ = include_clipboard_history;
     let date = exported_at.get(..10).filter(|date| date.bytes().all(|b| b.is_ascii_digit() || b == b'-')).ok_or("Invalid export date")?;
     let name = format!("fly-island-config-{date}.json");
     let Some(path) = dialog(&window, Some(name), title, FileType::Json).await? else { return Ok(false); };
     let backup = Backup { app: "fly-island".into(), format_version: 1, exported_at,
         app_version: app.package_info().version.to_string(),
         local_storage: local_storage.into_iter().filter(|(key, _)| format::storage_key(key)).collect(),
-        files: data::collect(&app, include_clipboard_history).await? };
+        files: data::collect(&app).await? };
     backup.validate()?;
     let bytes = serde_json::to_vec_pretty(&backup).map_err(|e| e.to_string())?;
     if bytes.len() > MAX_BACKUP_BYTES { return Err("configTransfer:tooLarge".into()); }

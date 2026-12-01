@@ -7,7 +7,6 @@ import { MediaCompatibilitySection } from "../../features/media/MediaCompatibili
 import { SettingsGroup } from "../../components/settings/SettingsGroup";
 import { MusicShortcutRows } from "../../features/media/MusicShortcutRows";
 import { useMusicShortcuts } from "../../features/media/useMusicShortcuts";
-import { useClipboardSettings } from "../../features/clipboard/useClipboardSettings";
 import { useTranslationSettings } from "../../features/translation/useTranslationSettings";
 import { useSettingsShortcutOwners } from "./useSettingsShortcutOwners";
 import { findShortcutOwner } from "./shortcutConflicts";
@@ -22,9 +21,8 @@ export function MusicSettingsPage({
 }) {
   const t = useTranslation();
   const [shortcuts, updateShortcuts] = useMusicShortcuts();
-  const [clipboard] = useClipboardSettings();
   const [translation] = useTranslationSettings();
-  const owners = useSettingsShortcutOwners(settings, clipboard, translation, shortcuts);
+  const owners = useSettingsShortcutOwners(settings, translation, shortcuts);
 
   return (
     <>

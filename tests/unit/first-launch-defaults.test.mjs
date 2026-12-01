@@ -98,11 +98,10 @@ function startup({ tauri = true, failNative = false } = {}) {
   let tail = Promise.resolve();
   const mocks = {
     "@tauri-apps/api/core": { isTauri: () => tauri },
-    "../../features/clipboard/api.ts": { setClipboardHistorySettings: async value => {
-      calls.push(["clipboard", value]);
-      if (failNative) throw new Error("clipboard unavailable");
+    "../../features/diagnostics/api.ts": { setAppLogEnabled: async value => {
+      calls.push(["log", value]);
+      if (failNative) throw new Error("log unavailable");
     } },
-    "../../features/diagnostics/api.ts": { setAppLogEnabled: async value => calls.push(["log", value]) },
     "../../features/onboarding/firstLaunch.ts": { captureFirstLaunch: value => firstLaunch.push(value) },
     "../../features/onboarding/defaults.ts": defaults,
     "../../features/onboarding/storage.ts": storage,
@@ -127,13 +126,13 @@ test("translation may start first; main applies native defaults once and preserv
   const app = startup();
   await Promise.all([app.initialize(false), app.initialize(true)]);
   assert.deepEqual(app.firstLaunch, [true, true]);
-  assert.deepEqual(app.calls, [["clipboard", defaults.FIRST_LAUNCH_CLIPBOARD], ["log", true]]);
+  assert.deepEqual(app.calls, [["log", true]]);
   assert.equal(data.get(storage.FIRST_LAUNCH_DEFAULTS_KEY), "complete");
   data.set("fly-island-settings", '{"todoTimerEnabled":false}');
   data.set("fly-island-wechat-message-preview-enabled", "true");
   const before = [...data];
   await app.initialize(true);
-  assert.equal(app.calls.length, 2);
+  assert.equal(app.calls.length, 1);
   assert.equal(app.firstLaunch.at(-1), false);
   assert.deepEqual([...data], before);
 });
@@ -146,10 +145,10 @@ test("old users trigger no native setters; one failed setter does not prevent th
   memoryStorage();
   const fresh = startup({ failNative: true });
   await fresh.initialize(true);
-  assert.equal(fresh.calls.length, 2);
+  assert.equal(fresh.calls.length, 1);
   assert.equal(fresh.errors.length, 1);
   await fresh.initialize(true);
-  assert.equal(fresh.calls.length, 2);
+  assert.equal(fresh.calls.length, 1);
 });
 
 test("browser previews seed preferences without calling native APIs", async () => {

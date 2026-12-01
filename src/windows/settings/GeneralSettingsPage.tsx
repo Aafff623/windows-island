@@ -9,12 +9,6 @@ import { requestIslandPositionReset } from "./storage";
 import { useLaunchAtStartup } from "./useLaunchAtStartup";
 import { ConfigTransferSection } from "../../features/config-transfer/ConfigTransferSection";
 import { TrayIconRow } from "./TrayIconRow";
-import { ClipboardShortcutRows } from "../../features/clipboard/ClipboardShortcutRows";
-import { useClipboardSettings } from "../../features/clipboard/useClipboardSettings";
-import { useTranslationSettings } from "../../features/translation/useTranslationSettings";
-import { useMusicShortcuts } from "../../features/media/useMusicShortcuts";
-import { findShortcutOwner } from "./shortcutConflicts";
-import { useSettingsShortcutOwners } from "./useSettingsShortcutOwners";
 
 /**
  * Settings → General: how the island behaves, most used first (docs/design/settings.md): startup
@@ -40,11 +34,6 @@ export function GeneralSettingsPage({
   const t = useTranslation();
   const [launchAtStartup, updateLaunchAtStartup, launchAtStartupDisabled] = useLaunchAtStartup();
   const rows = { settings, onSettingsChange };
-  const [clipboardSettings, updateClipboardSettings] = useClipboardSettings();
-  const [translationSettings] = useTranslationSettings();
-  const [musicShortcuts] = useMusicShortcuts();
-  const owners = useSettingsShortcutOwners(settings, clipboardSettings, translationSettings, musicShortcuts);
-  const takenBy = (shortcut: string) => findShortcutOwner(shortcut, owners, "clipboard");
 
   return (
     <>
@@ -62,15 +51,6 @@ export function GeneralSettingsPage({
       <SettingsGroup title={t.settings.expand.title}>
         <ExpandRows {...rows} />
       </SettingsGroup>
-      {clipboardSettings.enabled && (
-        <SettingsGroup title={t.settings.categories.shortcuts} footer={t.settings.shortcuts.globalHint}>
-          <ClipboardShortcutRows
-            clipboardSettings={clipboardSettings}
-            onClipboardSettingsChange={updateClipboardSettings}
-            takenBy={takenBy}
-          />
-        </SettingsGroup>
-      )}
       <SettingsGroup title={t.settings.position.title} footer={settings.positionLocked ? undefined : t.settings.position.moveHint}>
         <PositionRows {...rows} onResetPosition={requestIslandPositionReset} />
       </SettingsGroup>

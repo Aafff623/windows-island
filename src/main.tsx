@@ -20,7 +20,6 @@ import { initHolidayOverrides } from "./features/todos/calendar-marks/holidayOve
 const windowKind = new URLSearchParams(window.location.search).get("window");
 const TranslationWindow = React.lazy(() => import("./windows/translation/TranslationWindow").then((module) => ({ default: module.TranslationWindow })));
 const SettingsWindow = React.lazy(() => import("./windows/settings/SettingsWindow").then((module) => ({ default: module.SettingsWindow })));
-const ClipboardWindow = React.lazy(() => import("./windows/clipboard/ClipboardWindow").then((module) => ({ default: module.ClipboardWindow })));
 const ScreenshotWindow = React.lazy(() => import("./windows/screenshot/ScreenshotWindow").then((module) => ({ default: module.ScreenshotWindow })));
 const ScreenshotOcrWindow = React.lazy(() => import("./windows/screenshot-ocr/ScreenshotOcrWindow").then((module) => ({ default: module.ScreenshotOcrWindow })));
 const ScreenshotTranslationWindow = React.lazy(() => import("./windows/screenshot-translation/ScreenshotTranslationWindow").then((module) => ({ default: module.ScreenshotTranslationWindow })));
@@ -95,8 +94,6 @@ async function mountApp() {
           <TranslationWindow />
         ) : windowKind === "settings" ? (
           <SettingsWindow />
-        ) : windowKind === "clipboard" ? (
-          <ClipboardWindow />
         ) : windowKind === "screenshot-ocr" ? (
           <ScreenshotOcrWindow />
         ) : windowKind === "screenshot-translation" ? (

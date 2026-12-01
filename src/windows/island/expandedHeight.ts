@@ -1,6 +1,6 @@
 import { messagePanelHeight, type MessageView } from "../../features/messages/Messages";
 import type { TodoItem, TodoPageMode } from "../../features/todos/types";
-import { BASE_EXPANDED_ISLAND_HEIGHT, DAILY_NOTE_EXPANDED_ISLAND_HEIGHT, MUSIC_EXPANDED_ISLAND_HEIGHT, TODO_ARCHIVE_EXPANDED_ISLAND_HEIGHT, TODO_CALENDAR_EXPANDED_ISLAND_HEIGHT, TODO_GROW_START_ROWS, TODO_ROW_HEIGHT, getAgentAlertExpandedHeight, getAgentPageExpandedHeight, getClipboardExpandedHeight, getTodoScrollStartRows, getTodoVisualRows } from "./layout";
+import { BASE_EXPANDED_ISLAND_HEIGHT, DAILY_NOTE_EXPANDED_ISLAND_HEIGHT, MUSIC_EXPANDED_ISLAND_HEIGHT, TODO_ARCHIVE_EXPANDED_ISLAND_HEIGHT, TODO_CALENDAR_EXPANDED_ISLAND_HEIGHT, TODO_GROW_START_ROWS, TODO_ROW_HEIGHT, getAgentAlertExpandedHeight, getAgentPageExpandedHeight, getTodoScrollStartRows, getTodoVisualRows } from "./layout";
 import type { AgentSessionView } from "../../features/appearance/types";
 import { getShelfLayout } from "../../features/file-shelf/fileShelf";
 import type { IslandPage } from "./types";
@@ -73,7 +73,6 @@ type ExpandedHeightInput = {
   messageSource: MessageView;
   isReadingMail: boolean;
   maxPanelHeight: number;
-  clipboardVisibleRows: number;
   /** Rows the todo list shows before it scrolls (Settings → Todos). */
   todoVisibleRows?: number;
   agentVisibleRows: number;
@@ -108,7 +107,6 @@ export function getExpandedIslandHeight({
   messageSource,
   isReadingMail,
   maxPanelHeight,
-  clipboardVisibleRows,
   todoVisibleRows = 8,
   agentVisibleRows,
   agentSessionView = "list",
@@ -161,7 +159,5 @@ export function getExpandedIslandHeight({
         ? agentAlertRowHeight !== undefined
           ? getAgentAlertExpandedHeight(agentAlertRowHeight)
           : getAgentPageExpandedHeight(agentVisibleRows, agentUsageLines, agentSessionView, fontScale)
-      : page === "clipboard"
-        ? getClipboardExpandedHeight(clipboardVisibleRows)
-        : Math.min(messagePanelHeight(messageSource, isReadingMail), maxPanelHeight);
+      : Math.min(messagePanelHeight(messageSource, isReadingMail), maxPanelHeight);
 }

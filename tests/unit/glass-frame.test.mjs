@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { glassFramePlacement, parseGlassFrame } from "../../src/windows/island/glassFrame.ts";
-import { clipboardItemKind, matchesKind } from "../../src/features/clipboard/kind.ts";
 
 test("a live backdrop frame carries its place on the window and its RGBA pixels", () => {
   const bytes = new Uint8Array(24 + 2 * 1 * 4);
@@ -30,18 +29,6 @@ test("an empty or short message means no frame: the capture paused", () => {
   new DataView(header.buffer).setUint32(16, 4, true);
   new DataView(header.buffer).setUint32(20, 4, true);
   assert.equal(parseGlassFrame(header.buffer), null);
-});
-
-test("clipboard rows are text, image or files, and the type filter matches them", () => {
-  assert.equal(clipboardItemKind({ kind: "text" }), "text");
-  assert.equal(clipboardItemKind({ kind: "text", files: [] }), "text");
-  assert.equal(clipboardItemKind({ kind: "text", files: ["C:/a.txt"] }), "file");
-  assert.equal(clipboardItemKind({ kind: "image" }), "image");
-  assert.equal(clipboardItemKind({ kind: "image", files: ["C:/a.png"] }), "image");
-  assert.equal(matchesKind({ kind: "image", files: ["C:/a.png"] }, "image"), true);
-  assert.equal(matchesKind({ kind: "image", files: ["C:/a.png"] }, "file"), false);
-  assert.equal(matchesKind({ kind: "image" }, "any"), true);
-  assert.equal(matchesKind({ kind: "image" }, "text"), false);
 });
 
 test("the backdrop brightness follows what is behind the island, weighted to its bright parts", async () => {

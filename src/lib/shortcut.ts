@@ -1,5 +1,3 @@
-export const DEFAULT_CLIPBOARD_SHORTCUT = "Ctrl+Shift+W";
-
 export type ShortcutKeyboardEvent = Pick<
   KeyboardEvent,
   "altKey" | "ctrlKey" | "key" | "metaKey" | "shiftKey"
@@ -104,7 +102,7 @@ export function buildShortcutFromEvent(event: ShortcutKeyboardEvent) {
   return parts.join("+");
 }
 
-export function normalizeClipboardShortcut(shortcut: string | undefined, fallback = DEFAULT_CLIPBOARD_SHORTCUT) {
+export function normalizeShortcut(shortcut: string | undefined, fallback = "") {
   const text = shortcut?.trim();
 
   if (!text) {
@@ -150,17 +148,12 @@ export function normalizeClipboardShortcut(shortcut: string | undefined, fallbac
     .join("+");
 }
 
-export function matchesClipboardShortcut(
-  event: KeyboardEvent,
-  shortcut: string | undefined,
-) {
+export function matchesShortcut(event: KeyboardEvent, shortcut: string | undefined) {
   if (isEditableTarget(event.target)) {
     return false;
   }
 
-  return (
-    buildShortcutFromEvent(event) === normalizeClipboardShortcut(shortcut)
-  );
+  return buildShortcutFromEvent(event) === normalizeShortcut(shortcut);
 }
 
 export function isEditableTarget(target: EventTarget | null) {
