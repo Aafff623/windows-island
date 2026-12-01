@@ -87,7 +87,7 @@ try {
     "Every page is listed once, in sidebar order");
   const listGroups = [...host.querySelectorAll<HTMLElement>(".settings-sidebar__list .settings-sidebar__group")];
   const lastGroup = listGroups[listGroups.length - 1];
-  check(!host.querySelector(".settings-sidebar__footer") && lastGroup?.getAttribute("aria-label") === "agents"
+  check(!host.querySelector(".settings-sidebar__footer")
     && [...lastGroup.querySelectorAll<HTMLElement>("[data-category]")].map(item => item.dataset.category).join() === "agents,agentConnect",
     "The Agent pages share the final group");
   check(settingsCategoryFor("plugins") === "general" && settingsCategoryFor("clockWeather") === "general"

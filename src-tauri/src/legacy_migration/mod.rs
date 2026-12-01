@@ -622,7 +622,7 @@ mod tests {
     fn package_and_tauri_config_use_current_names() {
         assert_eq!(env!("CARGO_PKG_NAME"), "fly-island");
         let config: serde_json::Value = serde_json::from_str(include_str!("../../tauri.conf.json")).unwrap();
-        assert_eq!(config["productName"], "fly-island");
+        assert_eq!(config["productName"], "ai-native-island");
         assert_eq!(config["identifier"], NEW_IDENTIFIER);
         assert!(!config.to_string().contains(OLD_IDENTIFIER));
     }

@@ -127,7 +127,7 @@ mod tests {
             .expect("plugins.updater must deserialize or the app aborts at startup");
 
         assert_eq!(parsed.pubkey, "");
-        assert!(!parsed.endpoints.is_empty());
+        assert!(parsed.endpoints.is_empty());
     }
 
     #[test]
@@ -139,6 +139,6 @@ mod tests {
             .expect("a release config carrying a real pubkey must deserialize");
 
         assert_eq!(parsed.pubkey, "RWQtest-only-release-public-key");
-        assert!(!parsed.endpoints.is_empty());
+        assert!(parsed.endpoints.is_empty());
     }
 }

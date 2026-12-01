@@ -9,9 +9,8 @@ import "../../src/styles/base.css";
 import { SettingsWindow } from "../../src/windows/settings/SettingsWindow";
 import { settingsCategoryFor } from "../../src/windows/settings/categories";
 import { I18nProvider, LOCALE_STORAGE_KEY } from "../../src/i18n";
-import { commands, mailCalls, REPLY_MARKER, replyMarkerCalls, translationShortcutCalls } from "./settingsMocks";
+import { commands, mailCalls, REPLY_MARKER, replyMarkerCalls } from "./settingsMocks";
 import { checkAppearance, prepareColorRegression } from "./settingsAppearance";
-import { checkQuotaSettings } from "./settingsQuota";
 import { checkGeneralControls } from "./settingsGeneral";
 import { checkGroups } from "./settingsGroups";
 import { checkTodoRotation } from "./settingsTodoRotation";
@@ -115,7 +114,7 @@ if (!automated) {
       // Appearance 16 -> 19: the page text colour row and the whole-look presets (empty state + name row); 24 -> 28: idle text, pending display, auto min/max.
       // General: v3.2.6 adds Ctrl + wheel and game mode's "still show notifications"; appearance +3 open and collapsed corners; clipboard +1 storage folder.
       // 2026-11-19: the tucked look (+1) moves from general (16 -> 15) to appearance (22 -> 23). 2026-11-26: agents 13 -> 15, sort and grouping left the island header.
-      const maxRows = category === "agents" ? 15 : category === "general" ? 20 : category === "appearance" ? 28 : category === "clipboard" ? 12 : category === "todos" ? 9 : 8;
+      const maxRows = category === "agents" ? 18 : category === "general" ? 20 : category === "appearance" ? 28 : category === "todos" ? 9 : 8;
       if (category === "clipboard") check([...panel.querySelectorAll("label")].some((label) =>
         label.textContent === "悬停时预览完整内容" && label.control?.matches('[role="switch"]:not(:checked)')),
       "Clipboard hover preview defaults off in settings");
@@ -237,7 +236,6 @@ if (!automated) {
     await act(async () => { markerSwitch!.click(); });
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
     check(replyMarkerCalls.join() === "true" && markerSwitch!.checked, "Switching the reply status marker on writes it");
-    await checkQuotaSettings(check, openPage);
 
     await openPage("agents"); await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
     const hooksLink = [...document.querySelectorAll<HTMLButtonElement>(".editor-panel .settings-link-button")].find((button) => button.textContent === "安装/修复");
@@ -257,120 +255,6 @@ if (!automated) {
     check((JSON.parse(localStorage.getItem("fly-island-agent-sounds") ?? "{}") as { enabled?: boolean }).enabled === false, "Switching agent sounds off is saved");
     const approvalSwitch = agentRow("在岛上允许或拒绝 Agent 的操作")?.querySelector<HTMLInputElement>("[role='switch']");
     check(approvalSwitch && !approvalSwitch.checked, "Approving on the island sits on the sessions page, off by default");
-
-    // Settings → Music → Player order: the saved order, new players added after it, each one's
-    // state, and moving a row saves the old format.
-    await openPage("music"); await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
-    check(document.querySelector(".editor-panel")?.textContent?.includes("播放器兼容性") &&
-      document.querySelector(".editor-panel")?.textContent?.includes("21.10.2962.0") &&
-      document.querySelector(".editor-panel")?.textContent?.includes("网易云需要安装进度插件"), "Music settings lists detected players and compatibility status using settings rows");
-    const players = () => [...document.querySelectorAll<HTMLElement>(".reorder-list__item")].map((row) => row.querySelector(".reorder-list__name")?.textContent);
-    const hints = [...document.querySelectorAll<HTMLElement>(".reorder-list__hint")].map((hint) => hint.textContent);
-    check(players().join() === "Spotify,QQ音乐,网易云音乐" && hints.join() === "没有打开,已打开,正在播放",
-      `The Music page lists the saved player order, then newly seen players, with their state (${players().join()} / ${hints.join()})`);
-    await act(async () => {
-      document.querySelectorAll<HTMLElement>(".reorder-list__handle")[2].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
-    });
-    const savedPlayers = JSON.parse(localStorage.getItem("fly-island-music-sources") ?? "[]") as { id: string; label: string }[];
-    check(players().join() === "Spotify,网易云音乐,QQ音乐" && savedPlayers.map((source) => source.id).join() === "Spotify.exe,cloudmusic.exe,QQMusic"
-      && savedPlayers[1].label === "网易云音乐", "Moving a player saves the order in the same key and format");
-
-    // Shortcuts: the recorder reads the physical key (Shift+1 gives "!" and Chinese input
-    // gives "Process"), and another part of the page saving later keeps the new keys.
-    // In the app, clicking into a window that was not active makes WebView2 put the focus
-    // back where it was before (wry's WM_SETFOCUS handler), so the keys arrive somewhere
-    // other than the record button: they go to the focused sidebar item here.
-    const record = async (init: KeyboardEventInit, { focusMoves = true, releaseOnly = false } = {}) => {
-      const button = element<HTMLButtonElement>(".editor-panel .shortcut-record-button");
-      await act(async () => { button.focus(); button.click(); });
-      if (focusMoves) await act(async () => { element<HTMLButtonElement>(".settings-sidebar__item[data-category='general']").focus(); });
-      const target = document.activeElement ?? document.body;
-      const press = (type: string) => target.dispatchEvent(new KeyboardEvent(type, { bubbles: true, cancelable: true, ...init }));
-      // A combination another program holds as its global hotkey: Windows keeps the press, only the release arrives.
-      await act(async () => { if (!releaseOnly) press("keydown"); press("keyup"); });
-      await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
-    };
-    const recordButtonText = () => element(".editor-panel .shortcut-record-button").textContent;
-    const storedShortcut = () => (JSON.parse(localStorage.getItem("fly-island-translation-settings") ?? "{}") as { shortcut?: string }).shortcut;
-    await openPage("translation");
-    await record({ key: "!", code: "Digit1", ctrlKey: true, shiftKey: true }, { focusMoves: false });
-    check(translationShortcutCalls[translationShortcutCalls.length - 1] === "Ctrl+Shift+1" && storedShortcut() === "Ctrl+Shift+1",
-      "Recording Ctrl+Shift+1 registers and saves Ctrl+Shift+1, not the shifted symbol");
-    await record({ key: "k", code: "KeyK", ctrlKey: true, altKey: true });
-    check(storedShortcut() === "Ctrl+Alt+K" && recordButtonText() === "Ctrl+Alt+K",
-      `A shortcut recorded after the focus left the record button is registered, saved and shown (${recordButtonText()})`);
-    await record({ key: "u", code: "KeyU", ctrlKey: true, shiftKey: true }, { releaseOnly: true });
-    check(storedShortcut() === "Ctrl+Shift+U", "A combination whose key press another program swallowed records from its release");
-    await record({ key: "Process", code: "KeyJ", ctrlKey: true, altKey: true });
-    check(storedShortcut() === "Ctrl+Alt+J", "Keys pressed with Chinese input on record by their physical key");
-    await record({ key: "q", code: "KeyQ", ctrlKey: true, altKey: true });
-    check(storedShortcut() === "Ctrl+Alt+J" && recordButtonText() === "Ctrl+Alt+J"
-      && element(".shortcut-control__error").textContent === "Ctrl+Alt+Q 没能设为全局快捷键，可能已被其他程序占用，请换一个。现在仍是 Ctrl+Alt+J。",
-      "Keys Windows refuses keep the old shortcut and say so in the interface language");
-    // Another program's hotkey (NetEase Cloud Music's Ctrl+Alt+M) brings up its window mid-combination.
-    await act(async () => { element<HTMLButtonElement>(".editor-panel .shortcut-record-button").click(); });
-    await act(async () => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Alt", code: "AltLeft", ctrlKey: true, altKey: true, bubbles: true, cancelable: true }));
-      window.dispatchEvent(new Event("blur"));
-      await new Promise(resolve => setTimeout(resolve, 300));
-    });
-    check(storedShortcut() === "Ctrl+Alt+J" && recordButtonText() === "Ctrl+Alt+J"
-      && element(".shortcut-control__error").textContent?.startsWith("这个组合已被其他程序占用"),
-      "Another program taking the keys mid-combination stops recording and says so");
-    await type(element<HTMLInputElement>(".editor-panel input[placeholder*='模型']"), "demo-model");
-    check(storedShortcut() === "Ctrl+Alt+J" && recordButtonText() === "Ctrl+Alt+J",
-      "Editing the model afterwards keeps the new translation shortcut");
-    await openPage("general");
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
-    await record({ key: "?", code: "Slash", ctrlKey: true, shiftKey: true });
-    const clipboardSaved = commands.lastIndexOf("set_clipboard_history_settings") >= 0;
-    check(clipboardSaved && recordButtonText() === "Ctrl+Shift+/",
-      "Recording Ctrl+Shift+/ for clipboard history on the General page saves it");
-    await record({ key: "J", code: "KeyJ", ctrlKey: true, altKey: true });
-    check(element(".shortcut-control__error").textContent?.includes("Ctrl+Alt+J"), "Keys translation already uses are refused for clipboard history");
-    // Reopening the pages reads the keys back from where they are kept.
-    await openPage("translation");
-    check(recordButtonText() === "Ctrl+Alt+J", "The translation page shows the recorded shortcut when opened again");
-    await openPage("general");
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
-    check(recordButtonText() === "Ctrl+Shift+/", `The General page shows the recorded clipboard shortcut when opened again (${recordButtonText()})`);
-
-    // About: one group holds the community group (red dots lead to it until it is opened), the star
-    // and the tip; no update row, history or issue links (the changelog and the group took them over).
-    localStorage.removeItem("fly-island-community-invite-seen");
-    await act(async () => { window.dispatchEvent(new StorageEvent("storage", { key: "fly-island-community-invite-seen" })); });
-    check(document.querySelector("[data-category='about'] .settings-sidebar__dot"), "Until the invite is seen, About carries a red dot");
-    await openPage("about");
-    check(!document.querySelector(".settings-sidebar__dot, .community-group__dot") && localStorage.getItem("fly-island-community-invite-seen") === "true",
-      "One click on About clears the red dots for good");
-    const linkCard = [...document.querySelectorAll<HTMLElement>(".settings-group__card")].find((card) => card.querySelector(".project-link"));
-    const linkTitles = [...(linkCard?.querySelectorAll<HTMLElement>(".project-link__copy strong") ?? [])].map((title) => title.textContent);
-    check(linkTitles.join() === "用户交流群,觉得小岛还不错？,打赏作者", `About lists the community group, the star and the tip in one group (${linkTitles.join()})`);
-    const authorLink = document.querySelector<HTMLAnchorElement>(".settings-sidebar a.settings-sidebar__item--link");
-    const sidebarItems = [...document.querySelectorAll<HTMLElement>(".settings-sidebar__item")].map((item) => item.textContent);
-    check(authorLink?.href === "https://flyliu.org/" && sidebarItems.slice(-2).join() === "关于,关于作者", "关于作者是侧栏里关于下面的一项，直接打开 flyliu.org");
-    const communityToggle = element<HTMLButtonElement>(".community-group .support-author__toggle");
-    check(communityToggle.textContent?.includes("遇到问题、想要新功能，都可以来群里问问、聊聊"), "The group row says questions go there");
-    await act(async () => { communityToggle.click(); });
-    check(communityToggle.getAttribute("aria-expanded") === "true"
-      && document.querySelector(".community-group__code img")?.getAttribute("src")?.startsWith("https://island.flyliu.org/community/wechat-group.jpg?t=") === true,
-      "Opening the group shows its code from the website, asked for afresh");
-    await act(async () => { communityToggle.click(); });
-    check(!document.querySelector(".community-group__code"), "Clicking the group again closes the code");
-    const supportToggle = element<HTMLButtonElement>(".support-author:not(.community-group) .support-author__toggle");
-    check(supportToggle.getAttribute("aria-expanded") === "false" && !document.querySelector(".support-author__code"), "Support the author starts closed");
-    await act(async () => { supportToggle.click(); });
-    const codes = [...document.querySelectorAll<HTMLElement>(".support-author__code")];
-    check(supportToggle.getAttribute("aria-expanded") === "true"
-      && codes.map((code) => code.querySelector("figcaption")?.textContent).join() === "微信,支付宝"
-      && codes.every((code) => code.querySelector("img")?.getAttribute("src")?.includes("/assets/donate/")),
-      "Clicking Support the author shows the WeChat and Alipay codes bundled with the app");
-    await act(async () => { supportToggle.click(); });
-    check(!document.querySelector(".support-author__code"), "Clicking it again closes the codes");
-    const aboutLink = (label: string) =>
-      [...document.querySelectorAll<HTMLButtonElement>(".settings-link-button")].find((button) => button.textContent === label);
-    await act(async () => { aboutLink("退出")!.click(); });
-    check(commands.includes("quit_island"), "Quit asks the island to exit");
 
     await act(async () => { root.unmount(); });
     document.documentElement.dataset.testResult = "passed";

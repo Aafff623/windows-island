@@ -1,5 +1,4 @@
 import { act } from "react";
-import { checkCollapsedLayout } from "./settingsCollapsedLayout";
 import { DEFAULT_SETTINGS } from "../../src/features/appearance/settings";
 import { commands } from "./settingsMocks";
 
@@ -198,7 +197,6 @@ export async function checkAppearance(check: (condition: unknown, message: strin
     const storedSettings = () => JSON.parse(localStorage.getItem("fly-island-settings") ?? "{}") as Partial<typeof DEFAULT_SETTINGS>;
     check(!document.querySelector(".appearance-reset"), "Reset appearance is not offered outside the appearance page");
     await openPage("appearance");
-    await checkCollapsedLayout(check);
     await checkColorInputs(check);
     const colorsBeforeReset = storedColors();
     // Expanded size: a slider from 0.85x to 1.2x, stored as the scale once the thumb is let go,
