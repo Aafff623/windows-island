@@ -5,7 +5,7 @@ mod chat;
 #[cfg(test)]
 mod live_tests;
 
-use crate::clipboard_history::{parse_shortcut_binding, ShortcutBinding};
+use crate::system::shortcut::{parse_shortcut_binding, ShortcutBinding};
 use crate::legacy_migration;
 use arboard::Clipboard;
 use keyring::{Entry, Error as KeyringError};

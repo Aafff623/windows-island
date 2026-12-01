@@ -17,7 +17,7 @@ use windows::Win32::{
 };
 
 use crate::{
-    clipboard_history::{parse_shortcut_binding, ShortcutBinding},
+    system::shortcut::{parse_shortcut_binding, ShortcutBinding},
     win32::{
         hotkey,
         message_window::{self, WindowMessages},

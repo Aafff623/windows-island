@@ -20,11 +20,9 @@ use std::{
 use tauri::{AppHandle, Manager};
 
 use service::{notify_clipboard_changed, start_workers};
-pub(crate) use service::copy_transient_text;
+use crate::system::shortcut::{parse_shortcut_binding, ShortcutBinding};
 use location::{custom_directory, ClipboardStorageInfo, StorageLocation};
 use store::load_history;
-
-pub(crate) use hotkey::parse_shortcut_binding;
 
 const HISTORY_CHANGED_EVENT: &str = "clipboard-history-changed";
 
@@ -96,13 +94,6 @@ impl ClipboardHistorySettings {
             .map_or_else(default_clipboard_shortcut, |binding| binding.label);
         self
     }
-}
-
-#[derive(Clone)]
-pub(crate) struct ShortcutBinding {
-    pub(crate) label: String,
-    pub(crate) modifiers: u32,
-    pub(crate) key_code: u32,
 }
 
 fn default_true() -> bool {

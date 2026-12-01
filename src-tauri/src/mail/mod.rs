@@ -115,7 +115,7 @@ pub async fn copy_mail_otp(code: String) -> Result<(), String> {
         || !code.bytes().all(|ch| ch.is_ascii_alphanumeric() || ch == b'-' || ch == b' ') {
         return Err("验证码格式无效。".into());
     }
-    tauri::async_runtime::spawn_blocking(move || crate::clipboard_history::copy_transient_text(&code))
+    tauri::async_runtime::spawn_blocking(move || crate::system::clipboard::copy_text(&code))
         .await.map_err(|error| error.to_string())?
 }
 

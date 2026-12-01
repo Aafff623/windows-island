@@ -9,7 +9,7 @@ use windows::Win32::{
 };
 
 use super::service::{self, MediaCommand};
-use crate::{clipboard_history::parse_shortcut_binding, win32::{hotkey, message_window::{self, WindowMessages}}};
+use crate::{system::shortcut::parse_shortcut_binding, win32::{hotkey, message_window::{self, WindowMessages}}};
 
 // Mirrored in src/features/media/api.ts.
 const STATUS_EVENT: &str = "media-shortcut-status";

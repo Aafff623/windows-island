@@ -16,7 +16,7 @@ use windows::Win32::{
 };
 
 use crate::{
-    clipboard_history::parse_shortcut_binding,
+    system::shortcut::parse_shortcut_binding,
     island,
     win32::{
         self,

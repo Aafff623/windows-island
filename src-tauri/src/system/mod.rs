@@ -3,11 +3,13 @@
 
 pub(crate) mod battery;
 mod browser_apps;
+pub(crate) mod clipboard;
 pub(crate) mod folder_dialog;
 pub(crate) mod fonts;
 pub(crate) mod fullscreen;
 mod fullscreen_hold;
 pub(crate) mod theme_file;
+pub(crate) mod shortcut;
 pub(crate) mod startup;
 pub(crate) mod todo_export;
 pub(crate) mod todo_sync;
