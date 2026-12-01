@@ -1,5 +1,5 @@
 // Reading saved settings, part 3 (normalizeSettings in settings.ts): behaviour and modules.
-import { normalizeLyricsSettings } from "../media/lyrics/lyricsSettings.ts";
+import { normalizeLyricsSettings } from "./lyricsDefaults.ts";
 import { normalizeBatteryPreferences } from "../battery/preferences.ts";
 import { DEFAULT_SETTINGS } from "./settingsDefaults.ts";
 import { normalizeOrder } from "../../utils/order.ts";

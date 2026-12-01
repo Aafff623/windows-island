@@ -1,4 +1,7 @@
-/** The lyrics settings kept with the island's settings (Settings → Music). */
+/**
+ * Legacy lyrics settings kept so older stored settings still normalize. The music feature is
+ * gone; these fields are no longer shown or consumed by the island.
+ */
 export type LyricsSettingValues = {
   lyricsFolder: string;
   lyricsOnline: boolean;
@@ -9,11 +12,6 @@ export type LyricsSettingValues = {
   lyricsOffsetMs: number;
 };
 
-/**
- * No folder, no offset; lyrics are looked up online, Kugou and NetEase included, unless the user
- * turns that off (on by default since 2026-11-10: lyrics are what makes the music page).
- * Apple's own lyrics stay off until the user gives a media-user-token.
- */
 export const DEFAULT_LYRICS_SETTINGS: LyricsSettingValues = {
   lyricsFolder: "",
   lyricsOnline: true,
@@ -24,11 +22,6 @@ export const DEFAULT_LYRICS_SETTINGS: LyricsSettingValues = {
   lyricsOffsetMs: 0,
 };
 
-/**
- * Saved lyrics settings: whether lyrics are looked up online, and the Chinese sources with them.
- * The folder of .lrc files and the global offset are no longer settings, so they load as the
- * default (no folder, no offset); each song still keeps its own offset (songOffsets.ts).
- */
 export function normalizeLyricsSettings(saved: Partial<Record<keyof LyricsSettingValues, unknown>> | null | undefined): LyricsSettingValues {
   return {
     ...DEFAULT_LYRICS_SETTINGS,

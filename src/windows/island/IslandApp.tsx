@@ -15,8 +15,6 @@ import { useDocumentTheme } from "../../features/appearance/useDocumentTheme";
 import { resolveSchemeColors } from "../../features/appearance/theme";
 // Imported after the page panels so its CSS keeps its place in the cascade.
 import { IslandShell } from "./IslandShell";
-import { useMediaState } from "../../features/media/useMediaState";
-import { useLyrics } from "../../features/media/lyrics/useLyrics";
 import type { TodoItem } from "../../features/todos/types";
 import { useIslandWindow } from "./useIslandWindow";
 import { getExpandedIslandHeight } from "./expandedHeight";
@@ -26,7 +24,6 @@ import { useCollapsedTodo } from "./useCollapsedTodo";
 import { useCollapsedWidthMotion } from "./useCollapsedWidthMotion";
 import { useMessageNotice } from "./useMessageNotice";
 import { useGameMode } from "./useGameMode";
-import { useMusicGrace } from "./useMusicGrace";
 import { useIslandKeyboard } from "./useIslandKeyboard";
 import { useCtrlWheelPages, wheelPageOrder } from "./useCtrlWheelPages";
 import { useIslandFeatures } from "./useIslandFeatures";
@@ -74,8 +71,6 @@ export function IslandApp() {
   const notices = useIslandNotices(settings, { mode, isTucked, quiet: game.quiet });
   useIdleUpdateInstall(mode === "collapsed", game.quiet);
   const { qqNotifications, wechatReminders, qqMail, telegram, preview, hasMessagePreview } = notices;
-  // The output level shows only on the collapsed island (its waveform).
-  const media = useMediaState(settings.musicEnabled, mode === "collapsed");
   const { agentStatus, agentSessions, listedAgentSessions, activeAgentSessionCount, unseenAgentSessions, agentRemoval, agentSession, runningAgents, agentUsages, alertUsages } =
     useIslandAgents(settings);
   const quotaAlert = useQuotaAlert(alertUsages, settings.agentStatusEnabled ? settings.agentQuotaAlertPercent : 0, {
@@ -85,11 +80,6 @@ export function IslandApp() {
   const { todos, activeTodoId, activeTodoIds, timer, timers, todoPageMode, todoListHeight, notebookProps } = useIslandTodos({ settings, navigation, quiet: game.quiet });
 
   const battery = useIslandBattery(settings, mode, page, isTucked);
-  const songPlaying = settings.musicEnabled && media.mediaState.playbackStatus === "playing" && Boolean(media.mediaState.title);
-  const { lines: collapsedLyrics } = useLyrics(media.mediaState, settings, songPlaying);
-  // "Stay out while music plays" follows the media session itself, not the lyric line.
-  const musicHoldsIsland = useMusicGrace(settings.musicEnabled && media.mediaState.playbackStatus === "playing");
-  const cover = settings.collapsedShowCover && songPlaying ? media.mediaState.thumbnail : null;
   const { agentVisualState, agentStatusLabel } = useAgentIndicator(agentStatus, settings, activeAgentSessionCount, agentSessions, t);
 
   const { messageSource, setMessageSource, openMessages } = useMessageView(qqMail.closeReader, openIslandPage);
@@ -116,16 +106,14 @@ export function IslandApp() {
       settings.todoEnabled ? settings : { ...settings, showIdleTodoCount: false },
       !collapsed || !settings.showCollapsedText || hasMessagePreview,
       agentSession?.title ?? null,
-      { lyricsPlaying: songPlaying, lyricsAvailable: Boolean(collapsedLyrics?.some((line) => line.text.trim())),
-        agentActive: activeAgentSessionCount > 0 || agentVisualState === "running" || Boolean(agentStatus.others?.some((agent) => agent.phase === "running")),
+      { agentActive: activeAgentSessionCount > 0 || agentVisualState === "running" || Boolean(agentStatus.others?.some((agent) => agent.phase === "running")),
         runningAgents, agentPeekAllowed: collapsed && !hasMessagePreview,
-        coverWanted: Boolean(cover), timer: settings.todoEnabled ? timer : null,
+        timer: settings.todoEnabled ? timer : null,
         activeIds: settings.todoEnabled ? activeTodoIds : [], timers: settings.todoEnabled ? timers : [],
         // The extra is the source icon and the spacing round the sender's dot, or the code's button.
         notice: collapsed && preview ? { text: collapsedMessageText(preview, t.messages), extraWidth: preview.otpCode ? 140 : 30 } : null,
         alertText: quotaAlert ? quotaAlertText(quotaAlert, t.agent.quota) : null },
     );
-  const collapsedCover = collapsedItem === "lyrics" ? cover : null;
   const notice = useMessageNotice(preview, settings, { mode, isTucked, quiet: game.quiet, collapsedIslandWidth: collapsedWidthTarget });
   const widthMotion = useCollapsedWidthMotion(notice.size?.width ?? collapsedWidthTarget, collapsed);
   const collapsedIslandWidth = widthMotion.width;
@@ -133,7 +121,7 @@ export function IslandApp() {
     settings,
     navigation,
     hasMessagePreview,
-    activity: { agentVisualState, activeAgentSessionCount, collapsedItem, songPlaying: musicHoldsIsland, activeTodoId, timer },
+    activity: { agentVisualState, activeAgentSessionCount, collapsedItem, activeTodoId, timer },
     gameHolds: game.quiet || game.tuck,
     browserOnIslandMonitor: game.browserOnIslandMonitor,
   });
@@ -154,7 +142,6 @@ export function IslandApp() {
     todoPageMode,
     todos,
     todoListHeight,
-    hasMediaCommandError: Boolean(media.mediaCommandError),
     messageSource,
     isReadingMail: qqMail.wantsTallPanel,
     maxPanelHeight: settings.maxPanelHeight,
@@ -256,7 +243,6 @@ export function IslandApp() {
         collapsedTodoCount={collapsedTodoCount}
         collapsedItem={collapsedItem}
         onSwitchCollapsedItem={switchCollapsedItem}
-        collapsedLyrics={collapsedLyrics}
         collapsedOrder={settings.collapsedLayout}
         collapsedLayout={visibleCollapsedSlots(settings.collapsedLayout, [...settings.collapsedHidden,
           ...(statusFit.clock ? [] : ["clock" as const]), ...(statusFit.weather ? [] : ["weather" as const])])}
@@ -264,14 +250,11 @@ export function IslandApp() {
         batteryEstimate={battery.estimate}
         batteryDisplay={settings.batteryDisplayMode}
         batteryReadoutStyle={settings.batteryReadoutStyle}
-        collapsedCover={collapsedCover}
-        lyricsSettings={settings}
         pageOrder={settings.pageOrder}
         pageButtonStyle={settings.pageButtonStyle}
         onPageOrderChange={(pageOrder) => setSettings({ ...settings, pageOrder })}
         agentSession={peekedAgent ?? agentSession}
         activeAgentSessionCount={activeAgentSessionCount}
-        mediaState={media.mediaState}
         agentVisualState={agentVisualState}
         agentStatusLabel={agentStatusLabel}
         features={features}

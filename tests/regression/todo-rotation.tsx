@@ -5,7 +5,6 @@ import "../../src/styles/tokens.css";
 import "../../src/styles/base.css";
 import { I18nProvider, LOCALE_STORAGE_KEY } from "../../src/i18n";
 import { IslandApp } from "../../src/windows/island/IslandApp";
-import { DEFAULT_MEDIA_STATE } from "../../src/features/media/mediaState";
 import { getLocalDateString } from "../../src/utils/date";
 import { ACTIVE_TODOS_STORAGE_KEY, TODO_TIMERS_STORAGE_KEY } from "../../src/features/todos/storage";
 import type { TodoTimer } from "../../src/features/todos/timer";
@@ -42,7 +41,6 @@ mockIPC((command, payload) => {
     case "get_file_shelf": return { items: [] };
     case "list_agent_sessions": case "agent_sessions_in_front": case "agent_approval_pending": case "get_qq_mail_state": return [];
     case "get_agent_status": return { codex: { phase: "idle", updatedAt: 0 }, claudeCode: { phase: "idle", updatedAt: 0 }, updatedAt: 0, statusPath: "" };
-    case "get_media_state": return DEFAULT_MEDIA_STATE;
     case "get_foreground_fullscreen": return { active: false, onIslandMonitor: false };
     case "set_island_interaction": return "disabled";
     case "get_island_top_attachment": return true;

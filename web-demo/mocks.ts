@@ -3,8 +3,16 @@
 // read, pause pauses), so a visitor can use the island as if it were installed. Nothing leaves the
 // page: opening apps, files and links does nothing.
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import { DEFAULT_MEDIA_STATE } from "../src/features/media/mediaState";
 import type { DemoContent } from "./demoData";
+
+/** The music feature is gone; this keeps the legacy demo mock self-contained. */
+const DEFAULT_MEDIA_STATE = {
+  available: false, audioActive: false, audioPeak: 0, playbackStatus: "unavailable",
+  title: null, artist: null, album: null, thumbnail: null, positionMs: 0, durationMs: 0,
+  canSeek: false, canNext: false, canPrevious: false, shuffleActive: null, canShuffle: false,
+  repeatMode: "unknown", canRepeat: false, volume: -1, sourceApp: null, activeSessionId: null,
+  sessions: [], updatedAt: 0,
+};
 
 type Args = Record<string, unknown>;
 type Clip = { id: string; kind: "text"; hash: string; createdAt: number; copiedAt: number; favorite: boolean; note?: string; preview: string; text: string };

@@ -4,7 +4,7 @@ import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
 import type { WorkbuddyState } from "../../src/features/agent-status/api";
 import type { MailSnapshot } from "../../src/features/messages/mail/api";
-import type { MusicShortcuts } from "../../src/features/media/shortcuts";
+type MusicShortcuts = { playPause: string; previous: string; next: string };
 
 let revision = 0;
 export const commands: string[] = [];

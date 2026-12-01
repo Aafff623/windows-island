@@ -1,5 +1,5 @@
 // Compatibility defaults: keep older profiles' missing fields and reset behaviour stable.
-import { DEFAULT_LYRICS_SETTINGS } from "../media/lyrics/lyricsSettings.ts";
+import { DEFAULT_LYRICS_SETTINGS } from "./lyricsDefaults.ts";
 import { DEFAULT_BATTERY_PREFERENCES } from "../battery/preferences.ts";
 import {
   DEFAULT_AGENT_VISIBLE_ROWS, DEFAULT_AUTO_TUCK_RETRACT_DELAY_MS, DEFAULT_CLIPBOARD_VISIBLE_ROWS, DEFAULT_HOVER_COLLAPSE_DELAY_MS,

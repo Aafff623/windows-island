@@ -6,7 +6,6 @@ import { TranslationShortcutRows } from "../../features/translation/TranslationS
 import { useTranslationSettings } from "../../features/translation/useTranslationSettings";
 import { findShortcutOwner } from "./shortcutConflicts";
 import { SettingsGroup } from "../../components/settings/SettingsGroup";
-import { useMusicShortcuts } from "../../features/media/useMusicShortcuts";
 import { useSettingsShortcutOwners } from "./useSettingsShortcutOwners";
 
 export function TranslationSettingsPage({
@@ -18,8 +17,7 @@ export function TranslationSettingsPage({
 }) {
   const t = useTranslation();
   const [translationSettings, setTranslationSettings] = useTranslationSettings();
-  const [musicShortcuts] = useMusicShortcuts();
-  const owners = useSettingsShortcutOwners(settings, translationSettings, musicShortcuts);
+  const owners = useSettingsShortcutOwners(settings, translationSettings);
   const takenBy = (shortcut: string) => findShortcutOwner(shortcut, owners, "translation");
 
   return (

@@ -6,12 +6,10 @@ type Activity = {
   agentVisualState: AgentVisualState;
   activeAgentSessionCount: number;
   collapsedItem: CollapsedItem | null;
-  /** A media session is playing, or stopped within the grace period (musicGrace.ts). */
-  songPlaying: boolean;
   activeTodoId: string | null;
   timer: TodoTimer | null;
 };
-type KeepVisibleSettings = Pick<IslandSettings, "keepVisibleWhileAgentRunning" | "keepVisibleWhileLyrics"
+type KeepVisibleSettings = Pick<IslandSettings, "keepVisibleWhileAgentRunning"
   | "keepVisibleWhileTodoRunning" | "showCollapsedText" | "todoEnabled">;
 
 /** Only holds idle tucking: navigation and game mode retain their own behavior. */
@@ -23,9 +21,6 @@ export function keepVisibleReason(settings: KeepVisibleSettings, activity: Activ
   const agentRunning = activity.agentVisualState === "running"
     || (activity.agentVisualState === "waiting" && activity.activeAgentSessionCount > 0);
   if (settings.keepVisibleWhileAgentRunning && agentRunning) return "keep_visible_agent";
-  // Any playing media session holds it, with or without lyrics and whatever the collapsed text
-  // shows (issue #117). `songPlaying` already includes the short grace after a pause or track change.
-  if (settings.keepVisibleWhileLyrics && activity.songPlaying) return "keep_visible_music";
   if (settings.keepVisibleWhileTodoRunning && settings.todoEnabled && (activity.activeTodoId || (activity.timer && activity.timer.endsAt > now))) {
     return "keep_visible_todo";
   }

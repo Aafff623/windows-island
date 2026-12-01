@@ -9,7 +9,6 @@ import { IslandApp } from "../../src/windows/island/IslandApp";
 import { getLocalDateString } from "../../src/utils/date";
 import { ACTIVE_TODOS_STORAGE_KEY, TODO_DURATIONS_STORAGE_KEY, TODO_TIMER_STORAGE_KEY, TODO_TIMERS_STORAGE_KEY } from "../../src/features/todos/storage";
 import type { TodoTimer } from "../../src/features/todos/timer";
-import { DEFAULT_MEDIA_STATE } from "../../src/features/media/mediaState";
 import { checkTodoReminders } from "./todoTimerReminder";
 
 Object.assign(globalThis, { isTauri: true, IS_REACT_ACT_ENVIRONMENT: true });
@@ -62,7 +61,6 @@ mockIPC((command, payload) => {
     case "agent_approval_pending":
     case "get_qq_mail_state": return [];
     case "get_agent_status": return { codex: { phase: "idle", updatedAt: 0 }, claudeCode: { phase: "idle", updatedAt: 0 }, updatedAt: 0, statusPath: "" };
-    case "get_media_state": return DEFAULT_MEDIA_STATE;
     case "get_foreground_fullscreen": return { active: false, onIslandMonitor: false };
     case "set_island_interaction": return "disabled";
     case "get_island_top_attachment": return true;

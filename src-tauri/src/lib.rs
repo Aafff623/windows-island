@@ -6,9 +6,6 @@ mod file_icons;
 mod file_shelf;
 mod holidays;
 mod island;
-mod lyrics;
-mod media_control;
-mod media_plugins;
 mod legacy_migration;
 mod release_flags;
 mod messenger_activation;
@@ -50,7 +47,6 @@ pub fn run() {
     if !isolated && !legacy_migration::run() {
         return;
     }
-    media_plugins::handle_startup();
     agent_status::uninstall::handle_startup();
     let mut context = tauri::generate_context!();
     if let Some(identifier) = verification_identifier {
@@ -138,7 +134,6 @@ pub fn run() {
                 island::start_cursor_passthrough_loop(window);
             }
             system::fullscreen::start(app.handle());
-            media_plugins::init(app.handle());
             agent_status::reply_marker::init();
             agent_status::workbuddy_connection::init(app.handle());
             if !isolated {
@@ -158,9 +153,6 @@ pub fn run() {
             system;
             agent_status;
             agent_approval;
-            media_control;
-            media_plugins;
-            lyrics;
             translation;
             settings_window
             ; tray

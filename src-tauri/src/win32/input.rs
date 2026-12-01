@@ -5,8 +5,8 @@ use windows::Win32::{
     Foundation::{HWND, POINT},
     UI::{
         Input::KeyboardAndMouse::{
-            keybd_event, GetAsyncKeyState, SendInput, INPUT, INPUT_0, INPUT_MOUSE,
-            KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
+            GetAsyncKeyState, SendInput, INPUT, INPUT_0, INPUT_MOUSE,
+            MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
             MOUSEINPUT, VIRTUAL_KEY, VK_CONTROL, VK_LBUTTON, VK_LWIN, VK_MENU, VK_RBUTTON, VK_RWIN,
             VK_SHIFT,
         },
@@ -96,22 +96,6 @@ pub(crate) fn is_shortcut_modifier_down() -> bool {
     [VK_MENU, VK_CONTROL, VK_LWIN, VK_RWIN]
         .into_iter()
         .any(is_key_down)
-}
-
-/// Synthesizes a key press for `key`, as if typed on the keyboard.
-pub(crate) fn send_key_down(key: VIRTUAL_KEY) {
-    send_key_event(key, KEYBD_EVENT_FLAGS(0));
-}
-
-/// Synthesizes a key release for `key`.
-pub(crate) fn send_key_up(key: VIRTUAL_KEY) {
-    send_key_event(key, KEYEVENTF_KEYUP);
-}
-
-fn send_key_event(key: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS) {
-    // SAFETY: keybd_event takes only plain values and inserts the event into the
-    // input stream; it reads no caller memory. Virtual-key codes fit in a u8.
-    unsafe { keybd_event(key.0 as u8, 0, flags, 0) };
 }
 
 fn is_key_down(key: VIRTUAL_KEY) -> bool {

@@ -1,9 +1,7 @@
 //! Safe wrappers around Win32 / COM calls. New `unsafe` code lives only in this
 //! module; callers elsewhere use the safe functions it exposes.
 
-pub(crate) mod audio;
 pub(crate) mod battery;
-pub(crate) mod file_version;
 pub(crate) mod caption_close;
 pub(crate) mod chinese;
 pub(crate) mod com;
@@ -41,5 +39,3 @@ pub(crate) mod window;
 pub(crate) mod window_rects;
 pub(crate) mod webview_memory;
 
-pub(crate) mod media_plugin_registry;
-pub(crate) mod media_plugin_elevation;

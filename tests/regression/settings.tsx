@@ -17,7 +17,6 @@ import { checkGroups } from "./settingsGroups";
 import { checkTodoRotation } from "./settingsTodoRotation";
 import { checkTodoFileSync } from "./settingsTodoFileSync";
 import { checkMessagePreview } from "./settingsMessagePreview";
-import { checkMusicShortcuts } from "./settingsMusicShortcuts";
 const query = new URLSearchParams(location.search);
 const automated = query.has("test");
 Object.assign(globalThis, { isTauri: true, IS_REACT_ACT_ENVIRONMENT: automated });
@@ -277,7 +276,6 @@ if (!automated) {
       && savedPlayers[1].label === "网易云音乐", "Moving a player saves the order in the same key and format");
 
     // Shortcuts: the recorder reads the physical key (Shift+1 gives "!" and Chinese input
-    await checkMusicShortcuts(check, openPage);
     // gives "Process"), and another part of the page saving later keeps the new keys.
     // In the app, clicking into a window that was not active makes WebView2 put the focus
     // back where it was before (wry's WM_SETFOCUS handler), so the keys arrive somewhere
