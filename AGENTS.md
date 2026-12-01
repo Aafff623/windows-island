@@ -161,3 +161,22 @@
 - 源码保持项目当前编码风格；中文文档使用 UTF-8。
 - README 包含中英文说明，更新时不要破坏现有的双语结构。
 - 界面方向的决定记录在 `DESIGN.md`（全局方向）和 `docs/design/<区域>.md`（各区域，改哪块只改那一份）；功能专题文档放在 `docs/`；架构变化更新 `docs/architecture/overview.md`，数据存放位置写进 `data-storage.md`，对外契约（localStorage key、事件、命令、文件格式）写进 `contracts.md`。
+
+<!-- basic-maintenance:temp -->
+## Local experimental workspace
+Read `temp/AGENTS.md` before any temporary write, clone or experiment. Confine all Agent-created temporary artifacts to the selected checkout's ignored `temp/` tree; formal changes belong in the approved project/worktree. If temp is missing, run the installed `setup-basic-maintenance-skills` temp bootstrap before writing. Never commit or package temp; archive only after verified closure and human approval.
+<!-- /basic-maintenance:temp -->
+
+## Agent skills
+
+### Issue tracker
+
+Local Markdown under `.scratch/<feature-slug>/`; GitHub Issues is not enabled for this repo. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context; existing `docs/architecture/`, `DESIGN.md`, and `docs/design/` are the authorities, with optional lazy `GLOSSARY.md` / `docs/adr/`. See `docs/agents/domain.md`.
