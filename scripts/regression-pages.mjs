@@ -2,13 +2,6 @@
 
 /** Each page with the query that starts its automated checks. */
 export const PAGES = [
-  "screenshot-ocr.html",
-  "screenshot-polish.html",
-  "screenshot-scaling.html",
-  "screenshot-session.html",
-  "screenshot-shapes.html",
-  "screenshot-text.html",
-  "screenshot-translation.html",
   "config-transfer.html",
   "config-transfer.html?lang=en",
   "first-launch-defaults.html",

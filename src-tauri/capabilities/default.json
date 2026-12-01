@@ -5,9 +5,7 @@
   "windows": [
     "main",
     "translation",
-    "settings",
-    "screenshot",
-    "pinned-image-*"
+    "settings"
   ],
   "permissions": [
     "core:default",

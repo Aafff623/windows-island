@@ -20,32 +20,8 @@ import { initHolidayOverrides } from "./features/todos/calendar-marks/holidayOve
 const windowKind = new URLSearchParams(window.location.search).get("window");
 const TranslationWindow = React.lazy(() => import("./windows/translation/TranslationWindow").then((module) => ({ default: module.TranslationWindow })));
 const SettingsWindow = React.lazy(() => import("./windows/settings/SettingsWindow").then((module) => ({ default: module.SettingsWindow })));
-const ScreenshotWindow = React.lazy(() => import("./windows/screenshot/ScreenshotWindow").then((module) => ({ default: module.ScreenshotWindow })));
-const ScreenshotOcrWindow = React.lazy(() => import("./windows/screenshot-ocr/ScreenshotOcrWindow").then((module) => ({ default: module.ScreenshotOcrWindow })));
-const ScreenshotTranslationWindow = React.lazy(() => import("./windows/screenshot-translation/ScreenshotTranslationWindow").then((module) => ({ default: module.ScreenshotTranslationWindow })));
-const PinnedImageWindow = React.lazy(() => import("./windows/pinned-image/PinnedImageWindow").then((module) => ({ default: module.PinnedImageWindow })));
 // First, so errors while the window starts are in the diagnostic log when it is on.
 installAppLogCapture();
-
-/** 兜底：截图窗口渲染出错时显示错误信息，而不是整页白屏。 */
-class ScreenshotErrorBoundary extends React.Component<{ children: React.ReactNode }, { message: string | null }> {
-  state = { message: null as string | null };
-
-  static getDerivedStateFromError(error: unknown) {
-    return { message: String(error) };
-  }
-
-  render() {
-    if (this.state.message) {
-      return (
-        <div style={{ padding: 16, color: "#b42318", font: "13px system-ui, sans-serif", background: "#fff1f0" }}>
-          ScreenshotWindow failed: {this.state.message}
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
 
 async function mountApp() {
   await restoreConfigBeforeMount();
@@ -94,16 +70,6 @@ async function mountApp() {
           <TranslationWindow />
         ) : windowKind === "settings" ? (
           <SettingsWindow />
-        ) : windowKind === "screenshot-ocr" ? (
-          <ScreenshotOcrWindow />
-        ) : windowKind === "screenshot-translation" ? (
-          <ScreenshotTranslationWindow />
-        ) : windowKind === "pinned-image" ? (
-          <PinnedImageWindow />
-        ) : windowKind === "screenshot" ? (
-          <ScreenshotErrorBoundary>
-            <ScreenshotWindow />
-          </ScreenshotErrorBoundary>
         ) : (
           <IslandApp />
         )}

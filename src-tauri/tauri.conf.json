@@ -56,13 +56,7 @@
       }
     ],
     "security": {
-      "csp": null,
-      "assetProtocol": {
-        "enable": true,
-        "scope": [
-          "$APPDATA/pinned-images/*"
-        ]
-      }
+      "csp": null
     }
   },
   "plugins": {
