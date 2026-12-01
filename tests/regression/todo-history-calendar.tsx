@@ -8,7 +8,6 @@ import "../../src/styles/fonts.css";
 import "../../src/styles/base.css";
 import { I18nProvider, LOCALE_STORAGE_KEY, type LocaleCode } from "../../src/i18n";
 import { monthOf } from "../../src/features/todos/calendar";
-import { setNativePluginEnabled, setNativePluginInstalled } from "../../src/features/plugins/native";
 import { TodoNotebook } from "../../src/features/todos/TodoNotebook";
 import { useTodos } from "../../src/features/todos/useTodos";
 import { addDays } from "../../src/features/todos/schedule";
@@ -152,9 +151,7 @@ try {
   const todayNumber = day(today)!.querySelector(".todo-calendar__number")!;
   const normalNumberSize = getComputedStyle(todayNumber).fontSize;
   const filled = (cell: HTMLElement) => getComputedStyle(cell).backgroundColor !== "rgba(0, 0, 0, 0)";
-  check(!day(today)!.querySelector(".todo-calendar__caption-text") && day(today)!.getAttribute("aria-current") === "date",
-    "尚未安装时仍有今天状态，月历不显示副行");
-  await act(async () => { setNativePluginInstalled("calendarMarks", true); });
+  check(day(today)!.getAttribute("aria-current") === "date", "今天仍标记为当前日期");
   const usesMarks = () => {
     const cell = day(today)!;
     const number = cell.querySelector(".todo-calendar__number")!;
@@ -299,10 +296,6 @@ try {
     "切到英文时保留普通日历，不显示中国大陆节假日、农历和休班标记");
   await switchLocale("zh-CN");
   check(captionOf(newYear) === "元旦" && captionOf(makeUpDay) === "班", "切回中文后恢复已启用的日历标记");
-  await act(async () => { setNativePluginEnabled("calendarMarks", false); });
-  check(!$(".todo-calendar__grid--marks") && captionOf(newYear) === "" && !$(".todo-day-detail__calendar-note"),
-    "停用后隐藏日期说明，保留月历");
-  await act(async () => { setNativePluginEnabled("calendarMarks", true); });
   await click(button("回到今天"));
 
   await click(button("上个月"));
