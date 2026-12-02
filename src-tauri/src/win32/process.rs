@@ -133,6 +133,46 @@ pub(crate) fn running_executable(file_names: &[&str]) -> Option<String> {
     None
 }
 
+/// Executable names from `file_names` that are running now, lower-case. One process
+/// snapshot answers every source, instead of walking the list once per client.
+pub(crate) fn running_executables(file_names: &[&str]) -> Vec<String> {
+    // SAFETY: a process snapshot takes no pointers; the returned handle is owned by
+    // ProcessHandle, which closes it (CloseHandle closes snapshot handles too).
+    let Some(snapshot) = (unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) })
+        .ok()
+        .map(ProcessHandle)
+    else {
+        return Vec::new();
+    };
+    let mut entry = PROCESSENTRY32W {
+        dwSize: size_of::<PROCESSENTRY32W>() as u32,
+        ..Default::default()
+    };
+    let mut found = Vec::new();
+    // SAFETY: the snapshot handle is live and `entry` is a PROCESSENTRY32W with dwSize set.
+    let mut more = unsafe { Process32FirstW(snapshot.0, &mut entry) }.is_ok();
+    while more {
+        let length = entry
+            .szExeFile
+            .iter()
+            .position(|unit| *unit == 0)
+            .unwrap_or(entry.szExeFile.len());
+        let name = String::from_utf16_lossy(&entry.szExeFile[..length]);
+        if let Some(wanted) = file_names
+            .iter()
+            .find(|wanted| wanted.eq_ignore_ascii_case(&name))
+        {
+            let lower = wanted.to_ascii_lowercase();
+            if !found.contains(&lower) {
+                found.push(lower);
+            }
+        }
+        // SAFETY: as for Process32FirstW.
+        more = unsafe { Process32NextW(snapshot.0, &mut entry) }.is_ok();
+    }
+    found
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

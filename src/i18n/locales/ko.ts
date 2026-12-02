@@ -615,6 +615,8 @@ const ko: Translations = {
     restoreTodo: (title) => `오늘에 "${title}"를 추가하세요`,
     alreadyToday: "이미 오늘의 목록에 있습니다",
     calendarTab: "달력",
+    rangeTab: "범위",
+    rangeHint: "두 날짜를 선택해 그 사이의 할 일과 메모를 봅니다",
     previousMonth: "지난달",
     nextMonth: "다음 달",
     calendarGoToToday: "오늘로 돌아가기",

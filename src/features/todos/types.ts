@@ -6,6 +6,10 @@ export type TodoItem = {
   completed: boolean;
   remindAt?: number;
   createdAt: number;
+  /** Local start date of a task carried across days; absent on ordinary same-day todos. */
+  startDate?: string;
+  /** Inclusive local end date for a task that spans several days. */
+  endDate?: string;
   /** The update reminder, derived from the updater state and never stored. */
   kind?: "update";
 };
@@ -14,8 +18,10 @@ export type TodoItem = {
 export type ScheduledTodo = {
   id: string;
   title: string;
-  /** Local date, YYYY-MM-DD. */
+  /** Local start date, YYYY-MM-DD. */
   date: string;
+  /** Optional inclusive end date for a task spanning several days. */
+  endDate?: string;
   createdAt: number;
   remindAt?: number;
 };

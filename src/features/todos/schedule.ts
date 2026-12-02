@@ -32,18 +32,29 @@ export function splitDueTodos(todos: ScheduledTodo[], date: string) {
   };
 }
 
+/** An inclusive end date only when it is a real day on or after `start`. */
+export function normalizeEndDate(start: string, end: unknown): string | undefined {
+  return isDateString(end) && end >= start ? end : undefined;
+}
+
 /** Due scheduled todos as list items, earliest first at the top of the list. */
 export function toTodoItems(todos: ScheduledTodo[]): TodoItem[] {
-  return todos.map(({ id, title, createdAt, remindAt }) => ({ id, title, completed: false, createdAt, ...normalizeReminderAt(remindAt) }));
+  return todos.map(({ id, title, date, endDate, createdAt, remindAt }) => ({
+    id, title, completed: false,
+    ...(endDate ? { startDate: date, endDate } : {}),
+    createdAt, ...normalizeReminderAt(remindAt),
+  }));
 }
 
 export function normalizeScheduledTodo(value: Partial<ScheduledTodo>): ScheduledTodo | null {
   const title = typeof value.title === "string" ? value.title.trim() : "";
   if (!title || !isDateString(value.date) || typeof value.id !== "string" || !value.id) return null;
+  const endDate = normalizeEndDate(value.date, value.endDate);
   return {
     id: value.id,
     title,
     date: value.date,
+    ...(endDate ? { endDate } : {}),
     ...normalizeReminderAt(value.remindAt),
     createdAt: typeof value.createdAt === "number" ? value.createdAt : 0,
   };

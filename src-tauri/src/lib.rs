@@ -9,9 +9,11 @@ mod release_flags;
 mod messenger_activation;
 mod notification_diagnostics;
 mod mail;
+mod message_sources;
 mod qq_notifications;
 mod notification_capture;
 mod telegram_notifications;
+mod todo_reminders;
 mod settings_window;
 mod system;
 mod translation;
@@ -89,6 +91,7 @@ pub fn run() {
                 eprintln!("failed to initialize QQ mail: {error}");
             }
             notification_capture::init(app.handle());
+            todo_reminders::init(app.handle());
             if let Err(error) = qq_notifications::init(app.handle()) {
                 eprintln!("failed to initialize QQ notifications: {error}");
             }
@@ -132,10 +135,12 @@ pub fn run() {
         })
         .invoke_handler(collect_commands!([]
             mail;
+            message_sources;
             wechat_reminders;
             office_im;
             qq_notifications;
             telegram_notifications;
+            todo_reminders;
             island;
             system;
             agent_status;
@@ -155,6 +160,7 @@ pub fn run() {
                 if let tauri::RunEvent::Exit = event {
                     agent_approval::shutdown();
                     wechat_reminders::shutdown();
+                    todo_reminders::shutdown();
                 }
             })
         });

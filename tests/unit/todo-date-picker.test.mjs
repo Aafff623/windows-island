@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { pendingReminders, reminderAt } from "../../src/features/todos/scheduledReminder.ts";
+import { pendingReminders, reminderAt, reminderMirror } from "../../src/features/todos/scheduledReminder.ts";
 import { toTodoItems } from "../../src/features/todos/schedule.ts";
 import { movePickerFocus, pickerMonthGrid, pickerWeekStart, shiftPickerMonth } from "../../src/features/todos/datePickerCalendar.ts";
 import { holdIslandPicker, isIslandPickerOpen } from "../../src/lib/islandPicker.ts";
@@ -48,6 +48,22 @@ test("picker close/focus suppression remains held until every open owner release
   releaseB();
   assert.equal(isIslandPickerOpen(), false);
 });
+test("the native reminder mirror covers today's list and future notes, without duplicates", () => {
+  const at = reminderAt("2026-12-02", "09:30");
+  const mirror = reminderMirror(
+    [{ id: "today", title: "Today", completed: false, remindAt: at, createdAt: 0 }],
+    [
+      { id: "later", title: "Later", date: "2026-12-03", remindAt: at + 1000, createdAt: 0 },
+      { id: "today", title: "Today", date: "2026-12-03", remindAt: at, createdAt: 0 },
+    ],
+  );
+  assert.deepEqual(mirror, [
+    { id: "today", title: "Today", dueAt: at },
+    { id: "later", title: "Later", dueAt: at + 1000 },
+  ]);
+  assert.deepEqual(reminderMirror([{ id: "done", title: "Done", completed: true, remindAt: at, createdAt: 0 }], []), []);
+});
+
 test("a scheduled reminder survives promotion into today's list and completed tasks stay quiet", () => {
   const at = reminderAt("2026-12-02", "09:30");
   assert.equal(at, new Date(2026, 11, 2, 9, 30).getTime());

@@ -5,7 +5,8 @@ import { QQNotificationPanel, type QQNotificationsController } from "./qq-notifi
 import { WeChatReminderPanel, type WeChatRemindersController } from "./wechat/WeChatReminders";
 import { MessageSourceIcon } from "./MessageSourceIcon";
 import { isOfficeSource, mailBadgeCount, type MessageSource } from "./messagePreview";
-import { DEFAULT_SOURCE_ORDER } from "./sourceOrder";
+import { LIVE_SOURCES, queueMessageSources, type SourceActivity } from "./sourceQueue";
+import { useMessageSourceStatus } from "./useMessageSourceStatus";
 import { TelegramMessages } from "./telegram/TelegramMessages";
 import type { TelegramNotificationsController } from "./telegram/useTelegramNotifications";
 import { OfficeImPanel } from "./office-im/OfficeImPanel";
@@ -21,17 +22,12 @@ type MessagesProps = {
   wechatReminders: WeChatRemindersController;
   telegram?: TelegramNotificationsController;
   source: MessageView;
-  /** Sources switched on; the tabs of the others are hidden. */
+  /** Sources switched on; only their panels receive live updates, every tab still shows. */
   enabledSources: Partial<Record<MessageSource, boolean>>;
   onSourceChange: (source: MessageView) => void;
   /** Opens the settings window on the mail page, where mailboxes are added. */
   onOpenMailSettings?: () => void;
 };
-
-/** The sources whose tabs show, for the reorder hook (hidden ones keep their place). */
-function visibleSources(enabled: MessagesProps["enabledSources"]): MessageSource[] {
-  return DEFAULT_SOURCE_ORDER.filter((source) => source !== "plugin" && enabled[source] === true);
-}
 
 export function messagePanelHeight(source: MessageView, readingMail = false) {
   return source === "qqMail" && readingMail ? 450 : 350;
@@ -39,17 +35,30 @@ export function messagePanelHeight(source: MessageView, readingMail = false) {
 
 export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegram, source: requestedSource, enabledSources, onSourceChange, onOpenMailSettings }: MessagesProps) {
   const t = useTranslation();
-  const source = requestedSource === "plugin"
-    ? enabledSources.wechat ? "wechat" : enabledSources.qq ? "qq" : "qqMail"
-    : requestedSource;
+  const source = requestedSource === "plugin" ? "wechat" : requestedSource;
   const { snapshot: qq } = qqNotifications;
   const telegramCount = telegram?.snapshot.items.length ?? 0;
   const office = useOfficeImSnapshot();
-  const visible = visibleSources(enabledSources);
-  const { order, handlers, consumeDragClick } = useSourceReorder(visible);
+  const running = useMessageSourceStatus();
+  const visible = [...LIVE_SOURCES];
+  const { order: baseOrder, handlers, consumeDragClick } = useSourceReorder(visible);
+  const activity: Partial<Record<MessageSource, SourceActivity>> = {};
+  for (const candidate of LIVE_SOURCES) {
+    const pending = candidate === "wechat" ? wechatReminders.snapshot.pending
+      : candidate === "qq" ? qq.items.length > 0
+      : candidate === "qqMail" ? qqMail.unreadTotal > 0
+      : candidate === "telegram" ? telegramCount > 0
+      : isOfficeSource(candidate) ? office[candidate].pending
+      : false;
+    const online = candidate === "qqMail"
+      ? qqMail.mailboxes.some((mailbox) => mailbox.enabled && mailbox.status === "connected")
+      : running[candidate] ?? enabledSources[candidate] === true;
+    activity[candidate] = { running: online, pending };
+  }
+  const order = queueMessageSources(baseOrder, activity).map((entry) => entry.source);
   const navigate = (next: MessageView) => { if (!consumeDragClick()) onSourceChange(next); };
   const tab = (candidate: MessageSource) => {
-    const common = { type: "button" as const, "data-message-source": candidate, "aria-pressed": source === candidate, onClick: () => navigate(candidate), ...handlers(candidate) };
+    const common = { type: "button" as const, "data-message-source": candidate, "data-running": activity[candidate]?.running === true, "aria-pressed": source === candidate, onClick: () => navigate(candidate), ...handlers(candidate), className: activity[candidate]?.running === false ? "message-source--offline" : undefined };
     if (candidate === "wechat") return <button {...common} aria-label={t.messages.wechatReminders}><MessageSourceIcon source="wechat" /><span className="message-source-label">{t.messages.wechat}</span>{wechatReminders.snapshot.pending && <span className="message-source-dot" aria-label={t.messages.newReminder} />}</button>;
     if (candidate === "qq") return <button {...common} aria-label={t.messages.qqNotifications}><MessageSourceIcon source="qq" /><span className="message-source-label">QQ</span>{qq.items.length > 0 && <span className="message-source-count">{mailBadgeCount(qq.items.length)}</span>}</button>;
     if (candidate === "qqMail") return <button {...common} aria-label={t.messages.qqMail}><MessageSourceIcon source="qqMail" /><span className="message-source-label">{t.messages.mail}</span>{qqMail.unreadTotal > 0 && <span className="message-source-count">{mailBadgeCount(qqMail.unreadTotal)}</span>}</button>;
@@ -69,3 +78,4 @@ export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegr
   if (source === "telegram" && telegram) return <TelegramMessages controller={telegram} navigation={navigation} />;
   return <QQNotificationPanel controller={qqNotifications} navigation={navigation} />;
 }
+

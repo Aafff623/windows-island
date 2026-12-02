@@ -94,6 +94,11 @@ export function TodoNotebook({
     () => pageMode === "calendar" ? collectCalendarTodos({ archives, todos, currentDate, scheduledTodos }) : null,
     [archives, currentDate, pageMode, scheduledTodos, todos],
   );
+  const dayNotes = useMemo(() => {
+    const notes = new Map(archives.map((archive) => [archive.date, archive.dailyNote]));
+    notes.set(currentDate, dailyNote);
+    return notes;
+  }, [archives, currentDate, dailyNote]);
   const tasks = withoutUpdateTodo(todos);
   const completed = tasks.filter((todo) => todo.completed).length;
 
@@ -154,6 +159,7 @@ export function TodoNotebook({
         <TodoCalendar
           today={currentDate}
           dayTodos={calendarTodos}
+          notes={dayNotes}
           scheduledReminders={scheduledReminders}
           onAddTodoForDay={onAddTodoForDay}
           onDeleteScheduled={onDeleteScheduledTodo}

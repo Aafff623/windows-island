@@ -29,10 +29,9 @@ const PAGE_ORDER: BuiltinPage[] = ["todo", "qq", "agents", "translation", "shelf
 
 export function isPageEnabled(page: IslandPage, features: IslandFeatures): boolean {
   if (page === "settings") return true;
-  if (page === "qq") {
-    return features.qq || features.wechat || features.qqMail || features.telegram === true
-      || features.dingtalk === true || features.feishu === true || features.wecom === true;
-  }
+  // Messages is one of the five product entries. Its seven sources are always listed;
+  // whether each client is running only changes its place and brightness.
+  if (page === "qq") return true;
   if (page === "todo" || page === "shelf" || page === "agents" || page === "translation") {
     return features[page] === true;
   }
@@ -50,9 +49,8 @@ export function islandPageFor(page: IslandPage, features: IslandFeatures, _clipb
   return resolveIslandPage(page, features);
 }
 
-/** `source` when it is on, otherwise the first message source that is (or `source` if none). */
-export function resolveMessageSource(source: MessageSource, features: IslandFeatures): MessageSource {
-  const enabled = (candidate: MessageSource) => candidate !== "plugin" && features[candidate] === true;
-  if (enabled(source)) return source;
-  return DEFAULT_SOURCE_ORDER.find(enabled) ?? (source === "plugin" ? "qqMail" : source);
+/** `source` when it is a real source; the retired plugin placeholder resolves to WeChat. */
+export function resolveMessageSource(source: MessageSource, _features: IslandFeatures): MessageSource {
+  if (source !== "plugin") return source;
+  return DEFAULT_SOURCE_ORDER.find((candidate) => candidate !== "plugin") ?? source;
 }

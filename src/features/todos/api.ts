@@ -1,4 +1,33 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type EventCallback } from "@tauri-apps/api/event";
+
+// 对应 src-tauri/src/todo_reminders/mod.rs 的 TodoReminder / TodoReminderState。
+export type TodoReminder = {
+  id: string;
+  title: string;
+  dueAt: number;
+};
+export type TodoReminderState = {
+  revision: number;
+  enabled: boolean;
+  items: TodoReminder[];
+};
+export type FiredTodoReminder = TodoReminder & { missed: boolean };
+
+export const TODO_REMINDER_FIRED_EVENT = "todo-reminder-fired";
+
+export function syncTodoReminders(revision: number, enabled: boolean, items: TodoReminder[]) {
+  return invoke<TodoReminderState>("sync_todo_reminders", { revision, enabled, items });
+}
+
+export function getTodoReminderState() {
+  return invoke<TodoReminderState>("get_todo_reminder_state");
+}
+
+export function listenTodoReminderFired(handler: EventCallback<FiredTodoReminder>) {
+  return listen<FiredTodoReminder>(TODO_REMINDER_FIRED_EVENT, handler);
+}
+
 
 // 对应 src-tauri/src/system/todo_export.rs 的 SaveTodoMarkdownResult。
 export type SaveTodoResult = {

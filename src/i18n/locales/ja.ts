@@ -615,6 +615,8 @@ const ja: Translations = {
     restoreTodo: (title) => `今日に「${title}」を追加`,
     alreadyToday: "すでに今日のリストに載っています",
     calendarTab: "カレンダー",
+    rangeTab: "範囲",
+    rangeHint: "2日を選んで、その間のタスクとメモを表示します",
     previousMonth: "前月",
     nextMonth: "来月",
     calendarGoToToday: "今日に戻る",

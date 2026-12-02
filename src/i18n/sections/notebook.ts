@@ -37,6 +37,8 @@ export type NotebookText = {
   restoreTodo: (title: string) => string;
   alreadyToday: string;
   calendarTab: string;
+  rangeTab: string;
+  rangeHint: string;
   previousMonth: string;
   nextMonth: string;
   calendarGoToToday: string;
@@ -83,6 +85,8 @@ export const zhCN: NotebookText = {
   restoreTodo: (title) => `把“${title}”加到今天`,
   alreadyToday: "已在今天的列表里",
   calendarTab: "日历",
+  rangeTab: "范围",
+  rangeHint: "依次点两天，查看这期间的待办与笔记",
   previousMonth: "上个月",
   nextMonth: "下个月",
   calendarGoToToday: "回到今天",
@@ -126,6 +130,8 @@ export const en: NotebookText = {
   restoreTodo: (title) => `Add "${title}" to today`,
   alreadyToday: "Already on today's list",
   calendarTab: "Calendar",
+  rangeTab: "Range",
+  rangeHint: "Pick two days to see the tasks and notes between them",
   previousMonth: "Previous month",
   nextMonth: "Next month",
   calendarGoToToday: "Back to today",

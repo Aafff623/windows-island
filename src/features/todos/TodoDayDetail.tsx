@@ -7,6 +7,7 @@ import "./TodoDayDetail.css";
 export function TodoDayDetail({
   date,
   today,
+  note,
   calendarNote,
   summary,
   composer,
@@ -14,6 +15,8 @@ export function TodoDayDetail({
 }: {
   date: string;
   today: string;
+  /** The daily note for this date, shown under the task list. */
+  note?: string;
   calendarNote?: string;
   summary?: string;
   composer?: ReactNode;
@@ -58,6 +61,7 @@ export function TodoDayDetail({
       >
         {hasTodos ? children : <p className="todo-day-detail__empty">{t.notebook.noTodosOnDay}</p>}
       </div>
+      {note?.trim() ? <p className="todo-day-detail__note">{note}</p> : null}
     </section>
   );
 }

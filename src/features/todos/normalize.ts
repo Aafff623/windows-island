@@ -1,6 +1,6 @@
 import type { ScheduledTodo, TodoArchive, TodoItem } from "./types";
 import { getLocalDateString } from "../../utils/date.ts";
-import { normalizeScheduledTodo, sortScheduledTodos } from "./schedule.ts";
+import { isDateString, normalizeEndDate, normalizeScheduledTodo, sortScheduledTodos } from "./schedule.ts";
 import { normalizeReminderAt } from "./scheduledReminder.ts";
 
 /**
@@ -18,12 +18,16 @@ export function createTodoId() {
 }
 
 export function normalizeTodo(todo: Partial<TodoItem>): TodoItem {
+  const startDate = isDateString(todo.startDate) ? todo.startDate : undefined;
+  const endDate = startDate ? normalizeEndDate(startDate, todo.endDate) : undefined;
   return {
     id: typeof todo.id === "string" && todo.id ? todo.id : createTodoId(),
     title: todo.title?.trim() ?? "",
     completed: Boolean(todo.completed),
     ...normalizeReminderAt(todo.remindAt),
     createdAt: typeof todo.createdAt === "number" ? todo.createdAt : Date.now(),
+    ...(startDate ? { startDate } : {}),
+    ...(endDate ? { endDate } : {}),
   };
 }
 

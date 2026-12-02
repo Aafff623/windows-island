@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { collectCalendarTodos, dayDots, dayHeading, getMonthGrid, monthOf, relativeDay, shiftMonth } from "../../src/features/todos/calendar.ts";
+import { collectCalendarRange, collectCalendarTodos, dayDots, dayHeading, getMonthGrid, monthOf, rangeTotals, relativeDay, shiftMonth } from "../../src/features/todos/calendar.ts";
 import { en, zhCN } from "../../src/i18n/sections/notebook.ts";
 
 const todo = (id, title, completed = false, extra = {}) => ({ id, title, completed, createdAt: 0, ...extra });
@@ -59,4 +59,28 @@ test("calendar collects archived, current and scheduled todos by day", () => {
   assert.deepEqual(days.get("2026-11-11").map((item) => item.id), ["t"]);
   assert.deepEqual(days.get("2026-11-20"), [{ id: "s", title: "Later", completed: false, scheduled: true }]);
   assert.equal(days.has("2026-11-12"), false);
+});
+
+test("a todo with a date span appears on every day it covers, without duplicates", () => {
+  const days = collectCalendarTodos({
+    archives: [],
+    todos: [todo("t", "Span", false, { startDate: "2026-11-11", endDate: "2026-11-13" })],
+    currentDate: "2026-11-11",
+    scheduledTodos: [{ id: "s", title: "Trip", date: "2026-11-20", endDate: "2026-11-22", createdAt: 0 }],
+  });
+  assert.deepEqual(["11", "12", "13"].map((d) => days.get(`2026-11-${d}`)?.[0]?.id), ["t", "t", "t"]);
+  assert.deepEqual(["20", "21", "22"].map((d) => days.get(`2026-11-${d}`)?.[0]?.id), ["s", "s", "s"]);
+  assert.equal(days.get("2026-11-12").length, 1);
+});
+
+test("a range lists only days with content and counts a multi-day task once", () => {
+  const days = collectCalendarTodos({
+    archives: [],
+    todos: [todo("t", "Span", false, { startDate: "2026-11-11", endDate: "2026-11-13" })],
+    currentDate: "2026-11-11",
+    scheduledTodos: [],
+  });
+  const range = collectCalendarRange(days, "2026-11-10", "2026-11-14");
+  assert.deepEqual(range.map((day) => day.date), ["2026-11-11", "2026-11-12", "2026-11-13"]);
+  assert.deepEqual(rangeTotals(range), { total: 1, done: 0 });
 });

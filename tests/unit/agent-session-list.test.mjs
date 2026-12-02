@@ -78,7 +78,7 @@ test("the Agent page follows the AI Agent switch", () => {
   assert.equal(resolveIslandPage("agents", features), "agents");
   assert.equal(resolveIslandPage("agents", { ...features, agents: false }), "todo");
   const onlyAgents = { todo: false, music: false, clipboard: false, shelf: false, qq: false, wechat: false, qqMail: false, agents: true };
-  assert.equal(resolveIslandPage("todo", onlyAgents), "agents");
+  assert.equal(resolveIslandPage("todo", onlyAgents), "qq");
 });
 
 test("the Agent page fits the session rows set in Settings", async () => {

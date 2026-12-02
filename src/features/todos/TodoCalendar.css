@@ -72,6 +72,19 @@
   cursor: default;
 }
 
+.todo-calendar__nav .todo-calendar__range-toggle {
+  padding: 0 var(--space-sm);
+  color: var(--text-2);
+  font-family: var(--font-ui);
+  font-size: calc(11px * var(--island-font-scale, 1));
+  font-weight: 600;
+}
+
+.todo-calendar__nav .todo-calendar__range-toggle[aria-pressed="true"] {
+  color: var(--todo-calendar-accent-ink);
+  background: var(--todo-calendar-selection);
+}
+
 .todo-calendar__grid {
   min-height: 0;
   display: grid;
@@ -143,6 +156,14 @@
   background: var(--todo-calendar-selection);
 }
 
+.todo-calendar__day--in-range {
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+
+.todo-calendar__day--in-range[aria-pressed="true"] {
+  background: var(--todo-calendar-selection);
+}
+
 .todo-calendar__day[aria-pressed="true"] .todo-calendar__number,
 .todo-calendar__day--today .todo-calendar__number {
   color: var(--todo-calendar-accent-ink);
@@ -206,4 +227,12 @@
 
 .todo-calendar__add input::placeholder {
   color: var(--text-placeholder);
+}
+
+.todo-calendar__add input.todo-range-end {
+  flex: 0 0 auto;
+  width: 118px;
+  color: var(--text-2);
+  font-size: calc(11px * var(--island-font-scale, 1));
+  font-variant-numeric: tabular-nums;
 }

@@ -1,0 +1,9 @@
+import { invoke } from "@tauri-apps/api/core";
+import type { MessageSource } from "./messagePreview";
+
+// Mirrors MessageSourceStatus in src-tauri/src/message_sources.rs.
+export type NativeMessageSourceStatus = { source: MessageSource; running: boolean };
+
+export function getMessageSourceStatus() {
+  return invoke<NativeMessageSourceStatus[]>("get_message_source_status");
+}

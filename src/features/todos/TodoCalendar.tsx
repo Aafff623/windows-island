@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, CornerUpLeft, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslation } from "../../i18n";
-import { dayDots, dayHeading, getMonthGrid, monthOf, shiftMonth, type CalendarTodo } from "./calendar";
+import { collectCalendarRange, dayDots, dayHeading, getMonthGrid, monthOf, shiftMonth, type CalendarTodo } from "./calendar";
 import { TodoDayDetail } from "./TodoDayDetail";
 import { TodoDayRow } from "./TodoDayRow";
+import { TodoRangeDetail } from "./TodoRangeDetail";
 import "./TodoCalendar.css";
 import { useNativePlugins } from "../plugins/native";
 import { calendarMarkOn } from "./calendar-marks";
@@ -13,14 +14,16 @@ import "./calendar-marks/calendar-marks.css";
 export function TodoCalendar({
   today,
   dayTodos,
+  notes,
   scheduledReminders = false,
   onAddTodoForDay,
   onDeleteScheduled,
 }: {
   today: string;
   dayTodos: Map<string, CalendarTodo[]>;
+  notes?: Map<string, string>;
   scheduledReminders?: boolean;
-  onAddTodoForDay: (title: string, date: string, time?: string) => void;
+  onAddTodoForDay: (title: string, date: string, time?: string, endDate?: string) => void;
   onDeleteScheduled: (id: string) => void;
 }) {
   const t = useTranslation();
@@ -29,6 +32,9 @@ export function TodoCalendar({
   const [selected, setSelected] = useState(today);
   const [draft, setDraft] = useState("");
   const [time, setTime] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [rangeMode, setRangeMode] = useState(false);
+  const [range, setRange] = useState<{ start: string; end: string } | null>(null);
   const grid = useMemo(() => getMonthGrid(month), [month]);
   const formats = useMemo(() => ({
     month: new Intl.DateTimeFormat(t.localeTag, { year: "numeric", month: "short" }),
@@ -45,17 +51,43 @@ export function TodoCalendar({
 
   const select = (date: string) => {
     setMonth(monthOf(date));
+    if (rangeMode) {
+      const next = !range || range.start !== range.end
+        ? { start: date, end: date }
+        : date < range.start ? { start: date, end: range.start } : { start: range.start, end: date };
+      setRange(next);
+      setSelected(next.start);
+      setDraft("");
+      setTime("");
+      return;
+    }
     if (date === selected) return;
     setSelected(date);
     setDraft("");
     setTime("");
+    setEndDate("");
+  };
+  const toggleRange = () => {
+    setRangeMode((current) => {
+      if (current) {
+        setRange(null);
+      } else {
+        setRange({ start: selected, end: selected });
+      }
+      return !current;
+    });
+    setDraft("");
+    setTime("");
+    setEndDate("");
   };
   const add = () => {
     if (!draft.trim()) return;
-    onAddTodoForDay(draft, selected, scheduledReminders ? time : undefined);
+    onAddTodoForDay(draft, selected, scheduledReminders ? time : undefined, endDate || undefined);
     setDraft("");
     setTime("");
+    setEndDate("");
   };
+  const rangeDays = rangeMode && range ? collectCalendarRange(dayTodos, range.start, range.end) : [];
 
   return (
     <div className="todo-calendar">
@@ -70,6 +102,15 @@ export function TodoCalendar({
             onClick={() => select(today)}
           >
             {t.notebook.dateToday}
+          </button>
+          <button
+            className="todo-calendar__range-toggle"
+            type="button"
+            aria-pressed={rangeMode}
+            title={t.notebook.rangeHint}
+            onClick={toggleRange}
+          >
+            {t.notebook.rangeTab}
           </button>
           <div className="todo-calendar__arrows">
             <button type="button" aria-label={t.notebook.previousMonth} onClick={() => setMonth(shiftMonth(month, -1))}>
@@ -90,12 +131,14 @@ export function TodoCalendar({
             const items = dayTodos.get(date) ?? [];
             const mark = marksEnabled ? calendarMarkOn(date, t.notebook.calendarMarks) : null;
             const outside = monthOf(date) !== month;
+            const inRange = Boolean(rangeMode && range && date >= range.start && date <= range.end);
             const dayLabel = t.notebook.dayTodos(dayHeading(date, today, t.notebook), items.length);
             const dots = dayDots(items);
             const className = [
               "todo-calendar__day",
               outside ? "todo-calendar__day--outside" : "",
               date === today ? "todo-calendar__day--today" : "",
+              inRange ? "todo-calendar__day--in-range" : "",
               mark?.rest ? "todo-calendar__day--rest" : "",
             ].filter(Boolean).join(" ");
             return (
@@ -124,9 +167,13 @@ export function TodoCalendar({
           })}
         </div>
       </nav>
+      {rangeMode && range ? (
+        <TodoRangeDetail start={range.start} end={range.end} today={today} days={rangeDays} notes={notes} />
+      ) : (
       <TodoDayDetail
         date={selected}
         today={today}
+        note={notes?.get(selected)}
         calendarNote={selectedMark?.detail}
         summary={selectedTodos.length > 0 ? t.notebook.doneOf(
           selectedTodos.filter((todo) => todo.completed).length, selectedTodos.length,
@@ -152,6 +199,9 @@ export function TodoCalendar({
             {scheduledReminders && <input type="time" className="todo-reminder-time"
               aria-label={t.notebook.reminderTime} title={t.notebook.reminderTime}
               value={time} onChange={(event) => setTime(event.currentTarget.value)} />}
+            <input type="date" className="todo-range-end" min={selected}
+              aria-label={t.notebook.rangeTab} title={t.notebook.rangeHint}
+              value={endDate} onChange={(event) => setEndDate(event.currentTarget.value)} />
           </form>
         )}
       >
@@ -188,6 +238,7 @@ export function TodoCalendar({
           );
         })}
       </TodoDayDetail>
+      )}
     </div>
   );
 }

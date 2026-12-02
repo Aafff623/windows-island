@@ -39,8 +39,12 @@ export function useScheduledTodos(
     ]);
   }, [currentTodoDate, scheduledTodos, setTodos]);
 
-  const scheduleTodo = useCallback((title: string, date: string, remindAt?: number): ScheduledTodo => {
-    const todo = { id: createTodoId(), title, date, createdAt: Date.now(), ...normalizeReminderAt(remindAt) };
+  const scheduleTodo = useCallback((title: string, date: string, remindAt?: number, endDate?: string): ScheduledTodo => {
+    const todo = {
+      id: createTodoId(), title, date, createdAt: Date.now(),
+      ...(endDate && endDate > date ? { endDate } : {}),
+      ...normalizeReminderAt(remindAt),
+    };
     setScheduledTodos((current) => sortScheduledTodos([...current, todo]));
     return todo;
   }, []);
@@ -49,5 +53,11 @@ export function useScheduledTodos(
     setScheduledTodos((current) => current.filter((todo) => todo.id !== id));
   }, []);
 
-  return { scheduledTodos, scheduleTodo, deleteScheduledTodo };
+  /** Drops the reminder from the given scheduled todos after the native scheduler fired it. */
+  const clearScheduledReminders = useCallback((ids: ReadonlySet<string>) => {
+    setScheduledTodos((current) => current.map((todo) =>
+      ids.has(todo.id) && todo.remindAt !== undefined ? { ...todo, remindAt: undefined } : todo));
+  }, []);
+
+  return { scheduledTodos, scheduleTodo, deleteScheduledTodo, clearScheduledReminders };
 }

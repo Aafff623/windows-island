@@ -615,6 +615,8 @@ const es: Translations = {
     restoreTodo: (title) => `Agregue "${title}" a hoy`,
     alreadyToday: "Ya en la lista de hoy",
     calendarTab: "Calendario",
+    rangeTab: "Rango",
+    rangeHint: "Elige dos días para ver las tareas y notas entre ellos",
     previousMonth: "Mes anterior",
     nextMonth: "El próximo mes",
     calendarGoToToday: "Volver a hoy",

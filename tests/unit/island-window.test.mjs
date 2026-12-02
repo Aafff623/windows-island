@@ -70,15 +70,15 @@ test("pages and message sources that are switched off fall back to ones still on
   // The removed music/clipboard pages are no longer part of the island.
   assert.equal(resolveIslandPage("music", all), "todo");
   assert.equal(resolveIslandPage("todo", { ...all, todo: false }), "qq");
-  assert.equal(resolveIslandPage("todo", { ...all, todo: false, qq: false, wechat: false, qqMail: false }), "shelf");
+  assert.equal(resolveIslandPage("todo", { ...all, todo: false, qq: false, wechat: false, qqMail: false }), "qq");
   assert.equal(resolveIslandPage("shelf", { ...all, shelf: false }), "todo");
-  // The messages page stays while any one of its sources is on.
+  // Messages is one of the five entries; its sources never hide the page.
   assert.equal(isPageEnabled("qq", { ...all, qq: false, wechat: false }), true);
   const none = { todo: false, shelf: false, qq: false, wechat: false, qqMail: false };
-  assert.equal(isPageEnabled("qq", none), false);
-  assert.equal(resolveIslandPage("todo", none), null);
-  assert.equal(resolveMessageSource("qq", { ...all, qq: false }), "wechat");
-  assert.equal(resolveMessageSource("wechat", { ...all, qq: false, wechat: false }), "qqMail");
+  assert.equal(isPageEnabled("qq", none), true);
+  assert.equal(resolveIslandPage("todo", none), "qq");
+  assert.equal(resolveMessageSource("qq", { ...all, qq: false }), "qq");
+  assert.equal(resolveMessageSource("wechat", { ...all, qq: false, wechat: false }), "wechat");
   assert.equal(resolveMessageSource("qqMail", none), "qqMail");
 });
 

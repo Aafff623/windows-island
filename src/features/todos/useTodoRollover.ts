@@ -46,7 +46,10 @@ export function useTodoRollover({
         .filter((todo) => !todo.completed && (carryOverIncompleteTodos || timerTodoIds.includes(todo.id)))
         .map((todo, index) => ({
           ...todo,
-          id: timerTodoIds.includes(todo.id) ? todo.id : createTodoId(),
+          // A task that explicitly spans this day keeps its identity; an ordinary unfinished
+          // todo starts the new day as a fresh item, as it always has.
+          id: timerTodoIds.includes(todo.id) || (todo.endDate !== undefined && todo.endDate >= nextDate)
+            ? todo.id : createTodoId(),
           completed: false,
           createdAt: carryOverCreatedAt + index,
         }));
