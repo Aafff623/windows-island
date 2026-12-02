@@ -20,6 +20,7 @@ import { TransferPanel } from "../../features/file-transfer/TransferPanel";
 import { getTodoScrollStartRows } from "./layout";
 import type { useIslandAgentAlerts } from "./useIslandAgentAlerts";
 import type { useIslandFeatures } from "./useIslandFeatures";
+import type { FileShelfController } from "../../features/file-shelf/useFileShelf";
 import type { useIslandNavigation } from "./useIslandNavigation";
 import type { useMessageView } from "./useMessageView";
 
@@ -50,6 +51,8 @@ type IslandPagesProps = {
   agentApprovals: AgentAlerts["approvals"];
   agentUsages: AgentUsages;
   notebookProps: ReturnType<typeof useTodos>["notebookProps"];
+  fileShelf: FileShelfController;
+  isShelfDropping: boolean;
 };
 
 /** The expanded island's core page panels; the one for `page` shows. */
@@ -75,6 +78,8 @@ export function IslandPages({
   agentApprovals,
   agentUsages,
   notebookProps,
+  fileShelf,
+  isShelfDropping,
 }: IslandPagesProps): ReactNode {
   return (
     <Suspense fallback={null}>
@@ -98,7 +103,7 @@ export function IslandPages({
       )}
       {page === "agents" && <AgentSessionsPanel sessions={agentSessions} view={settings.agentSessionView} sort={settings.agentSessionSort} group={settings.agentSessionGroup} archiveMotion={settings.agentArchiveMotion} cardEffects={settings.agentCardEffects} hostDisplay={settings.agentHostDisplay} showElapsed={settings.agentShowElapsed} showModel={settings.agentShowModel} showActivity={settings.agentShowActivity} unseen={unseenAgentSessions} removal={agentRemoval} reveal={alertedSession} showUsage={settings.agentShowUsage} usages={agentUsages} approvals={agentApprovals} />}
       {page === "translation" && <AiPanel variant="island" isOpen={mode === "expanded"} onOpenSettings={() => openSettingsWindow("llm")} />}
-      {page === "shelf" && <TransferPanel />}
+      {page === "shelf" && <TransferPanel shelf={fileShelf} isDropTarget={isShelfDropping} revealOnDoubleClick={settings.shelfDoubleClick === "reveal"} />}
       {page === "todo" && (
         <TodoNotebook
           {...notebookProps}

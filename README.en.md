@@ -8,11 +8,11 @@ A lightweight, AI-native floating island for Windows: AI agent sessions, schedul
 
 | Entry | Contents |
 |---|---|
-| Agent | Coding-agent sessions, status, quotas and on-island approvals; a personal AI assistant comes in a later phase |
-| Schedule | Todos, daily notes, calendar and date ranges |
-| Messages | WeChat, QQ, mail, Telegram, DingTalk, Feishu and WeCom |
-| AI | Translation, Q&A and concept explanations in one lightweight window (unified LLM comes in a later phase) |
-| Transfer | LocalSend LAN transfer (placeholder page until the official Rust core is wired in) |
+| Agent | Coding-agent sessions, status, quotas and approvals; the AI butler creates todos, reminders and daily notes |
+| Schedule | Todos, daily notes, multi-day tasks, single-day and range calendar views; reminders run in Rust |
+| Messages | WeChat, QQ, mail, Telegram, DingTalk, Feishu and WeCom, ranked running/pending/offline |
+| AI | Translation, chat, explanations and the butler in one lightweight window with shared LLM providers and streaming |
+| Transfer | Official LocalSend Rust core: discovery, HTTPS send/receive, progress and drag-onto-island |
 
 Settings are separate and cover general, appearance, schedule, messages, translation, agents and LLM providers.
 
@@ -36,6 +36,7 @@ pnpm tauri build --no-bundle
 
 - `src/`: React frontend; `windows/` composes windows, `features/` holds domain logic
 - `src-tauri/src/`: Tauri commands, background services and Win32/WinRT wrappers
+- `src-tauri/vendor/localsend-core/`: pinned official LocalSend Rust core (Apache-2.0, license kept alongside)
 - `docs/handoff/`: redevelopment requirements and implementation handbooks
 - `tests/`: frontend unit tests, script tests and browser regression pages
 

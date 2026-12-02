@@ -4,6 +4,7 @@
 export const PAGES = [
   "config-transfer.html",
   "config-transfer.html?lang=en",
+  "file-shelf.html",
   "first-launch-defaults.html",
   "diagnostic-bundle.html",
   "diagnostic-bundle.html?lang=en",

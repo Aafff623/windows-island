@@ -138,3 +138,10 @@ Antigravity 额度缓存升级为版本 2，在原字段外增加 `fiveHour`、`
 Apple Music 媒体令牌保存在凭据 service `com.ainativeisland.app.apple-music-lyrics`、account `media-user-token`。`lyricsAppleMusic` 布尔开关沿用 `fly-island-settings`，缺失默认 false。歌词仍缓存于 `lyrics-cache/`，使用令牌 SHA-256 区分账号；不保存原始令牌到文件。
 
 增强 OCR 资源仅在显式下载后写入 `app_data_dir()/screenshot-ocr/ppocr-v4-ort-1.22/`，固定模型、字典、DLL 和许可证；`.download` 是未完成的暂存目录，完整校验后一次改名生效。卸载插件保留下载，模型不进入安装包，识别图片不上传。截图贴图临时 PNG 沿用 `app_data_dir()/pinned-images/`，关闭窗口清理。
+
+
+## 2026-12-02 新增数据
+
+- `fly-island-llm-providers` 与 `fly-island-ai-preferences` 存在 WebView localStorage；LLM API Key 只在 Windows 凭据管理器，绝不进入 localStorage、配置备份或日志。
+- `app_data_dir()/file-transfer/identity.json` 保存 LocalSend 证书与私钥，`settings.json` 保存设备名、端口和接收目录。接收到的文件写入设置中的接收目录（默认 Downloads/AI Native Island），文件名按本机规则净化并避免覆盖同名文件。
+- 待办提醒不在 Rust 落盘：前端把未完成提醒镜像到内存，进程退出即消失；重启后由前端重新同步，已过期且未触发的提醒会补发一次。

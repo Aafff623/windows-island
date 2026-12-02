@@ -309,3 +309,14 @@ Antigravity 额度缓存升级为版本 2，在原字段外增加 `fiveHour`、`
 - 歌词 `get_lyrics` 兼容新增 `query.appleMusic`（默认 false）；命令 `set_apple_music_token({ token })`、`clear_apple_music_token`、`has_apple_music_token`；事件 `apple-music-token-changed` 不携带令牌。
 - 截图窗口 `screenshot` 与动态前缀 `pinned-image-*` / `screenshot-translation-*` / `screenshot-ocr-*` 复用 `?window=` 分发及对应 capability。截图帧和选区使用屏幕物理像素，贴图 origin 使用 CSS 像素；事件 `screenshot-arm` 唤醒覆盖层，`pin-menu-action` 向目标窗口发送原生菜单动作。
 - 截图 IPC（参数与返回类型集中在 `features/screenshot/api.ts`）：`configure_screenshot_plugin`, `install_screenshot_ocr`, `screenshot_activate`, `screenshot_capabilities`, `screenshot_capture`, `screenshot_copy`, `screenshot_copy_document`, `screenshot_copy_png`, `screenshot_copy_text`, `screenshot_dismiss`, `screenshot_fonts`, `screenshot_ocr`, `screenshot_ocr_installed`, `screenshot_ocr_lines`, `screenshot_open`, `screenshot_pin_close`, `screenshot_pin_copy_image`, `screenshot_pin_destroy`, `screenshot_pin_image`, `screenshot_pin_menu`, `screenshot_pin_ocr_lines`, `screenshot_pin_reveal`, `screenshot_pin_save_image`, `screenshot_pin_translate`, `screenshot_pinned_src`, `screenshot_raw`, `screenshot_ready`, `screenshot_save_png`, `screenshot_save_png_to`, `screenshot_start_task`, `screenshot_trace`, `screenshot_window_rect`, `screenshot_windows`, `set_screenshot_shortcut`。`configure_screenshot_plugin` 只启停已安装插件的热键/窗口；OCR 下载只由 `install_screenshot_ocr` 显式触发。
+
+
+## 2026-12-02 统一 LLM、提醒与文件传输
+
+- `fly-island-llm-providers`：`{ providers: [{ id, name, presetId, baseUrl, model, requiresKey }], defaultProviderId }`，不含密钥。API Key 保存在 Windows Credential Manager service `com.ainativeisland.app.llm`，account 为 provider id；读取失败时回退旧的 `com.ainativeisland.app.translation` 条目。
+- `fly-island-ai-preferences`：`{ mode: "translate" | "chat" | "explain" | "butler", providerId, source, target }`。
+- LLM 命令：`has_llm_secret`、`save_llm_secret`、`delete_llm_secret`、`test_llm_provider`、`start_ai_stream`、`cancel_ai_stream`；事件 `ai-stream`，payload 为 `delta | done | error | cancelled`，带 `requestId`。
+- Todo 提醒命令：`sync_todo_reminders(revision, enabled, items)`、`get_todo_reminder_state`；事件 `todo-reminder-fired`，payload `{ id, title, dueAt, missed }`。`items` 为 `{ id, title, dueAt }`，只是前端 localStorage 的只读镜像。
+- 文件传输命令：`get_file_transfer_state`、`enqueue_file_transfer_paths`、`remove_file_transfer_item`、`clear_file_transfer_queue`、`refresh_file_transfer_devices`、`send_file_transfer`、`cancel_file_transfer_send`、`answer_file_transfer_receive`、`set_file_transfer_settings`；事件 `file-transfer-changed` 携带完整快照。
+- 文件传输身份与设置：`app_data_dir()/file-transfer/identity.json`（证书、私钥、fingerprint）与 `settings.json`（alias、port、receiveDir）。默认接收目录为 Downloads/AI Native Island；默认端口 53317，占用时回退系统分配端口并在快照中报告实际端口。
+- LocalSend 协议与 TLS 由 `src-tauri/vendor/localsend-core`（官方 Apache-2.0）负责；本产品不新增公网 WebRTC、云盘中转或自定义传输协议。

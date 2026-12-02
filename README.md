@@ -8,11 +8,11 @@ Windows 优先的轻量 AI Native 灵动岛：把 AI Agent、日程、消息、A
 
 | 入口 | 内容 |
 |---|---|
-| Agent | 外部 Coding Agent 会话、状态、额度与岛上审批；个人 AI 管家（后续阶段） |
-| 日程 | 待办、每日笔记、日历与日期范围 |
-| 消息 | 微信、QQ、邮箱、Telegram、钉钉、飞书、企业微信 |
-| AI | 翻译、问答、概念解释共用一个轻量窗口（后续阶段接入统一 LLM） |
-| 传输 | LocalSend 局域网收发（当前为占位页，下一阶段接入官方 Rust Core） |
+| Agent | 外部 Coding Agent 会话、状态、额度与岛上审批；AI 管家可创建待办、提醒和每日笔记 |
+| 日程 | 待办、每日笔记、跨日任务、日历单日与日期范围；提醒由 Rust 后台调度 |
+| 消息 | 微信、QQ、邮箱、Telegram、钉钉、飞书、企业微信；按运行/待处理三梯队稳定排序 |
+| AI | 翻译、问答、概念解释和管家共用一个轻量窗口，统一 LLM 供应商与流式输出 |
+| 传输 | 官方 LocalSend Rust Core：局域网发现、HTTPS 发送/接收、进度与拖拽入岛 |
 
 设置独立存在，包含通用、外观、日程、消息、翻译、Agent 与 LLM 供应商等页面。
 
@@ -36,6 +36,7 @@ pnpm tauri build --no-bundle
 
 - `src/`：React 前端，`windows/` 是窗口组合，`features/` 是领域逻辑
 - `src-tauri/src/`：Tauri 命令、后台服务和 Win32/WinRT 封装
+- `src-tauri/vendor/localsend-core/`：固定的官方 LocalSend Rust Core（Apache-2.0，许可证随目录保留）
 - `docs/handoff/`：二开需求与实施手册
 - `tests/`：前端单元测试、脚本测试和浏览器回归页
 

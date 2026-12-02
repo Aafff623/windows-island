@@ -2,6 +2,8 @@
 
 本文描述 AI Native Island 的运行时架构、目标代码结构、从现有文件到目标位置的迁移映射，以及对外契约清单。编码规则见 [AGENTS.md](../../AGENTS.md)、[src/AGENTS.md](../../src/AGENTS.md) 和 [src-tauri/AGENTS.md](../../src-tauri/AGENTS.md)，迁移步骤见 [refactor-plan.md](refactor-plan.md)。
 
+> **2026-12-02 Phase 2–5 说明**：消息页固定展示七个来源并按运行/待处理状态稳定排序；日程支持跨日字段、日历区间与每日笔记，提醒由 `todo_reminders` 后台服务镜像调度；`llm` 模块提供统一 OpenAI-compatible 流式客户端与 Windows 凭据存储，`features/ai/AiPanel` 在同一个 `translation` 窗口中提供翻译、问答、概念解释和管家工具；`file_transfer` 直接依赖 `src-tauri/vendor/localsend-core`，提供设备发现、HTTPS 发送/接收、进度、取消和接收确认，Explorer 拖入由 `useFileTransferDrop` 接入。旧文件中关于插件市场、剪贴板、音乐、截图、天气等段落是上游历史记录，不代表当前产品。
+
 > **2026-12-01 Phase 1 说明**：产品已收敛为 Agent、日程、消息、AI 快捷窗口、文件传输五个入口；插件市场、外部插件宿主、剪贴板历史、音乐/歌词、截图/OCR/贴图、天气/时钟/倒计时、护眼/电池和旧文件中转已从当前代码移除。本文和 `plugins.md` 中的相关段落属于历史记录，当前窗口只有 `main` / `translation` / `settings`，更新默认关闭。
 
 ## 运行时架构

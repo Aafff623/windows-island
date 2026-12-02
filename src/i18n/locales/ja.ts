@@ -884,6 +884,9 @@ const ja: Translations = {
     receiveDir: '受信フォルダー',
     saveSettings: '設定を保存',
     settingsSaved: '保存しました。ポートと名前はアプリ再起動後に反映されます',
+    shelfMode: 'ファイル棚',
+    lanMode: 'LANデバイス',
+    useShelfFiles: 'ファイル棚のファイルを使う',
   },
   pluginPanel: {
     waiting: "プラグインはまだ何も報告していません。",
@@ -1249,6 +1252,7 @@ const ja: Translations = {
       clipboard: "クリップボードとファイル",
       translation: "翻訳",
       llm: "LLMプロバイダー",
+      transfer: 'ファイル転送',
       shelf: "ファイル棚",
       agents: "AIセッション",
       agentConnect: "AIツールを接続する",

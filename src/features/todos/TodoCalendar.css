@@ -1,4 +1,5 @@
 .todo-calendar {
+  container-type: inline-size;
   --todo-calendar-accent-ink: color-mix(in srgb, var(--color-accent) 72%, var(--text-1));
   --todo-calendar-selection: color-mix(in srgb, var(--color-accent) 19%, transparent);
   min-height: 0;
@@ -235,4 +236,15 @@
   color: var(--text-2);
   font-size: calc(11px * var(--island-font-scale, 1));
   font-variant-numeric: tabular-nums;
+}
+
+/* A narrow day column keeps the text field usable; the optional end date appears when there is room. */
+@container todo-day-detail (max-width: 300px) {
+  .todo-calendar__add input.todo-range-end { display: none; }
+}
+
+
+/* In a narrow calendar the month title needs the room the range switch would take. */
+@container (max-width: 520px) {
+  .todo-calendar__nav .todo-calendar__range-toggle { display: none; }
 }

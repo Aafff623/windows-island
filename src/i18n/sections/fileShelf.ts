@@ -56,6 +56,9 @@ export type FileShelfText = {
   receiveDir: string;
   saveSettings: string;
   settingsSaved: string;
+  shelfMode: string;
+  lanMode: string;
+  useShelfFiles: string;
 };
 
 export const zhCN: FileShelfText = {
@@ -118,6 +121,9 @@ export const zhCN: FileShelfText = {
   receiveDir: "接收目录",
   saveSettings: "保存设置",
   settingsSaved: "已保存，重启应用后端口和名称生效",
+  shelfMode: "文件中转",
+  lanMode: "局域网设备",
+  useShelfFiles: "使用文件中转里的文件",
 };
 
 export const en: FileShelfText = {
@@ -180,4 +186,7 @@ Remove this note from the shelf once you have read it; it will not come back.
   receiveDir: "Receive folder",
   saveSettings: "Save settings",
   settingsSaved: "Saved; restart the app to apply the port and name",
+  shelfMode: "File shelf",
+  lanMode: "LAN devices",
+  useShelfFiles: "Use files from the shelf",
 };

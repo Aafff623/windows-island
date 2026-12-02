@@ -16,8 +16,11 @@ export function useFileTransfer() {
     if (!isTauri()) return;
     let disposed = false;
     let unlisten: (() => void) | undefined;
-    void getFileTransferState().then((next) => { if (!disposed) setSnapshot(next); }).catch(() => undefined);
-    void listenFileTransferChanged(({ payload }) => { if (!disposed) setSnapshot(payload); }).then((stop) => {
+    const accept = (next: FileTransferSnapshot | null | undefined) => {
+      if (!disposed && next && Array.isArray(next.devices) && Array.isArray(next.queue)) setSnapshot(next);
+    };
+    void getFileTransferState().then(accept).catch(() => undefined);
+    void listenFileTransferChanged(({ payload }) => accept(payload)).then((stop) => {
       if (disposed) stop(); else unlisten = stop;
     }).catch(() => undefined);
     return () => { disposed = true; unlisten?.(); };

@@ -146,12 +146,12 @@ else {
     clipboardText = "";
     const translationRoot = createRoot(document.getElementById("root")!);
     await act(async () => { translationRoot.render(<I18nProvider><TranslationWindow /></I18nProvider>); });
-    check(document.querySelector("h1")?.textContent === "Quick translation", "A fresh translation window loads the persisted language");
-    const directions = document.querySelector<HTMLSelectElement>("#translation-direction");
-    check(["en-es", "es-en", "en-ja", "ja-en", "en-ko", "ko-en"].every((pair) =>
-      [...(directions?.options ?? [])].some((option) => option.value === pair)), "Translation window exposes all new language pairs");
-    await click(".translation-window__translate");
-    check(document.querySelector("[role='alert']")?.textContent?.includes("Enter source text"), "Translation validation follows the interface language");
+    check(document.querySelector("h1")?.textContent === "AI quick window", "A fresh AI window loads the persisted language");
+    const languages = [...document.querySelectorAll<HTMLSelectElement>(".ai-panel__languages select")];
+    check(languages.length === 2 && [...languages[1].options].some((option) => option.textContent === "日本語"),
+      "The AI window exposes the source and target language pickers");
+    check([...document.querySelectorAll(".ai-panel__mode")].map((button) => button.textContent).join("|") === "Translate|Chat|Explain|AI butler",
+      "The AI window exposes translation, chat, explanation and the butler");
     await act(async () => { translationRoot.unmount(); });
     document.documentElement.dataset.testResult = "passed";
   } catch (error) {

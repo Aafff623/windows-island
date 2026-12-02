@@ -884,6 +884,9 @@ const ko: Translations = {
     receiveDir: '수신 폴더',
     saveSettings: '설정 저장',
     settingsSaved: '저장되었습니다. 포트와 이름은 앱을 다시 시작한 후 적용됩니다',
+    shelfMode: '파일 선반',
+    lanMode: 'LAN 기기',
+    useShelfFiles: '파일 선반의 파일 사용',
   },
   pluginPanel: {
     waiting: "플러그인이 아직 아무 것도 보고하지 않았습니다.",
@@ -1249,6 +1252,7 @@ const ko: Translations = {
       clipboard: "클립보드 및 파일",
       translation: "번역",
       llm: "LLM 공급자",
+      transfer: '파일 전송',
       shelf: "파일 선반",
       agents: "AI 세션",
       agentConnect: "AI 도구 연결",

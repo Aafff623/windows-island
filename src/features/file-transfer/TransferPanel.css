@@ -310,3 +310,56 @@
 .file-transfer__settings button {
   justify-self: end;
 }
+
+.file-transfer__modes {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+
+.file-transfer__mode {
+  padding: 3px 9px;
+  color: var(--text-3);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-ui);
+  font-size: calc(11px * var(--island-font-scale, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.file-transfer__mode:hover {
+  background: var(--color-white-a08);
+}
+
+.file-transfer__mode--active {
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+
+.file-transfer__lan {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  gap: var(--space-sm);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--color-white-a18) transparent;
+  scrollbar-width: thin;
+}
+
+.file-transfer__lan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+/* The restored shelf panel brings its own edge and padding. */
+.file-transfer .shelf-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+}

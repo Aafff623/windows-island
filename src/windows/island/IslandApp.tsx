@@ -32,8 +32,8 @@ import { useQuotaAlert } from "../../features/agent-status/useQuotaAlert";
 import { useAgentIndicator } from "./useAgentIndicator";
 import { usageLineCount } from "../../features/agent-status/usage";
 import { useIslandNavigation } from "./useIslandNavigation";
-import { useFileTransferDrop } from "./useFileTransferDrop";
 import { useFileTransfer } from "../../features/file-transfer/useFileTransfer";
+import { useIslandShelf } from "./useIslandShelf";
 import { useIslandTodos } from "./useIslandTodos";
 import { useIslandTucking } from "./useIslandTucking";
 import { useIslandHover } from "./useIslandHover";
@@ -62,6 +62,7 @@ export function IslandApp() {
   useIslandMemoryPressure(mode);
   const [settings, setSettings] = useIslandSettings();
   const fileTransfer = useFileTransfer();
+  const { fileShelf, isShelfDropping } = useIslandShelf(settings, navigation);
   const seenReceive = useRef<string | null>(null);
   useEffect(() => {
     const receive = fileTransfer.snapshot.receive;
@@ -69,14 +70,6 @@ export function IslandApp() {
     seenReceive.current = receive.sessionId;
     openIslandPage("shelf");
   }, [fileTransfer.snapshot.receive, openIslandPage]);
-  useFileTransferDrop({
-    page: navigation.page,
-    mode: navigation.mode,
-    expandOnDrop: settings.shelfExpandOnDrop,
-    openPage: navigation.openIslandPage,
-    setPage: navigation.setPage,
-    collapse: () => navigation.collapseIsland("hover_leave"),
-  });
   const detachedSettings = useSettingsPresentation();
   const { openSettings, changePresentation } = useSettingsNavigation(openIslandPage, setPage);
   const { settingsContentHeight, reportSettingsHeight } = useSettingsPageHeight();
@@ -299,6 +292,8 @@ export function IslandApp() {
           agentSessions={listedAgentSessions}
           unseenAgentSessions={unseenAgentSessions}
           agentRemoval={agentRemoval}
+          fileShelf={fileShelf}
+          isShelfDropping={isShelfDropping}
           alertedSession={alertedSession}
           agentApprovals={agentApprovals}
           agentUsages={agentUsages}

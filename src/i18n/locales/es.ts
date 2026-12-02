@@ -884,6 +884,9 @@ const es: Translations = {
     receiveDir: 'Carpeta de recepción',
     saveSettings: 'Guardar ajustes',
     settingsSaved: 'Guardado; reinicia la app para aplicar el puerto y el nombre',
+    shelfMode: 'Estante de archivos',
+    lanMode: 'Dispositivos LAN',
+    useShelfFiles: 'Usar archivos del estante',
   },
   pluginPanel: {
     waiting: "El complemento aún no ha informado nada.",
@@ -1249,6 +1252,7 @@ const es: Translations = {
       clipboard: "Portapapeles y archivos",
       translation: "Traducción",
       llm: "Proveedores LLM",
+      transfer: 'Transferencia de archivos',
       shelf: "estante de archivos",
       agents: "Sesiones de IA",
       agentConnect: "Conecte herramientas de IA",
