@@ -1,9 +1,13 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "../../i18n";
 import { collectCalendarTodos } from "./calendar";
 import { TodoCalendar } from "./TodoCalendar";
 import { ScheduledTodoList } from "./ScheduledTodoList";
 import { TodoNotebookTasks } from "./TodoNotebookTasks";
+import { TodoLinearBoard } from "./TodoLinearBoard";
+import { MarkdownNoteEditor } from "./MarkdownNoteEditor";
+import { allTemplates, loadCustomTemplates, renderTemplate } from "./noteTemplates";
+import { openMarkdownNote } from "./api";
 import { TodoNotebookTopline } from "./TodoNotebookTopline";
 import type { ScheduledTodo, TodoArchive, TodoItem, TodoPageMode } from "./types";
 import type { TodoDuration, TodoDurations, TodoTimer } from "./timer";
@@ -37,6 +41,7 @@ export function TodoNotebook({
   onAddTodo,
   onShowUpcoming,
   onShowCalendar,
+  onShowLinear,
   onAddTodoForDay,
   onDeleteScheduledTodo,
   onToggleTodo,
@@ -77,6 +82,7 @@ export function TodoNotebook({
   onAddTodo: (time?: string) => void;
   onShowUpcoming: () => void;
   onShowCalendar: () => void;
+  onShowLinear: () => void;
   /** Adds to today's list, or schedules for a later day. */
   onAddTodoForDay: (title: string, date: string, time?: string) => void;
   onDeleteScheduledTodo: (id: string) => void;
@@ -90,6 +96,8 @@ export function TodoNotebook({
   onDailyNoteChange: (value: string) => void;
 }) {
   const t = useTranslation();
+  const [noteExpanded, setNoteExpanded] = useState(false);
+  const templates = useMemo(() => allTemplates(loadCustomTemplates()), []);
   const calendarTodos = useMemo(
     () => pageMode === "calendar" ? collectCalendarTodos({ archives, todos, currentDate, scheduledTodos }) : null,
     [archives, currentDate, pageMode, scheduledTodos, todos],
@@ -109,7 +117,7 @@ export function TodoNotebook({
         scheduledCount={scheduledTodos.length}
         completed={completed}
         total={tasks.length}
-        onSelectView={(view) => ({ today: onShowToday, daily: onShowDaily, calendar: onShowCalendar })[view]()}
+        onSelectView={(view) => ({ today: onShowToday, daily: onShowDaily, calendar: onShowCalendar, linear: onShowLinear })[view]()}
         onShowToday={onShowToday}
         onShowUpcoming={onShowUpcoming}
       />
@@ -145,16 +153,32 @@ export function TodoNotebook({
       )}
 
       {pageMode === "daily" ? (
-        <textarea
-          className="daily-note"
-          value={dailyNote}
-          placeholder={t.notebook.dailyPlaceholder}
-          aria-label={t.notebook.dailyNoteLabel}
-          spellCheck={false}
-          onChange={(event) => onDailyNoteChange(event.currentTarget.value)}
-        />
+        <div className="daily-note-page">
+          <select className="daily-note-page__template" aria-label={t.notebook.mdTemplate} value="" onChange={(event) => {
+            const template = templates.find((item) => item.id === event.currentTarget.value);
+            event.currentTarget.value = "";
+            if (!template) return;
+            if (dailyNote.trim() && !window.confirm(t.notebook.templateOverwrite)) return;
+            onDailyNoteChange(renderTemplate(template, currentDate));
+          }}>
+            <option value="" disabled>{t.notebook.mdTemplate}</option>
+            {templates.map((template) => <option key={template.id} value={template.id}>{template.builtin
+              ? template.id === "daily" ? t.notebook.templateDaily : template.id === "meeting" ? t.notebook.templateMeeting : t.notebook.templateReview
+              : template.name}</option>)}
+          </select>
+          <MarkdownNoteEditor
+            value={dailyNote}
+            onChange={onDailyNoteChange}
+            expanded={noteExpanded}
+            onExpand={() => setNoteExpanded(true)}
+            onCollapse={() => setNoteExpanded(false)}
+            onExternal={() => void openMarkdownNote(dailyNote, `${currentDate}-note`).catch((error: unknown) => console.error("Failed to open note", error))}
+          />
+        </div>
       ) : pageMode === "upcoming" ? (
         <ScheduledTodoList todos={scheduledTodos} onDelete={onDeleteScheduledTodo} showReminders={scheduledReminders} />
+      ) : pageMode === "linear" ? (
+        <TodoLinearBoard todos={todos} onToggle={onToggleTodo} onStart={(id) => onStartTodo(id)} />
       ) : calendarTodos ? (
         <TodoCalendar
           today={currentDate}

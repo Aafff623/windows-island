@@ -81,18 +81,27 @@ export function useTodos({
   const draftTodo = list.draftTodo;
   const addListTodo = list.addTodo;
 
-  const addTodo = useCallback((time?: string) => {
+  const addTodo = useCallback((time?: string, endDate?: string) => {
     const title = draftTodo.trim();
-    const alarm = scheduledReminders ? reminderAt(draftDate ?? currentTodoDate, time) : undefined;
+    if (!title) return;
+    const startDate = draftDate && draftDate > currentTodoDate ? draftDate : currentTodoDate;
+    const alarm = scheduledReminders ? reminderAt(startDate, time) : undefined;
+    const span = endDate && endDate > startDate ? endDate : undefined;
 
-    if (draftDate && draftDate > currentTodoDate && title) {
-      scheduleTodo(title, draftDate, alarm);
+    if (startDate > currentTodoDate) {
+      scheduleTodo(title, startDate, alarm, span);
+      setDraftTodo("");
+    } else if (span) {
+      setTodos((current) => [{
+        id: createTodoId(), title, completed: false, startDate, endDate: span,
+        createdAt: Date.now(), ...normalizeReminderAt(alarm),
+      }, ...current]);
       setDraftTodo("");
     } else {
       addListTodo(alarm);
     }
     setDraftDate(null);
-  }, [addListTodo, currentTodoDate, draftDate, draftTodo, scheduleTodo, scheduledReminders, setDraftTodo]);
+  }, [addListTodo, currentTodoDate, draftDate, draftTodo, scheduleTodo, scheduledReminders, setDraftTodo, setTodos]);
   const importMarkdown = useCallback((document: { todos: TodoItem[]; dailyNote: string }) => {
     setTodos(document.todos);
     setDailyNote(document.dailyNote);
@@ -119,6 +128,7 @@ export function useTodos({
 
   const showUpcoming = useCallback(() => setTodoPageMode("upcoming"), []);
   const showCalendar = useCallback(() => setTodoPageMode("calendar"), []);
+  const showLinear = useCallback(() => setTodoPageMode("linear"), []);
 
   // From the calendar: today's list gets it at the top, a later day schedules it.
   const addTodoForDay = useCallback(
@@ -204,6 +214,7 @@ export function useTodos({
       onAddTodo: addTodo,
       onShowUpcoming: showUpcoming,
       onShowCalendar: showCalendar,
+      onShowLinear: showLinear,
       onAddTodoForDay: addTodoForDay,
       onDeleteScheduledTodo: deleteScheduledTodo,
       onToggleTodo: list.toggleTodo,

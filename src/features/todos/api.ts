@@ -63,3 +63,8 @@ export function getDefaultTodoSaveDirectory() {
 export function pickFolder(initialDirectory: string, title: string) {
   return invoke<string | null>("pick_folder", { initialDirectory, title });
 }
+
+/** Writes the note to a temporary .md file and opens it in the default Markdown editor. */
+export function openMarkdownNote(content: string, title: string) {
+  return invoke<string>("open_markdown_note", { content, title });
+}

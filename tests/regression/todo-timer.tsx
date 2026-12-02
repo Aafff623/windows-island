@@ -277,6 +277,7 @@ try {
   await pick(60);
   await go();
   await open();
+  if (document.querySelector('.todo-section__toggle[aria-expanded="false"]')) await click('.todo-section__toggle');
   await click('[data-todo-id="t1"] .todo-check');
   await choose("t1");
   check(document.querySelector<HTMLInputElement>(".todo-duration-picker input")?.value === "15", "每项待办各记各的时长：任务一仍是 15 分钟，不跟任务二的 60 分钟");
@@ -293,7 +294,7 @@ try {
   check(document.querySelectorAll(".todo-list .todo-countdown").length === 2, "重启后两项各自显示倒计时");
   await advance(3_600_000);
   check(stored()?.todoId === "t1" && !stored()?.notified && parallel().find((timer) => timer.todoId === "t2")?.notified && sounds === 5,
-    "后台一项独立到时，另一项仍在计时");
+    `后台一项独立到时，另一项仍在计时 (stored=${stored()?.todoId}/${stored()?.notified}, t2=${parallel().find((timer) => timer.todoId === "t2")?.notified}, sounds=${sounds})`);
   await start("t1");
   check(stored()?.todoId === "t2" && stored()?.notified, "停止最近一项后露出另一项的到时状态");
   await start("t2");
@@ -308,6 +309,7 @@ try {
   await pick(15);
   await go();
   await open();
+  if (document.querySelector('.todo-section__toggle[aria-expanded="false"]')) await click('.todo-section__toggle');
   await click('[data-todo-id="t1"] .todo-check');
   await advance(900_000);
   check(stored() === null && sounds === 5, "提前完成取消本轮，不会在原截止时间响铃");

@@ -28,6 +28,7 @@ export function normalizeTodo(todo: Partial<TodoItem>): TodoItem {
     createdAt: typeof todo.createdAt === "number" ? todo.createdAt : Date.now(),
     ...(startDate ? { startDate } : {}),
     ...(endDate ? { endDate } : {}),
+    ...(todo.delayed === true ? { delayed: true } : {}),
   };
 }
 

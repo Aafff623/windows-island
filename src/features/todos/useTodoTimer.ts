@@ -7,13 +7,13 @@ import type { TodoItem } from "./types";
  * Independent rounds; only expiration, and a round's reminder before its end (`onReminder`, with
  * the round), re-render the notebook.
  */
-export function useTodoTimer(todos: TodoItem[], activeIds: string[], onExpired?: () => void, enabled = false, onReminder?: (round: TodoTimer) => void, remindersEnabled = false) {
+export function useTodoTimer(todos: TodoItem[], activeIds: string[], primaryId: string | null, onExpired?: () => void, enabled = false, onReminder?: (round: TodoTimer) => void, remindersEnabled = false) {
   const [storedTimers, setTimers] = useState(loadTodoTimers);
   const [durations, setDurations] = useState(loadTodoDurations);
   const announced = useRef(new Set<string>());
   const timers = useMemo(() => enabled ? storedTimers.filter((timer) => activeIds.includes(timer.todoId))
     .map((round) => remindersEnabled ? round : withoutTodoReminder(round)) : [], [activeIds, enabled, remindersEnabled, storedTimers]);
-  const timer = timers.find((round) => round.todoId === activeIds[0]) ?? null;
+  const timer = timers.find((round) => round.todoId === primaryId) ?? timers[0] ?? null;
 
   const chooseDuration = useCallback((id: string, minutes: number) => {
     if (!isTodoDuration(minutes)) return;
@@ -37,9 +37,9 @@ export function useTodoTimer(todos: TodoItem[], activeIds: string[], onExpired?:
   }, []);
 
   useEffect(() => {
-    saveTodoTimers(timers, activeIds[0] ?? null);
+    saveTodoTimers(timers, primaryId);
     if (timers.length !== storedTimers.length || timers.some((round, index) => round !== storedTimers[index])) setTimers(timers);
-  }, [storedTimers, activeIds, timers]);
+  }, [primaryId, storedTimers, activeIds, timers]);
 
   useEffect(() => {
     const present = new Set(timers.map((round) => `${round.todoId}:${round.endsAt}`));
@@ -51,7 +51,7 @@ export function useTodoTimer(todos: TodoItem[], activeIds: string[], onExpired?:
         const dueKeys = new Set(due.map((round) => `${round.todoId}:${round.endsAt}`));
         for (const key of dueKeys) announced.current.add(`remind:${key}`);
         const marked = (round: TodoTimer) => dueKeys.has(`${round.todoId}:${round.endsAt}`) ? { ...round, reminded: true } : round;
-        saveTodoTimers(timers.map(marked), activeIds[0] ?? null);
+        saveTodoTimers(timers.map(marked), primaryId);
         setTimers((current) => current.map(marked));
         for (const round of due) onReminder?.(round);
         return;
@@ -62,7 +62,7 @@ export function useTodoTimer(todos: TodoItem[], activeIds: string[], onExpired?:
       const keys = new Set(expired.map((round) => `${round.todoId}:${round.endsAt}`));
       for (const key of keys) announced.current.add(key);
       const next = timers.map((round) => announced.current.has(`${round.todoId}:${round.endsAt}`) ? { ...round, notified: true } : round);
-      saveTodoTimers(next, activeIds[0] ?? null);
+      saveTodoTimers(next, primaryId);
       setTimers((current) => current.map((round) => keys.has(`${round.todoId}:${round.endsAt}`) ? { ...round, notified: true } : round));
       onExpired?.();
     };
@@ -75,7 +75,7 @@ export function useTodoTimer(todos: TodoItem[], activeIds: string[], onExpired?:
       window.removeEventListener("focus", check);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [onExpired, onReminder, activeIds, timers]);
+  }, [onExpired, onReminder, activeIds, primaryId, timers]);
 
   return { timer, timers, durations, startTimer, chooseDuration, clearTimer };
 }

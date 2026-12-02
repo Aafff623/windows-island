@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { CalendarDays, ClipboardList, NotebookPen, type LucideIcon } from "lucide-react";
+import { CalendarDays, ClipboardList, Columns3, NotebookPen, type LucideIcon } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import type { TodoPageMode } from "./types";
 import "./TodoViewSwitch.css";
@@ -10,8 +10,9 @@ const ICONS: Record<TodoView, LucideIcon> = {
   today: ClipboardList,
   daily: NotebookPen,
   calendar: CalendarDays,
+  linear: Columns3,
 };
-const VIEWS: TodoView[] = ["today", "daily", "calendar"];
+const VIEWS: TodoView[] = ["today", "daily", "calendar", "linear"];
 
 /**
  * Todos / Notes / Calendar as one segmented control. Only the active segment shows
@@ -24,6 +25,7 @@ export function TodoViewSwitch({ pageMode, onSelect }: { pageMode: TodoPageMode;
     today: t.notebook.tasksTab,
     daily: t.notebook.dailyTab,
     calendar: t.notebook.calendarTab,
+    linear: t.notebook.linearTab,
   };
   const activeLabel = labels[active];
   const buttons = useRef(new Map<TodoView, HTMLButtonElement>());

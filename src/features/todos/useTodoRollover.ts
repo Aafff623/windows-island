@@ -51,6 +51,7 @@ export function useTodoRollover({
           id: timerTodoIds.includes(todo.id) || (todo.endDate !== undefined && todo.endDate >= nextDate)
             ? todo.id : createTodoId(),
           completed: false,
+          delayed: true,
           createdAt: carryOverCreatedAt + index,
         }));
 

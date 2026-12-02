@@ -44,6 +44,33 @@ export type NotebookText = {
   calendarGoToToday: string;
   dayTodos: (date: string, count: number) => string;
   noTodosOnDay: string;
+  inProgress: string;
+  delayed: string;
+  archive: string;
+  linearTab: string;
+  startDate: string;
+  endDate: string;
+  dateRange: (start: string, end: string) => string;
+  mdHeading: string;
+  mdList: string;
+  mdBold: string;
+  mdItalic: string;
+  mdUnderline: string;
+  mdStrike: string;
+  mdCode: string;
+  mdQuote: string;
+  mdImage: string;
+  mdFormula: string;
+  mdPreview: string;
+  mdEdit: string;
+  mdExpand: string;
+  mdExternal: string;
+  mdTemplate: string;
+  templateDaily: string;
+  templateMeeting: string;
+  templateReview: string;
+  noteCollapse: string;
+  templateOverwrite: string;
 };
 
 const zhTaskCount = (count: number) => `${count} 项待办`;
@@ -92,6 +119,33 @@ export const zhCN: NotebookText = {
   calendarGoToToday: "回到今天",
   dayTodos: (date, count) => (count > 0 ? `${date}，${zhTaskCount(count)}` : date),
   noTodosOnDay: "这天没有待办",
+  inProgress: "进行中",
+  delayed: "延期",
+  archive: "归档",
+  linearTab: "Linear",
+  startDate: "开始日期",
+  endDate: "结束日期",
+  dateRange: (start, end) => `${start} – ${end}`,
+  mdHeading: "标题",
+  mdList: "列表",
+  mdBold: "加粗",
+  mdItalic: "斜体",
+  mdUnderline: "下划线",
+  mdStrike: "删除线",
+  mdCode: "代码",
+  mdQuote: "引用",
+  mdImage: "图片",
+  mdFormula: "公式",
+  mdPreview: "预览",
+  mdEdit: "编辑",
+  mdExpand: "放大笔记",
+  mdExternal: "用外部 Markdown 编辑器打开",
+  mdTemplate: "模板",
+  templateDaily: "每日日记",
+  templateMeeting: "会议记录",
+  templateReview: "复盘",
+  noteCollapse: "收起",
+  templateOverwrite: "当前笔记不为空，应用模板会覆盖现有内容。继续？",
 };
 
 export const en: NotebookText = {
@@ -137,4 +191,31 @@ export const en: NotebookText = {
   calendarGoToToday: "Back to today",
   dayTodos: (date, count) => (count > 0 ? `${date}, ${enTaskCount(count)}` : date),
   noTodosOnDay: "No tasks on this day",
+  inProgress: "In progress",
+  delayed: "Delayed",
+  archive: "Archive",
+  linearTab: "Linear",
+  startDate: "Start date",
+  endDate: "End date",
+  dateRange: (start, end) => `${start} – ${end}`,
+  mdHeading: "Heading",
+  mdList: "List",
+  mdBold: "Bold",
+  mdItalic: "Italic",
+  mdUnderline: "Underline",
+  mdStrike: "Strikethrough",
+  mdCode: "Code",
+  mdQuote: "Quote",
+  mdImage: "Image",
+  mdFormula: "Formula",
+  mdPreview: "Preview",
+  mdEdit: "Edit",
+  mdExpand: "Expand note",
+  mdExternal: "Open in an external Markdown editor",
+  mdTemplate: "Template",
+  templateDaily: "Daily note",
+  templateMeeting: "Meeting notes",
+  templateReview: "Review",
+  noteCollapse: "Collapse",
+  templateOverwrite: "This note is not empty. Applying a template will replace it. Continue?",
 };

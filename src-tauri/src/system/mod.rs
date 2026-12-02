@@ -4,6 +4,7 @@
 mod browser_apps;
 pub(crate) mod clipboard;
 pub(crate) mod folder_dialog;
+pub(crate) mod note_editor;
 pub(crate) mod fonts;
 pub(crate) mod fullscreen;
 mod fullscreen_hold;
@@ -48,6 +49,7 @@ macro_rules! tauri_commands {
             crate::system::folder_dialog::pick_folder,
             crate::system::fonts::list_installed_fonts,
             crate::system::fullscreen::get_foreground_fullscreen,
+            crate::system::note_editor::open_markdown_note,
             crate::system::startup::get_launch_at_startup,
             crate::system::startup::set_launch_at_startup,
             crate::system::startup::is_launch_at_startup_disabled,

@@ -125,7 +125,7 @@ try {
 
   // The view switch.
   const segments = $$(".todo-view-switch__segment");
-  check(segments.map((element) => element.getAttribute("aria-label")).join("/") === "待办/笔记/日历", "分段控件依次是待办 / 笔记 / 日历");
+  check(segments.map((element) => element.getAttribute("aria-label")).join("/") === "待办/笔记/日历/Linear", "分段控件依次是待办 / 笔记 / 日历 / Linear");
   check(segment("today").textContent === "待办" && segments.slice(1).every((element) => element.textContent === ""), "只有当前一段显示文字，其余只有图标");
   check($(".todo-page-toggle:not(.todo-page-toggle--count)") === null, "旧的笔记 / 历史 / 日历单独按钮已去掉");
   check($(".todo-date-picker") !== null && $(".todo-page-toggle--count") !== null, "待办页右上有已安排数量，输入框旁有日期按钮");
@@ -133,12 +133,13 @@ try {
   check(progress.value === 1 && progress.max === 4, "进度条显示完成数和总数");
   await click(button("完成：核对这周的录屏素材"));
   check(progress.value === 2 && progress.max === 4, "勾选待办时更新进度");
+  if ($('.todo-section__toggle[aria-expanded="false"]')) await click($('.todo-section__toggle'));
   await click(button("标记未完成：核对这周的录屏素材"));
   await frame();
   check(pillMatches("today") && $(".todo-view-switch--ready"), "高亮块对齐当前一段");
 
   await click(segment("daily"));
-  check($(".daily-note") !== null && segment("daily").getAttribute("aria-selected") === "true" && segment("daily").textContent === "笔记", "切到笔记");
+  check($(".md-note__input") !== null && segment("daily").getAttribute("aria-selected") === "true" && segment("daily").textContent === "笔记", "切到笔记");
   check($(".todo-date-picker") === null && $(".todo-page-toggle--count") === null, "笔记页不显示只属于待办的控件");
   check(pillMatches("daily"), "高亮块滑到笔记");
 

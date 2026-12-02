@@ -44,7 +44,7 @@ export function TodoStartControl({ todo, isActive, activeTimer, timerEnabled, ti
       onClick={() => onStart(todo.id)}
     >
       {isActive ? <Square size={11} strokeWidth={2.4} /> : <Play size={13} strokeWidth={2.4} />}
-      {activeTimer ? <TodoCountdown endsAt={activeTimer.endsAt} warning={isTodoTimerEndingSoon(activeTimer)} /> : <span>{isActive ? t.todo.stop : t.todo.start}</span>}
+      {activeTimer && <TodoCountdown endsAt={activeTimer.endsAt} warning={isTodoTimerEndingSoon(activeTimer)} />}
     </button>
   );
   if (!timed) return start;

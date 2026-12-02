@@ -7,6 +7,7 @@ import { SettingsChoice } from "../../components/settings/SettingsChoice";
 import { TODO_ROTATION_SECONDS, TODO_SCROLL_SPEED, TODO_VISIBLE_ROWS } from "../../features/appearance/settingsLimits";
 import type { IslandSettings } from "../../features/appearance/types";
 import { SavePathSettingsSection } from "../../features/todos/SavePathSettingsSection";
+import { NoteTemplateSettings } from "../../features/todos/NoteTemplateSettings";
 import type { useSaveDirectorySetting } from "../../features/todos/useSaveDirectorySetting";
 import { useTranslation } from "../../i18n";
 import { ModuleSwitchSection } from "./ModuleSwitchSection";
@@ -98,6 +99,7 @@ export function TodosSettingsPage({
           )}
         </>}
       </SettingsGroup>
+      <NoteTemplateSettings />
       <SavePathSettingsSection
         saveDirectoryDraft={saveDirectory.saveDirectoryDraft}
         savePathState={saveDirectory.savePathState}

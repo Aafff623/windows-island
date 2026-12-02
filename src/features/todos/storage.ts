@@ -66,9 +66,9 @@ export function loadActiveTodoIds(): string[] {
   return legacy ? [legacy] : [];
 }
 
-export function saveActiveTodoIds(ids: string[]) {
+export function saveActiveTodoIds(ids: string[], primaryId: string | null = ids[0] ?? null) {
   writeJson(ACTIVE_TODOS_STORAGE_KEY, ids);
-  saveActiveTodoId(ids[0] ?? null);
+  saveActiveTodoId(primaryId);
 }
 
 export function loadTodoTimers(): TodoTimer[] {

@@ -1,4 +1,4 @@
-export type TodoPageMode = "today" | "daily" | "upcoming" | "calendar";
+export type TodoPageMode = "today" | "daily" | "upcoming" | "calendar" | "linear";
 
 export type TodoItem = {
   id: string;
@@ -10,6 +10,8 @@ export type TodoItem = {
   startDate?: string;
   /** Inclusive local end date for a task that spans several days. */
   endDate?: string;
+  /** Carried over from an earlier day unfinished; shown as delayed. */
+  delayed?: boolean;
   /** The update reminder, derived from the updater state and never stored. */
   kind?: "update";
 };

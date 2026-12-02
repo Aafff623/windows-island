@@ -6,6 +6,7 @@ import type { IslandPage } from "./types";
 
 // Header, direction bar, a few lines of source, the result and the action row.
 const TRANSLATION_EXPANDED_ISLAND_HEIGHT = 420;
+const TODO_LINEAR_EXPANDED_ISLAND_HEIGHT = 430;
 // Settings fit their open page (useSettingsPageHeight): the island's padding, header and gap
 // around it, between a floor that keeps short pages from looking cramped and about the tallest
 // island the window allows, past which the page scrolls. The fallback before the first measure.
@@ -91,7 +92,7 @@ export function getExpandedIslandHeight({
     todoPageMode === "upcoming";
   const visibleTodoRows = Math.min(
     Math.max(
-      todoPageMode === "daily" || isTodoArchivePage || todoPageMode === "calendar"
+      todoPageMode === "daily" || isTodoArchivePage || todoPageMode === "calendar" || todoPageMode === "linear"
         ? TODO_GROW_START_ROWS
         : getTodoVisualRows(todos),
       1,
@@ -105,7 +106,9 @@ export function getExpandedIslandHeight({
   return page === "settings"
     ? getSettingsExpandedHeight(settingsContentHeight)
     : page === "todo"
-    ? todoPageMode === "calendar"
+    ? todoPageMode === "linear"
+      ? Math.min(TODO_LINEAR_EXPANDED_ISLAND_HEIGHT, maxPanelHeight)
+      : todoPageMode === "calendar"
       ? Math.min(TODO_CALENDAR_EXPANDED_ISLAND_HEIGHT, maxPanelHeight)
       : isTodoArchivePage
       ? TODO_ARCHIVE_EXPANDED_ISLAND_HEIGHT

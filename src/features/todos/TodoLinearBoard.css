@@ -1,0 +1,158 @@
+.todo-linear {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+  min-height: 0;
+  height: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.todo-linear__column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  background: var(--color-white-a04, rgba(255, 255, 255, 0.04));
+  border-radius: var(--corner-sm);
+}
+
+.todo-linear__head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 20px;
+  color: var(--text-2);
+  font-size: calc(10px * var(--island-font-scale, 1));
+}
+
+.todo-linear__head h3 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todo-linear__head span:last-child {
+  margin-inline-start: auto;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-linear__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.todo-linear__column--delayed .todo-linear__dot { background: #d29922; }
+.todo-linear__column--archive .todo-linear__dot { background: var(--text-placeholder); }
+
+.todo-linear__cards {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.todo-linear__card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 7px;
+  background: var(--color-white-a06);
+  border: 1px solid var(--color-white-a08);
+  border-radius: var(--corner-xs);
+}
+
+.todo-linear__card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.todo-linear__check {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  padding: 0;
+  color: var(--color-white);
+  background: transparent;
+  border: 1.5px solid var(--text-placeholder);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.todo-linear__check--done {
+  background: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.todo-linear__title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-1);
+  font-size: calc(11px * var(--island-font-scale, 1));
+  line-height: 1.35;
+}
+
+.todo-linear__column--archive .todo-linear__title {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.todo-linear__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 14px;
+  padding-inline-start: 19px;
+  color: var(--text-3);
+  font-size: calc(9px * var(--island-font-scale, 1));
+}
+
+.todo-linear__meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todo-linear__start {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-inline-start: auto;
+  padding: 0;
+  color: var(--color-accent);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.todo-linear__start:hover {
+  background: var(--color-white-a08);
+}
+
+.todo-linear__empty {
+  margin: 0;
+  padding: var(--space-xs);
+  color: var(--text-placeholder);
+  text-align: center;
+}

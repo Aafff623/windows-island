@@ -11,12 +11,15 @@ export function TodoDatePicker({
   value,
   today,
   disabled,
+  placeholder,
   onChange,
 }: {
   /** Chosen day (YYYY-MM-DD), or null for the list's own day. */
   value: string | null;
   today: string;
   disabled: boolean;
+  /** Shown instead of "today" when no date is chosen, for an optional end date. */
+  placeholder?: string;
   onChange: (date: string | null) => void;
 }) {
   const t = useTranslation();
@@ -26,7 +29,9 @@ export function TodoDatePicker({
   const id = useId();
   const showing = open && !disabled;
   const isLater = value !== null && value > today;
-  const label = !isLater
+  const label = value === null && placeholder
+    ? placeholder
+    : !isLater
     ? t.notebook.dateToday
     : value === addDays(today, 1)
       ? t.notebook.dateTomorrow
