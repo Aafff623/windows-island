@@ -317,6 +317,7 @@ Antigravity 额度缓存升级为版本 2，在原字段外增加 `fiveHour`、`
 - `fly-island-ai-preferences`：`{ mode: "translate" | "chat" | "explain" | "butler", providerId, source, target }`。
 - LLM 命令：`has_llm_secret`、`save_llm_secret`、`delete_llm_secret`、`test_llm_provider`、`start_ai_stream`、`cancel_ai_stream`；事件 `ai-stream`，payload 为 `delta | done | error | cancelled`，带 `requestId`。
 - Todo 提醒命令：`sync_todo_reminders(revision, enabled, items)`、`get_todo_reminder_state`；事件 `todo-reminder-fired`，payload `{ id, title, dueAt, missed }`。`items` 为 `{ id, title, dueAt }`，只是前端 localStorage 的只读镜像。
+- 文件传输历史：`app_data_dir()/file-transfer/history.json` 保存最近 50 次发送/接收记录。接收完成后文件以 CF_HDROP 文件列表写入剪贴板，QcClip/资源管理器可直接粘贴；`reveal_file_transfer_path`、`open_file_transfer_receive_dir`、`copy_file_transfer_paths_to_clipboard` 提供历史与手动复制入口。
 - 文件传输命令：`get_file_transfer_state`、`enqueue_file_transfer_paths`、`remove_file_transfer_item`、`clear_file_transfer_queue`、`refresh_file_transfer_devices`、`send_file_transfer`、`cancel_file_transfer_send`、`answer_file_transfer_receive`、`set_file_transfer_settings`；事件 `file-transfer-changed` 携带完整快照。
 - 文件传输身份与设置：`app_data_dir()/file-transfer/identity.json`（证书、私钥、fingerprint）与 `settings.json`（alias、port、receiveDir）。默认接收目录为 Downloads/AI Native Island；默认端口 53317，占用时回退系统分配端口并在快照中报告实际端口。
 - LocalSend 协议与 TLS 由 `src-tauri/vendor/localsend-core`（官方 Apache-2.0）负责；本产品不新增公网 WebRTC、云盘中转或自定义传输协议。
