@@ -10,7 +10,7 @@ use localsend::{
 };
 use tokio_util::sync::CancellationToken;
 
-use super::{emit_snapshot, identity::Identity, QueuedFile, SendState, Service};
+use super::{emit_snapshot, identity::Identity, record_transfer, HistoryFile, QueuedFile, SendState, Service, TransferRecord};
 
 pub(super) async fn start(service: Arc<Service>, fingerprint: String, item_ids: Vec<String>) -> Result<super::FileTransferSnapshot, String> {
     let discovery = service.discovery.lock().ok().and_then(|guard| guard.clone())
@@ -25,8 +25,9 @@ pub(super) async fn start(service: Arc<Service>, fingerprint: String, item_ids: 
         if items.is_empty() { return Err("请先选择要发送的文件。".to_string()); }
         (items, state.identity.clone(), state.settings.alias.clone(), state.port)
     };
+    let peer = device.device.alias.clone();
     if let Ok(mut state) = service.state.lock() {
-        state.send = Some(SendState { device_alias: device.device.alias.clone(), sent_bytes: 0, total_bytes: items.iter().map(|item| item.size).sum(), state: "waiting".to_string(), error: None });
+        state.send = Some(SendState { device_alias: peer.clone(), sent_bytes: 0, total_bytes: items.iter().map(|item| item.size).sum(), state: "waiting".to_string(), error: None });
         state.error = None;
     }
     emit_snapshot(&service);
@@ -51,6 +52,13 @@ pub(super) async fn start(service: Arc<Service>, fingerprint: String, item_ids: 
                 let sent: std::collections::HashSet<&str> = items.iter().map(|item| item.id.as_str()).collect();
                 state.queue.retain(|item| !sent.contains(item.id.as_str()));
             }
+        }
+        if result.is_ok() {
+            record_transfer(&task_service, TransferRecord {
+                id: uuid::Uuid::new_v4().to_string(), direction: "send".to_string(), peer,
+                files: items.iter().map(|item| HistoryFile { name: item.name.clone(), path: item.path.clone(), size: item.size }).collect(),
+                total_bytes: items.iter().map(|item| item.size).sum(), finished_at: now_ms(), outcome: "completed".to_string(),
+            });
         }
         if let Ok(mut slot) = task_service.cancel.lock() { *slot = None; }
         emit_snapshot(&task_service);
@@ -148,4 +156,9 @@ fn describe_prepare(error: &localsend::http::client::ClientError) -> String {
     else if text.contains("409") { "对方正在接收另一份文件。".to_string() }
     else if text.contains("401") { "对方要求 PIN 码，本轮暂不支持。".to_string() }
     else { format!("等待对方接收失败：{text}") }
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok()
+        .and_then(|duration| i64::try_from(duration.as_millis()).ok()).unwrap_or(0)
 }

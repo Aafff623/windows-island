@@ -8,7 +8,7 @@ use localsend::{
 };
 use tokio::sync::{mpsc, oneshot};
 
-use super::{service::observe_registration, emit_snapshot, ReceiveFileView, ReceiveRequestView, Service};
+use super::{service::observe_registration, emit_snapshot, record_transfer, HistoryFile, ReceiveFileView, ReceiveRequestView, Service, TransferRecord};
 
 pub(super) async fn pump(service: Arc<Service>, mut events: mpsc::Receiver<ServerEventV2>) {
     while let Some(event) = events.recv().await {
@@ -53,6 +53,10 @@ fn on_prepare(
     }
     if let Ok(mut state) = service.state.lock() {
         state.receive = Some(ReceiveRequestView { session_id, sender_alias, files: views, total_bytes, accepted: false, received_bytes: 0 });
+        state.receive_saved.clear();
+        state.receive_pending = 0;
+        state.receive_ended = false;
+        state.receive_finalized = false;
     }
     emit_snapshot(service);
 }
@@ -75,19 +79,19 @@ fn on_file(
     if target_tx.send(FileUploadTarget::Path { path: path.clone(), result_tx, progress_tx: Some(progress_tx) }).is_err() {
         return;
     }
+    if let Ok(mut state) = service.state.lock() { state.receive_pending += 1; }
     let service = Arc::clone(service);
     tauri::async_runtime::spawn(async move {
         while let Some(bytes) = progress_rx.recv().await {
             update_received(&service, &session_id, bytes);
         }
-        match result_rx.await {
-            Ok(Ok(())) => {}
-            Ok(Err(error)) => {
-                if let Ok(mut state) = service.state.lock() { state.error = Some(format!("接收 {} 失败：{error}", file.file_name)); }
-                emit_snapshot(&service);
-            }
-            Err(_) => {}
+        let succeeded = matches!(result_rx.await, Ok(Ok(())));
+        if succeeded {
+            record_saved(&service, &session_id, &file, &path);
+        } else if let Ok(mut state) = service.state.lock() {
+            state.error = Some(format!("接收 {} 失败", file.file_name));
         }
+        finish_one(&service, &session_id);
     });
 }
 
@@ -102,12 +106,71 @@ fn update_received(service: &Service, session_id: &str, bytes: u64) {
 
 fn on_session_end(service: &Service, session_id: &str, _reason: SessionEndReasonV2) {
     if let Ok(mut pending) = service.pending.lock() { pending.remove(session_id); }
+    let finalize = {
+        let Ok(mut state) = service.state.lock() else { return };
+        if state.receive.as_ref().is_some_and(|request| request.session_id == session_id) {
+            state.receive_ended = true;
+            state.receive_pending == 0
+        } else {
+            false
+        }
+    };
+    if finalize { finalize_receive(service); }
+    emit_snapshot(service);
+}
+
+fn record_saved(service: &Service, session_id: &str, file: &localsend::model::transfer::FileDto, path: &Path) {
     if let Ok(mut state) = service.state.lock() {
         if state.receive.as_ref().is_some_and(|request| request.session_id == session_id) {
-            state.receive = None;
+            state.receive_saved.push(HistoryFile { name: file.file_name.clone(), path: path.to_string_lossy().to_string(), size: file.size });
         }
     }
+}
+
+fn finish_one(service: &Service, session_id: &str) {
+    let finalize = {
+        let Ok(mut state) = service.state.lock() else { return };
+        if state.receive.as_ref().is_some_and(|request| request.session_id == session_id) {
+            state.receive_pending = state.receive_pending.saturating_sub(1);
+            state.receive_ended && state.receive_pending == 0
+        } else {
+            false
+        }
+    };
+    if finalize { finalize_receive(service); }
     emit_snapshot(service);
+}
+
+fn finalize_receive(service: &Service) {
+    let record = {
+        let Ok(mut state) = service.state.lock() else { return };
+        if state.receive_finalized || state.receive_saved.is_empty() { return; }
+        let Some(request) = state.receive.as_ref() else { return; };
+        let peer = request.sender_alias.clone();
+        let files = std::mem::take(&mut state.receive_saved);
+        let total_bytes = files.iter().map(|file| file.size).sum();
+        state.receive_finalized = true;
+        state.receive = None;
+        TransferRecord {
+            id: uuid::Uuid::new_v4().to_string(),
+            direction: "receive".to_string(),
+            peer,
+            files,
+            total_bytes,
+            finished_at: now_ms(),
+            outcome: "completed".to_string(),
+        }
+    };
+    let paths: Vec<String> = record.files.iter().map(|file| file.path.clone()).collect();
+    if let Err(error) = super::copy_paths_to_clipboard(&paths) {
+        eprintln!("failed to copy received files to the clipboard: {error}");
+    }
+    record_transfer(service, record);
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok()
+        .and_then(|duration| i64::try_from(duration.as_millis()).ok()).unwrap_or(0)
 }
 
 fn unique_path(dir: &Path, name: &str) -> PathBuf {

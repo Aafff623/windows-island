@@ -59,6 +59,15 @@ export type FileShelfText = {
   shelfMode: string;
   lanMode: string;
   useShelfFiles: string;
+  history: string;
+  historyEmpty: string;
+  receivedDone: string;
+  copiedToClipboard: string;
+  openReceiveDir: string;
+  revealInFolder: string;
+  backToTransfer: string;
+  sentTo: string;
+  receivedFrom: string;
 };
 
 export const zhCN: FileShelfText = {
@@ -124,6 +133,15 @@ export const zhCN: FileShelfText = {
   shelfMode: "文件中转",
   lanMode: "局域网设备",
   useShelfFiles: "使用文件中转里的文件",
+  history: "传输历史",
+  historyEmpty: "还没有传输记录",
+  receivedDone: "接收完成",
+  copiedToClipboard: "已复制到剪贴板",
+  openReceiveDir: "打开接收目录",
+  revealInFolder: "在文件夹中显示",
+  backToTransfer: "返回传输",
+  sentTo: "发送给",
+  receivedFrom: "来自",
 };
 
 export const en: FileShelfText = {
@@ -189,4 +207,13 @@ Remove this note from the shelf once you have read it; it will not come back.
   shelfMode: "File shelf",
   lanMode: "LAN devices",
   useShelfFiles: "Use files from the shelf",
+  history: "Transfer history",
+  historyEmpty: "No transfers yet",
+  receivedDone: "Received",
+  copiedToClipboard: "Copied to the clipboard",
+  openReceiveDir: "Open receive folder",
+  revealInFolder: "Show in folder",
+  backToTransfer: "Back to transfer",
+  sentTo: "Sent to",
+  receivedFrom: "From",
 };

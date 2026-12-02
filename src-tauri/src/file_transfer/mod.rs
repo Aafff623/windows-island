@@ -14,7 +14,7 @@ use std::{
     sync::{Arc, Mutex, OnceLock},
 };
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
@@ -74,6 +74,34 @@ pub struct ReceiveRequestView {
     pub received_bytes: u64,
 }
 
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryFile {
+    pub name: String,
+    pub path: String,
+    pub size: u64,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TransferRecord {
+    pub id: String,
+    /// `send` or `receive`.
+    pub direction: String,
+    pub peer: String,
+    pub files: Vec<HistoryFile>,
+    pub total_bytes: u64,
+    pub finished_at: i64,
+    /// `completed` or `failed`.
+    pub outcome: String,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct HistoryFileData {
+    history: Vec<TransferRecord>,
+}
+
 #[derive(Clone, Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FileTransferSnapshot {
@@ -86,6 +114,8 @@ pub struct FileTransferSnapshot {
     pub queue: Vec<QueuedFile>,
     pub send: Option<SendState>,
     pub receive: Option<ReceiveRequestView>,
+    pub history: Vec<TransferRecord>,
+    pub last_transfer: Option<TransferRecord>,
 }
 
 pub(crate) struct State {
@@ -96,9 +126,16 @@ pub(crate) struct State {
     pub queue: Vec<QueuedFile>,
     pub send: Option<SendState>,
     pub receive: Option<ReceiveRequestView>,
+    pub receive_saved: Vec<HistoryFile>,
+    pub receive_pending: usize,
+    pub receive_ended: bool,
+    pub receive_finalized: bool,
     pub running: bool,
     pub error: Option<String>,
     pub port: u16,
+    pub history: Vec<TransferRecord>,
+    pub last_transfer: Option<TransferRecord>,
+    pub history_path: PathBuf,
 }
 
 pub(crate) struct Service {
@@ -129,6 +166,8 @@ fn snapshot_of(state: &State) -> FileTransferSnapshot {
         queue: state.queue.clone(),
         send: state.send.clone(),
         receive: state.receive.clone(),
+        history: state.history.iter().take(20).cloned().collect(),
+        last_transfer: state.last_transfer.clone().or_else(|| state.history.first().cloned()),
     }
 }
 
@@ -264,6 +303,49 @@ pub fn set_file_transfer_settings(alias: String, port: u16, receive_dir: String)
     snapshot(&service)
 }
 
+
+/// Appends a completed transfer to the persisted history and refreshes the UI.
+pub(crate) fn record_transfer(service: &Service, record: TransferRecord) {
+    let (history_path, history) = {
+        let Ok(mut state) = service.state.lock() else { return };
+        state.history.insert(0, record.clone());
+        state.history.truncate(50);
+        state.last_transfer = Some(record);
+        (state.history_path.clone(), state.history.clone())
+    };
+    if let Ok(text) = serde_json::to_string_pretty(&HistoryFileData { history }) {
+        let _ = std::fs::write(history_path, text);
+    }
+    emit_snapshot(service);
+}
+
+pub(crate) fn copy_paths_to_clipboard(paths: &[String]) -> Result<(), String> {
+    let paths: Vec<PathBuf> = paths.iter().map(PathBuf::from).filter(|path| path.exists()).collect();
+    if paths.is_empty() { return Err("没有可复制的文件。".to_string()); }
+    let path_strings: Vec<String> = paths.iter().map(|path| path.to_string_lossy().to_string()).collect();
+    let _clipboard = clipboard_win::Clipboard::new_attempts(10)
+        .map_err(|error| format!("无法打开剪贴板：{error}"))?;
+    clipboard_win::raw::set_file_list_with(&path_strings, clipboard_win::options::DoClear)
+        .map_err(|error| format!("无法把文件放到剪贴板：{error}"))
+}
+
+#[tauri::command]
+pub fn reveal_file_transfer_path(path: String) -> Result<(), String> {
+    tauri_plugin_opener::reveal_item_in_dir(&path).map_err(|error| format!("无法打开所在文件夹：{error}"))
+}
+
+#[tauri::command]
+pub fn open_file_transfer_receive_dir() -> Result<(), String> {
+    let service = service()?;
+    let dir = service.state.lock().map_err(|_| "文件传输状态不可用。".to_string())?.settings.receive_dir.clone();
+    tauri_plugin_opener::open_path(dir, None::<&str>).map_err(|error| format!("无法打开接收目录：{error}"))
+}
+
+#[tauri::command]
+pub fn copy_file_transfer_paths_to_clipboard(paths: Vec<String>) -> Result<(), String> {
+    copy_paths_to_clipboard(&paths)
+}
+
 pub fn init(app: &AppHandle) {
     if SERVICE.get().is_some() { return; }
     let data_dir = match app.path().app_data_dir() {
@@ -285,13 +367,19 @@ pub fn init(app: &AppHandle) {
         Ok(identity) => identity,
         Err(error) => { eprintln!("failed to load file transfer identity: {error}"); return; }
     };
+    let history_path = data_dir.join("history.json");
+    let history = std::fs::read_to_string(&history_path).ok()
+        .and_then(|text| serde_json::from_str::<HistoryFileData>(&text).ok())
+        .map(|data| data.history)
+        .unwrap_or_default();
     let port = settings.port;
     let service = Arc::new(Service {
         app: app.clone(),
         state: Mutex::new(State {
             settings, identity, settings_path,
             devices: Vec::new(), queue: Vec::new(), send: None, receive: None,
-            running: false, error: None, port,
+            receive_saved: Vec::new(), receive_pending: 0, receive_ended: false, receive_finalized: false,
+            running: false, error: None, port, history, last_transfer: None, history_path,
         }),
         discovery: Mutex::new(None),
         server: Mutex::new(None),
@@ -325,6 +413,9 @@ macro_rules! tauri_commands {
             crate::file_transfer::cancel_file_transfer_send,
             crate::file_transfer::answer_file_transfer_receive,
             crate::file_transfer::set_file_transfer_settings,
+            crate::file_transfer::reveal_file_transfer_path,
+            crate::file_transfer::open_file_transfer_receive_dir,
+            crate::file_transfer::copy_file_transfer_paths_to_clipboard,
         ] $($rest)*)
     };
 }

@@ -3,7 +3,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import {
   answerFileTransferReceive, cancelFileTransferSend, clearFileTransferQueue, EMPTY_TRANSFER,
   getFileTransferState, listenFileTransferChanged, refreshFileTransferDevices, removeFileTransferItem,
-  sendFileTransfer, setFileTransferSettings, type FileTransferSnapshot,
+  openFileTransferReceiveDir, revealFileTransferPath, sendFileTransfer, setFileTransferSettings, type FileTransferSnapshot,
 } from "./api";
 
 /** Shared transfer snapshot and the actions the panel asks for. */
@@ -43,5 +43,7 @@ export function useFileTransfer() {
     cancel: async () => { await cancelFileTransferSend().catch(() => undefined); },
     answer: (sessionId: string, accepted: boolean) => run(() => answerFileTransferReceive(sessionId, accepted)),
     saveSettings: (alias: string, port: number, receiveDir: string) => run(() => setFileTransferSettings(alias, port, receiveDir)),
+    reveal: (path: string) => revealFileTransferPath(path),
+    openReceiveDir: () => openFileTransferReceiveDir(),
   };
 }

@@ -306,6 +306,20 @@ pub async fn get_file_shelf_thumbnail(id: String) -> Result<Option<String>, Stri
     .map_err(|error| format!("Failed to preview {error}"))?
 }
 
+
+/// A PNG data URL preview for an arbitrary image path, used by the LAN send queue where
+/// files may not be on the shelf. Non-images and unreadable files return `None`.
+#[tauri::command]
+pub async fn get_file_path_thumbnail(path: String) -> Result<Option<String>, String> {
+    let service = service()?;
+    if !thumbnail::is_previewable(&path) {
+        return Ok(None);
+    }
+    tauri::async_runtime::spawn_blocking(move || service.thumbnails.preview(&path))
+        .await
+        .map_err(|error| format!("Failed to preview {error}"))
+}
+
 /// Explorer's icon for the entry, as a PNG data URL. `available` is false for an entry the
 /// island marks missing or unreachable, so only its type's icon is used.
 #[tauri::command]
@@ -394,6 +408,7 @@ macro_rules! tauri_commands {
             crate::file_shelf::remove_file_shelf_items,
             crate::file_shelf::toggle_file_shelf_pin,
             crate::file_shelf::get_file_shelf_thumbnail,
+            crate::file_shelf::get_file_path_thumbnail,
             crate::file_shelf::get_file_shelf_icon,
             crate::file_shelf::clear_file_shelf,
             crate::file_shelf::copy_file_shelf_items,

@@ -32,6 +32,17 @@ export type ReceiveRequest = {
   receivedBytes: number;
 };
 
+export type HistoryFile = { name: string; path: string; size: number };
+export type TransferRecord = {
+  id: string;
+  direction: "send" | "receive";
+  peer: string;
+  files: HistoryFile[];
+  totalBytes: number;
+  finishedAt: number;
+  outcome: "completed" | "failed";
+};
+
 export type FileTransferSnapshot = {
   alias: string;
   port: number;
@@ -42,13 +53,15 @@ export type FileTransferSnapshot = {
   queue: QueuedFile[];
   send: SendState | null;
   receive: ReceiveRequest | null;
+  history: TransferRecord[];
+  lastTransfer: TransferRecord | null;
 };
 
 export const FILE_TRANSFER_CHANGED_EVENT = "file-transfer-changed";
 
 export const EMPTY_TRANSFER: FileTransferSnapshot = {
   alias: "", port: 0, receiveDir: "", running: false, error: null,
-  devices: [], queue: [], send: null, receive: null,
+  devices: [], queue: [], send: null, receive: null, history: [], lastTransfer: null,
 };
 
 export const getFileTransferState = () => invoke<FileTransferSnapshot>("get_file_transfer_state");
@@ -64,3 +77,11 @@ export const setFileTransferSettings = (alias: string, port: number, receiveDir:
   invoke<FileTransferSnapshot>("set_file_transfer_settings", { alias, port, receiveDir });
 export const listenFileTransferChanged = (handler: EventCallback<FileTransferSnapshot>) =>
   listen<FileTransferSnapshot>(FILE_TRANSFER_CHANGED_EVENT, handler);
+
+/** A small preview for an image path, or null for non-images; used by the LAN queue cards. */
+export const getFileTransferThumbnail = (path: string) =>
+  invoke<string | null>("get_file_path_thumbnail", { path });
+
+export const revealFileTransferPath = (path: string) => invoke<void>("reveal_file_transfer_path", { path });
+export const openFileTransferReceiveDir = () => invoke<void>("open_file_transfer_receive_dir");
+export const copyFileTransferPaths = (paths: string[]) => invoke<void>("copy_file_transfer_paths_to_clipboard", { paths });
