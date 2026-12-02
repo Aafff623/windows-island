@@ -55,6 +55,34 @@ export type TranslatorText = {
   emptySource: string;
   tooLong: string;
   clipboard: (text: string) => string;
+  aiTitle: string;
+  chat: string;
+  explain: string;
+  butler: string;
+  ask: string;
+  explainAction: string;
+  send: string;
+  stop: string;
+  clearChat: string;
+  answer: string;
+  providersTitle: string;
+  providersHint: string;
+  addProvider: string;
+  defaultLabel: string;
+  preset: string;
+  name: string;
+  test: string;
+  testing: string;
+  testOk: string;
+  deleteProvider: string;
+  edit: string;
+  save: string;
+  cancel: string;
+  savedKey: string;
+  noKey: string;
+  configureProvider: string;
+  analysis: string;
+  noProvider: string;
 };
 
 export const zhCN: TranslatorText = {
@@ -114,6 +142,34 @@ export const zhCN: TranslatorText = {
   emptySource: "请输入原文，或按 Tab 填入剪贴板内容。",
   tooLong: "单次最多翻译 5000 个字符。",
   clipboard: (text) => `剪贴板：${text}`,
+  aiTitle: "AI 快捷窗口",
+  chat: "问答",
+  explain: "概念解释",
+  butler: "AI 管家",
+  ask: "提问",
+  explainAction: "解释",
+  send: "发送",
+  stop: "停止生成",
+  clearChat: "清空会话",
+  answer: "回答",
+  providersTitle: "LLM 供应商",
+  providersHint: "翻译、问答、概念解释和个人管家共用这里的配置；密钥保存在 Windows 凭据管理器",
+  addProvider: "添加供应商",
+  defaultLabel: "默认",
+  preset: "预设",
+  name: "名称",
+  test: "测试连接",
+  testing: "正在测试…",
+  testOk: "连接成功",
+  deleteProvider: "删除",
+  edit: "编辑",
+  save: "保存",
+  cancel: "取消",
+  savedKey: "已保存密钥",
+  noKey: "未保存密钥",
+  configureProvider: "配置 LLM 供应商",
+  analysis: "AI 解析",
+  noProvider: "还没有可用的 LLM 供应商，请先在设置中添加。",
 };
 
 export const en: TranslatorText = {
@@ -173,4 +229,32 @@ export const en: TranslatorText = {
   emptySource: "Enter source text, or press Tab to paste from the clipboard.",
   tooLong: "Translate up to 5,000 characters at a time.",
   clipboard: (text) => `Clipboard: ${text}`,
+  aiTitle: "AI quick window",
+  chat: "Chat",
+  explain: "Explain",
+  butler: "AI butler",
+  ask: "Ask",
+  explainAction: "Explain",
+  send: "Send",
+  stop: "Stop generating",
+  clearChat: "Clear conversation",
+  answer: "Answer",
+  providersTitle: "LLM providers",
+  providersHint: "Translation, chat, explanations and the assistant share this configuration; keys stay in Windows Credential Manager",
+  addProvider: "Add provider",
+  defaultLabel: "Default",
+  preset: "Preset",
+  name: "Name",
+  test: "Test connection",
+  testing: "Testing…",
+  testOk: "Connected",
+  deleteProvider: "Delete",
+  edit: "Edit",
+  save: "Save",
+  cancel: "Cancel",
+  savedKey: "Key saved",
+  noKey: "No key saved",
+  configureProvider: "Set up an LLM provider",
+  analysis: "AI notes",
+  noProvider: "No LLM provider yet. Add one in Settings first.",
 };

@@ -9,6 +9,7 @@ import { MessagesSettingsPage } from "./MessagesSettingsPage";
 import { SETTINGS_FOCUS_STORAGE_KEY, takeFocusRequest, requestPanelPreview } from "./storage";
 import { TodosSettingsPage } from "./TodosSettingsPage";
 import { TranslationSettingsPage } from "./TranslationSettingsPage";
+import { LlmSettingsPage } from "./LlmSettingsPage";
 import { DEFAULT_SETTINGS, withAppearanceFrom } from "../../features/appearance/settings";
 import { ResetAppearanceButton } from "../../features/appearance/ResetAppearanceButton";
 import { withColorBackup } from "../../features/appearance/storage";
@@ -77,7 +78,8 @@ export function SettingsPanel({
         {entry === "messages" && (
           <MessagesSettingsPage settings={settings} qqNotifications={qqNotifications} wechatReminders={wechatReminders} onSettingsChange={setSettings} />
         )}
-        {entry === "translation" && <TranslationSettingsPage settings={settings} onSettingsChange={setSettings} />}
+        {entry === "translation" && <TranslationSettingsPage settings={settings} onSettingsChange={setSettings} onOpenProviders={() => changeCategory("llm")} />}
+        {entry === "llm" && <LlmSettingsPage />}
         {entry === "agents" && <AgentSettingsPage settings={settings} onSettingsChange={setSettings} onOpenConnect={() => setCategory("agentConnect")} />}
         {entry === "agentConnect" && <AgentConnectSettingsPage />}
       </>
@@ -115,6 +117,7 @@ export function SettingsPanel({
     const section = takeFocusRequest();
     if (section === "savePath") focusSavePath();
     if (section === "translation") changeCategory("translation");
+    if (section === "llm") changeCategory("llm");
     if (section === "mail") changeCategory("messages");
   }, [changeCategory, focusSavePath]);
 

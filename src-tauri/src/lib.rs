@@ -2,8 +2,10 @@ mod agent_approval;
 mod app_log;
 mod agent_status;
 mod config_transfer;
+mod file_transfer;
 mod holidays;
 mod island;
+mod llm;
 mod legacy_migration;
 mod release_flags;
 mod messenger_activation;
@@ -80,6 +82,7 @@ pub fn run() {
         })
         .setup(move |app| {
             config_transfer::prepare(app.handle());
+            file_transfer::init(app.handle());
             // First, so whatever goes wrong while the rest starts is in the log.
             app_log::init(app.handle());
             tray::build_tray(app)?;
@@ -141,6 +144,8 @@ pub fn run() {
             qq_notifications;
             telegram_notifications;
             todo_reminders;
+            file_transfer;
+            llm;
             island;
             system;
             agent_status;
@@ -161,6 +166,7 @@ pub fn run() {
                     agent_approval::shutdown();
                     wechat_reminders::shutdown();
                     todo_reminders::shutdown();
+                    file_transfer::shutdown();
                 }
             })
         });

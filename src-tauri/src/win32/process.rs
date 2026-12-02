@@ -135,6 +135,7 @@ pub(crate) fn running_executable(file_names: &[&str]) -> Option<String> {
 
 /// Executable names from `file_names` that are running now, lower-case. One process
 /// snapshot answers every source, instead of walking the list once per client.
+#[allow(dead_code)] // The manually run probe example compiles this file without the command.
 pub(crate) fn running_executables(file_names: &[&str]) -> Vec<String> {
     // SAFETY: a process snapshot takes no pointers; the returned handle is owned by
     // ProcessHandle, which closes it (CloseHandle closes snapshot handles too).

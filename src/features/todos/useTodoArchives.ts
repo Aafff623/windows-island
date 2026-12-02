@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { loadTodoArchives, saveTodoArchives } from "./storage";
 import type { TodoArchive, TodoItem } from "./types";
+import { TODOS_CHANGED_EVENT } from "./assistantTools";
 
 /** Archived days, newest first; one entry per date. */
 export function useTodoArchives() {
@@ -35,6 +36,13 @@ export function useTodoArchives() {
   useEffect(() => {
     saveTodoArchives(archives);
   }, [archives]);
+
+  useEffect(() => {
+    const reload = () => setArchives(loadTodoArchives());
+    window.addEventListener(TODOS_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(TODOS_CHANGED_EVENT, reload);
+  }, []);
+
 
   return { archives, upsertArchive };
 }

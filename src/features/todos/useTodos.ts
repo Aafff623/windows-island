@@ -9,6 +9,7 @@ import { useTodoRollover } from "./useTodoRollover";
 import { useTodoSaving } from "./useTodoSaving";
 import { normalizeReminderAt, reminderAt } from "./scheduledReminder";
 import { useScheduledReminders } from "./useScheduledReminders";
+import { TODOS_CHANGED_EVENT } from "./assistantTools";
 
 type TodosOptions = {
   carryOverIncompleteTodos: boolean;
@@ -50,6 +51,11 @@ export function useTodos({
   const [dailyNote, setDailyNote] = useState(loadDailyNote);
   const [currentTodoDate, setCurrentTodoDate] =
     useState<string>(loadCurrentTodoDate);
+  useEffect(() => {
+    const reload = () => setDailyNote(loadDailyNote());
+    window.addEventListener(TODOS_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(TODOS_CHANGED_EVENT, reload);
+  }, []);
   const [reminderTitles, setReminderTitles] = useState<string[]>([]);
   const notifyScheduled = useCallback((fired: { id: string; title: string }[]) => {
     setReminderTitles(fired.map(({ title }) => title));

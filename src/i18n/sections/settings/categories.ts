@@ -16,6 +16,7 @@ export type SettingsCategoriesText = {
   music: string;
   clipboard: string;
   translation: string;
+  llm: string;
   /** The file shelf's group on the Clipboard page. */
   shelf: string;
   /** The AI Agent group's pages. */
@@ -41,6 +42,7 @@ export const zhCN: SettingsCategoriesText = {
   music: "音乐",
   clipboard: "剪贴板与文件",
   translation: "翻译",
+  llm: "LLM 供应商",
   shelf: "文件中转",
   agents: "AI 会话",
   agentConnect: "接入 AI 工具",
@@ -64,6 +66,7 @@ export const en: SettingsCategoriesText = {
   music: "Music",
   clipboard: "Clipboard & files",
   translation: "Translation",
+  llm: "LLM providers",
   shelf: "File shelf",
   agents: "AI sessions",
   agentConnect: "Connect AI tools",

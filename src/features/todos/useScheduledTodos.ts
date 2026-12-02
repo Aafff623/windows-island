@@ -4,6 +4,7 @@ import { sortScheduledTodos, splitDueTodos, toTodoItems } from "./schedule";
 import { createTodoId, loadScheduledTodos, saveScheduledTodos } from "./storage";
 import type { ScheduledTodo, TodoItem } from "./types";
 import { normalizeReminderAt } from "./scheduledReminder";
+import { TODOS_CHANGED_EVENT } from "./assistantTools";
 
 /**
  * Todos planned for later days. Once the list on screen is today's list, every
@@ -19,6 +20,13 @@ export function useScheduledTodos(
   useEffect(() => {
     saveScheduledTodos(scheduledTodos);
   }, [scheduledTodos]);
+
+  useEffect(() => {
+    const reload = () => setScheduledTodos(loadScheduledTodos());
+    window.addEventListener(TODOS_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(TODOS_CHANGED_EVENT, reload);
+  }, []);
+
 
   useEffect(() => {
     if (currentTodoDate !== getLocalDateString()) {

@@ -1,0 +1,52 @@
+.llm-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.llm-settings__empty {
+  margin: 0;
+  padding: var(--space-md);
+  color: var(--text-2);
+  font-size: calc(12px * var(--island-font-scale, 1));
+}
+
+.llm-settings__actions,
+.llm-settings__add,
+.llm-settings__draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}
+
+.llm-settings__add {
+  padding: var(--space-sm) var(--space-md);
+}
+
+.llm-settings__badge {
+  padding: 1px 6px;
+  color: var(--color-accent);
+  font-size: calc(10px * var(--island-font-scale, 1));
+  font-weight: 600;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border-radius: var(--radius-pill);
+}
+
+.llm-settings__test {
+  margin: 0;
+  padding: 0 var(--space-md) var(--space-sm);
+  color: var(--color-danger, #e5534b);
+  font-size: calc(11px * var(--island-font-scale, 1));
+  overflow-wrap: anywhere;
+}
+
+.llm-settings__test--ok {
+  color: var(--color-success, #57ab5a);
+}
+
+.llm-settings__draft-actions {
+  padding: var(--space-sm) var(--space-md);
+  border-top: 1px solid var(--color-white-a08);
+}

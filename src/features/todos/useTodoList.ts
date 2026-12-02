@@ -8,9 +8,16 @@ import { useTodoTimer } from "./useTodoTimer";
 import type { TodoDuration, TodoTimer } from "./timer";
 import type { TodoItem } from "./types";
 import { normalizeReminderAt } from "./scheduledReminder";
+import { TODOS_CHANGED_EVENT } from "./assistantTools";
 /** Today's todo items, the input draft and the todo shown on the collapsed island. */
 export function useTodoList(onStartTodo: () => void, onTimerExpired?: () => void, todoTimerEnabled = false, rotateTodos = false, onTimerReminder?: (round: TodoTimer) => void, timerReminder = false) {
   const [todos, setTodos] = useState<TodoItem[]>(loadTodos);
+  // The butler writes through the storage helpers; reload the open list when it does.
+  useEffect(() => {
+    const reload = () => setTodos(loadTodos());
+    window.addEventListener(TODOS_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(TODOS_CHANGED_EVENT, reload);
+  }, []);
   useUpdateTodo(todos, setTodos);
   const [draftTodo, setDraftTodo] = useState("");
   const [storedActiveIds, setActiveTodoIds] = useState(loadActiveTodoIds);

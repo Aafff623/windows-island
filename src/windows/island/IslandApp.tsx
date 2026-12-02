@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { visibleCollapsedSlots } from "../../features/appearance/collapsedLayout";
 // First: the message panels it loads bring CSS that must come before the page panels' and the shell's.
 import { quotaAlertText } from "../../features/agent-status/QuotaAlertPopup";
@@ -32,6 +32,8 @@ import { useQuotaAlert } from "../../features/agent-status/useQuotaAlert";
 import { useAgentIndicator } from "./useAgentIndicator";
 import { usageLineCount } from "../../features/agent-status/usage";
 import { useIslandNavigation } from "./useIslandNavigation";
+import { useFileTransferDrop } from "./useFileTransferDrop";
+import { useFileTransfer } from "../../features/file-transfer/useFileTransfer";
 import { useIslandTodos } from "./useIslandTodos";
 import { useIslandTucking } from "./useIslandTucking";
 import { useIslandHover } from "./useIslandHover";
@@ -59,6 +61,22 @@ export function IslandApp() {
   const { mode, isTucked, page, setPage, collapseIsland, tuckIsland, revealIsland, minimizeToEdge, openIslandPage } = navigation;
   useIslandMemoryPressure(mode);
   const [settings, setSettings] = useIslandSettings();
+  const fileTransfer = useFileTransfer();
+  const seenReceive = useRef<string | null>(null);
+  useEffect(() => {
+    const receive = fileTransfer.snapshot.receive;
+    if (!receive || receive.accepted || seenReceive.current === receive.sessionId) return;
+    seenReceive.current = receive.sessionId;
+    openIslandPage("shelf");
+  }, [fileTransfer.snapshot.receive, openIslandPage]);
+  useFileTransferDrop({
+    page: navigation.page,
+    mode: navigation.mode,
+    expandOnDrop: settings.shelfExpandOnDrop,
+    openPage: navigation.openIslandPage,
+    setPage: navigation.setPage,
+    collapse: () => navigation.collapseIsland("hover_leave"),
+  });
   const detachedSettings = useSettingsPresentation();
   const { openSettings, changePresentation } = useSettingsNavigation(openIslandPage, setPage);
   const { settingsContentHeight, reportSettingsHeight } = useSettingsPageHeight();

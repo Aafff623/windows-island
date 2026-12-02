@@ -10,7 +10,7 @@ import type { useTodos } from "../../features/todos/useTodos";
 import { openSettingsWindow } from "../settings/api";
 import { SettingsPanel } from "../settings/SettingsPanel";
 import "../settings/IslandSettingsPage.css";
-import { TranslationPanel } from "../../features/translation/TranslationPanel";
+import { AiPanel } from "../../features/ai/AiPanel";
 import { AgentSessionsPanel } from "../../features/agent-status/AgentSessionsPanel";
 import type { AgentSessionSummary } from "../../features/agent-status/api";
 import type { UnseenSessions } from "../../features/agent-status/useUnseenSessions";
@@ -97,7 +97,7 @@ export function IslandPages({
         </div>
       )}
       {page === "agents" && <AgentSessionsPanel sessions={agentSessions} view={settings.agentSessionView} sort={settings.agentSessionSort} group={settings.agentSessionGroup} archiveMotion={settings.agentArchiveMotion} cardEffects={settings.agentCardEffects} hostDisplay={settings.agentHostDisplay} showElapsed={settings.agentShowElapsed} showModel={settings.agentShowModel} showActivity={settings.agentShowActivity} unseen={unseenAgentSessions} removal={agentRemoval} reveal={alertedSession} showUsage={settings.agentShowUsage} usages={agentUsages} approvals={agentApprovals} />}
-      {page === "translation" && <TranslationPanel isOpen={mode === "expanded"} onOpenSettings={() => openSettingsWindow("translation")} />}
+      {page === "translation" && <AiPanel variant="island" isOpen={mode === "expanded"} onOpenSettings={() => openSettingsWindow("llm")} />}
       {page === "shelf" && <TransferPanel />}
       {page === "todo" && (
         <TodoNotebook

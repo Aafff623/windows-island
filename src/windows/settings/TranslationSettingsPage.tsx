@@ -1,5 +1,6 @@
 import type { IslandSettings } from "../../features/appearance/types";
-import { TranslationSettingsSection } from "../../features/translation/TranslationSettingsSection";
+import { SettingsRow } from "../../components/settings/SettingsRow";
+import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton";
 import { useTranslation } from "../../i18n";
 import { ModuleSwitchSection } from "./ModuleSwitchSection";
 import { TranslationShortcutRows } from "../../features/translation/TranslationShortcutRows";
@@ -11,9 +12,11 @@ import { useSettingsShortcutOwners } from "./useSettingsShortcutOwners";
 export function TranslationSettingsPage({
   settings,
   onSettingsChange,
+  onOpenProviders,
 }: {
   settings: IslandSettings;
   onSettingsChange: (settings: IslandSettings) => void;
+  onOpenProviders: () => void;
 }) {
   const t = useTranslation();
   const [translationSettings, setTranslationSettings] = useTranslationSettings();
@@ -27,7 +30,15 @@ export function TranslationSettingsPage({
         checked={settings.translationEnabled}
         onChange={(translationEnabled) => onSettingsChange({ ...settings, translationEnabled })}
       />
-      {settings.translationEnabled && <TranslationSettingsSection />}
+      {settings.translationEnabled && (
+        <SettingsGroup title={t.translator.providersTitle} footer={t.translator.providersHint}>
+          <SettingsRow
+            title={t.translator.provider}
+            description={t.translator.configureProvider}
+            control={<SettingsLinkButton onClick={onOpenProviders}>{t.translator.providersTitle}</SettingsLinkButton>}
+          />
+        </SettingsGroup>
+      )}
       {settings.translationEnabled && (
         <SettingsGroup title={t.settings.categories.shortcuts} footer={t.settings.shortcuts.globalHint}>
           <TranslationShortcutRows settings={translationSettings} onSettingsChange={setTranslationSettings} takenBy={takenBy} />

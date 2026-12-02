@@ -1,0 +1,66 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen, type EventCallback } from "@tauri-apps/api/event";
+
+export type TransferDevice = {
+  fingerprint: string;
+  alias: string;
+  model: string | null;
+  deviceType: string | null;
+  host: string;
+  port: number;
+  protocol: string;
+  available: boolean;
+};
+
+export type QueuedFile = { id: string; path: string; name: string; size: number };
+
+export type SendState = {
+  deviceAlias: string;
+  sentBytes: number;
+  totalBytes: number;
+  state: "waiting" | "sending" | "done" | "failed" | "cancelled";
+  error: string | null;
+};
+
+export type ReceiveFile = { id: string; name: string; size: number };
+export type ReceiveRequest = {
+  sessionId: string;
+  senderAlias: string;
+  files: ReceiveFile[];
+  totalBytes: number;
+  accepted: boolean;
+  receivedBytes: number;
+};
+
+export type FileTransferSnapshot = {
+  alias: string;
+  port: number;
+  receiveDir: string;
+  running: boolean;
+  error: string | null;
+  devices: TransferDevice[];
+  queue: QueuedFile[];
+  send: SendState | null;
+  receive: ReceiveRequest | null;
+};
+
+export const FILE_TRANSFER_CHANGED_EVENT = "file-transfer-changed";
+
+export const EMPTY_TRANSFER: FileTransferSnapshot = {
+  alias: "", port: 0, receiveDir: "", running: false, error: null,
+  devices: [], queue: [], send: null, receive: null,
+};
+
+export const getFileTransferState = () => invoke<FileTransferSnapshot>("get_file_transfer_state");
+export const enqueueFileTransferPaths = (paths: string[]) => invoke<FileTransferSnapshot>("enqueue_file_transfer_paths", { paths });
+export const removeFileTransferItem = (id: string) => invoke<FileTransferSnapshot>("remove_file_transfer_item", { id });
+export const clearFileTransferQueue = () => invoke<FileTransferSnapshot>("clear_file_transfer_queue");
+export const refreshFileTransferDevices = () => invoke<FileTransferSnapshot>("refresh_file_transfer_devices");
+export const sendFileTransfer = (fingerprint: string, itemIds: string[]) => invoke<FileTransferSnapshot>("send_file_transfer", { fingerprint, itemIds });
+export const cancelFileTransferSend = () => invoke<boolean>("cancel_file_transfer_send");
+export const answerFileTransferReceive = (sessionId: string, accepted: boolean) =>
+  invoke<FileTransferSnapshot>("answer_file_transfer_receive", { sessionId, accepted });
+export const setFileTransferSettings = (alias: string, port: number, receiveDir: string) =>
+  invoke<FileTransferSnapshot>("set_file_transfer_settings", { alias, port, receiveDir });
+export const listenFileTransferChanged = (handler: EventCallback<FileTransferSnapshot>) =>
+  listen<FileTransferSnapshot>(FILE_TRANSFER_CHANGED_EVENT, handler);

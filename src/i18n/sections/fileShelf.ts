@@ -30,10 +30,36 @@ export type FileShelfText = {
   copySelected: string;
   removeSelected: string;
   clearSelection: string;
+  nearby: string;
+  refreshDevices: string;
+  noDevices: string;
+  send: string;
+  sending: string;
+  waiting: string;
+  done: string;
+  failed: string;
+  cancelled: string;
+  cancelSend: string;
+  incoming: string;
+  accept: string;
+  decline: string;
+  fileCount: (count: number) => string;
+  totalSize: string;
+  transferError: string;
+  serviceStarting: string;
+  noQueue: string;
+  queuedFiles: string;
+  receivePending: string;
+  receivedOf: (received: string, total: string) => string;
+  deviceName: string;
+  portLabel: string;
+  receiveDir: string;
+  saveSettings: string;
+  settingsSaved: string;
 };
 
 export const zhCN: FileShelfText = {
-  title: "文件中转",
+  title: "文件传输",
   welcomeFileName: "欢迎使用文件中转",
   welcomeContent: `你好！这里是文件中转。
 
@@ -66,10 +92,36 @@ export const zhCN: FileShelfText = {
   copySelected: "复制所选文件",
   removeSelected: "从文件中转移除所选（不会删除文件）",
   clearSelection: "取消选择",
+  nearby: "附近的设备",
+  refreshDevices: "刷新设备",
+  noDevices: "还没有发现设备，确认手机和电脑在同一局域网并打开了 LocalSend",
+  send: "发送",
+  sending: "正在发送",
+  waiting: "等待对方接收",
+  done: "发送完成",
+  failed: "发送失败",
+  cancelled: "已取消",
+  cancelSend: "取消发送",
+  incoming: "收到文件请求",
+  accept: "接收",
+  decline: "拒绝",
+  fileCount: (count) => `${count} 个文件`,
+  totalSize: "总大小",
+  transferError: "传输出错",
+  serviceStarting: "正在启动局域网服务…",
+  noQueue: "把文件从资源管理器拖到岛上，或从下方接收文件",
+  queuedFiles: "待发送文件",
+  receivePending: "等待你确认",
+  receivedOf: (received, total) => `${received} / ${total}`,
+  deviceName: "设备名称",
+  portLabel: "接收端口",
+  receiveDir: "接收目录",
+  saveSettings: "保存设置",
+  settingsSaved: "已保存，重启应用后端口和名称生效",
 };
 
 export const en: FileShelfText = {
-  title: "File shelf",
+  title: "File transfer",
   welcomeFileName: "Welcome to the file shelf",
   welcomeContent: `Hi! This is the file shelf.
 
@@ -102,4 +154,30 @@ Remove this note from the shelf once you have read it; it will not come back.
   copySelected: "Copy selected files",
   removeSelected: "Remove selected from shelf (files are kept)",
   clearSelection: "Clear selection",
+  nearby: "Nearby devices",
+  refreshDevices: "Refresh devices",
+  noDevices: "No devices yet. Check that the phone and PC are on the same network and LocalSend is open.",
+  send: "Send",
+  sending: "Sending",
+  waiting: "Waiting for the receiver",
+  done: "Sent",
+  failed: "Send failed",
+  cancelled: "Cancelled",
+  cancelSend: "Cancel send",
+  incoming: "Incoming file request",
+  accept: "Accept",
+  decline: "Decline",
+  fileCount: (count) => `${count} ${count === 1 ? "file" : "files"}`,
+  totalSize: "Total size",
+  transferError: "Transfer error",
+  serviceStarting: "Starting the LAN service…",
+  noQueue: "Drag files from Explorer onto the island, or receive files below",
+  queuedFiles: "Files to send",
+  receivePending: "Waiting for you",
+  receivedOf: (received, total) => `${received} / ${total}`,
+  deviceName: "Device name",
+  portLabel: "Receive port",
+  receiveDir: "Receive folder",
+  saveSettings: "Save settings",
+  settingsSaved: "Saved; restart the app to apply the port and name",
 };

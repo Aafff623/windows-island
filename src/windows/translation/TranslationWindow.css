@@ -312,3 +312,16 @@
   .translation-window__spinner { animation: none; }
   .translation-window button { transition: none; }
 }
+
+/* The AI panel manages its own scrolling and layout inside the existing window shell. */
+.translation-window__content.ai-window__content {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+}
+
+.translation-window__shortcut-error {
+  margin: 0;
+  padding: 0 20px 12px;
+  font-size: 12px;
+}

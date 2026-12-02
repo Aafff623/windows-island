@@ -4,6 +4,7 @@ const ALL_SETTINGS_CATEGORIES = [
   "todos",
   "messages",
   "translation",
+  "llm",
   "agents",
   "agentConnect",
 ] as const;
@@ -17,7 +18,7 @@ export type SettingsGroup = "basics" | "features" | "agents";
 /** Sidebar sections: app-wide settings, the core modules, and the two AI Agent pages. */
 export const SETTINGS_GROUPS: readonly { label: SettingsGroup; categories: readonly SettingsCategory[] }[] = [
   { label: "basics", categories: ["general", "appearance"] },
-  { label: "features", categories: ["todos", "messages", "translation"] },
+  { label: "features", categories: ["todos", "messages", "translation", "llm"] },
   { label: "agents", categories: ["agents", "agentConnect"] },
 ];
 
