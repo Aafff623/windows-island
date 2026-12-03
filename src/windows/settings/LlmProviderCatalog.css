@@ -1,0 +1,149 @@
+.llm-catalog {
+  display: grid;
+  gap: var(--space-xl);
+  container-type: inline-size;
+}
+
+.llm-catalog__heading,
+.llm-catalog__search,
+.llm-catalog__filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.llm-catalog__heading h2 {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 17px;
+}
+
+.llm-catalog__back,
+.llm-catalog__filters button {
+  min-height: 32px;
+  padding: var(--space-xs) var(--space-md);
+  color: var(--text-2);
+  background: var(--color-white-a06);
+  border: 1px solid transparent;
+  border-radius: var(--corner-sm);
+  font: inherit;
+  cursor: pointer;
+}
+
+.llm-catalog__back { display: grid; place-items: center; }
+
+.llm-catalog__search {
+  min-height: 40px;
+  padding-inline: var(--space-xl);
+  color: var(--text-2);
+  background: var(--color-white-a06);
+  border: 1px solid var(--color-white-a12);
+  border-radius: var(--corner-md);
+}
+
+.llm-catalog__search:focus-within {
+  border-color: var(--color-focus-ring);
+}
+
+.llm-catalog__search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  color: var(--text-1);
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font: inherit;
+}
+
+.llm-catalog__filters {
+  flex-wrap: wrap;
+}
+
+.llm-catalog__filters button[aria-pressed="true"] {
+  color: var(--text-1);
+  background: var(--color-white-a12);
+  border-color: var(--color-white-a18);
+}
+
+.llm-catalog__filters small {
+  margin-inline-start: var(--space-xs);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.llm-catalog__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+.llm-catalog__card,
+.llm-catalog__custom {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-lg);
+  min-width: 0;
+  min-height: 62px;
+  padding: var(--space-md) var(--space-lg);
+  text-align: start;
+  color: var(--text-1);
+  background: var(--color-white-a04);
+  border: 1px solid var(--color-white-a12);
+  border-radius: var(--corner-md);
+  font: inherit;
+  cursor: pointer;
+}
+
+.llm-catalog__custom {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.llm-catalog__card:hover,
+.llm-catalog__custom:hover,
+.llm-catalog__back:hover,
+.llm-catalog__filters button:hover {
+  background: var(--color-white-a12);
+}
+
+.llm-catalog button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.llm-catalog__card strong,
+.llm-catalog__card small,
+.llm-catalog__custom strong,
+.llm-catalog__custom small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.llm-catalog__card small,
+.llm-catalog__custom small,
+.llm-catalog__empty {
+  margin-block-start: 3px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.llm-catalog__mark {
+  display: grid;
+  width: 35px;
+  height: 35px;
+  place-items: center;
+  color: var(--text-2);
+  background: var(--color-white-a08);
+  border-radius: var(--corner-sm);
+}
+
+.llm-catalog__mark[data-group="vendors"] {
+  color: var(--color-accent);
+}
+
+@container (max-width: 360px) {
+  .llm-catalog__grid { grid-template-columns: minmax(0, 1fr); }
+}

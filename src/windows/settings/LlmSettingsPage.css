@@ -80,6 +80,25 @@
   gap: var(--space-xs) var(--space-sm);
 }
 
+.llm-settings__discover {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-2xl);
+}
+
+.llm-settings__discover .settings-select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.llm-settings__save:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .llm-settings__credentials {
   background: var(--color-white-a04);
   border-radius: var(--corner-md);

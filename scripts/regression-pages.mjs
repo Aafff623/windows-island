@@ -7,6 +7,8 @@ export const PAGES = [
   "file-shelf.html",
   "lan-transfer.html",
   "lan-transfer.html?theme=light",
+  "llm-provider-setup.html",
+  "llm-provider-setup.html?theme=light",
   "first-launch-defaults.html",
   "diagnostic-bundle.html",
   "diagnostic-bundle.html?lang=en",

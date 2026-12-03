@@ -45,6 +45,10 @@ export function testLlmProvider(args: TestProviderArgs) {
   return invoke<string>("test_llm_provider", { args });
 }
 
+export function listLlmModels(args: Omit<TestProviderArgs, "model">) {
+  return invoke<string[]>("list_llm_models", { args });
+}
+
 export function startAiStream(args: {
   requestId: string;
   providerId: string;

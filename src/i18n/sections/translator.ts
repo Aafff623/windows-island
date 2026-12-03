@@ -86,6 +86,24 @@ export type TranslatorText = {
   configureProvider: string;
   analysis: string;
   noProvider: string;
+  catalogAll: string;
+  catalogVendors: string;
+  catalogGateways: string;
+  catalogLocal: string;
+  catalogSearch: string;
+  catalogCustomHint: string;
+  catalogEmpty: string;
+  catalogChange: string;
+  catalogAuth: string;
+  catalogNoAuth: string;
+  catalogFetchModels: string;
+  catalogPickModel: string;
+  catalogNoModels: string;
+  catalogRequired: string;
+  catalogInvalidUrl: string;
+  catalogKeyMissing: string;
+  catalogEndpointKey: string;
+  catalogSaveFailed: string;
 };
 
 export const zhCN: TranslatorText = {
@@ -176,6 +194,24 @@ export const zhCN: TranslatorText = {
   configureProvider: "配置 LLM 供应商",
   analysis: "AI 解析",
   noProvider: "还没有可用的 LLM 供应商，请先在设置中添加。",
+  catalogAll: "全部",
+  catalogVendors: "模型厂商",
+  catalogGateways: "第三方平台",
+  catalogLocal: "本地服务",
+  catalogSearch: "搜索供应商名称或网址",
+  catalogCustomHint: "手动填写请求地址、认证方式和模型 ID",
+  catalogEmpty: "没有匹配的供应商，试试其他关键词。",
+  catalogChange: "更换预设",
+  catalogAuth: "认证方式",
+  catalogNoAuth: "无需认证",
+  catalogFetchModels: "获取模型",
+  catalogPickModel: "选择模型",
+  catalogNoModels: "接口返回的模型列表为空，可以手动填写模型 ID。",
+  catalogRequired: "请填写供应商名称和模型 ID。",
+  catalogInvalidUrl: "请输入 HTTPS 接口地址，本机服务可用 HTTP。地址中请勿填写凭据、查询参数或片段。",
+  catalogKeyMissing: "请填写该供应商的 API Key。",
+  catalogEndpointKey: "此配置已有 API Key。要更换请求地址，请先移除旧密钥，或新建一条供应商配置。",
+  catalogSaveFailed: "无法保存供应商配置，请重试。",
 };
 
 export const en: TranslatorText = {
@@ -266,4 +302,22 @@ export const en: TranslatorText = {
   configureProvider: "Set up an LLM provider",
   analysis: "AI notes",
   noProvider: "No LLM provider yet. Add one in Settings first.",
+  catalogAll: "All",
+  catalogVendors: "Model providers",
+  catalogGateways: "Third-party platforms",
+  catalogLocal: "Local services",
+  catalogSearch: "Search by provider name or domain",
+  catalogCustomHint: "Enter the endpoint, authentication and model ID",
+  catalogEmpty: "No matching providers. Try a different search.",
+  catalogChange: "Change preset",
+  catalogAuth: "Authentication",
+  catalogNoAuth: "No authentication",
+  catalogFetchModels: "Fetch models",
+  catalogPickModel: "Choose a model",
+  catalogNoModels: "The endpoint returned no models. You can enter a model ID manually.",
+  catalogRequired: "Enter a provider name and model ID.",
+  catalogInvalidUrl: "Use an HTTPS endpoint, or HTTP for a local service. Leave out credentials, query parameters and fragments.",
+  catalogKeyMissing: "Enter an API key for this provider.",
+  catalogEndpointKey: "This configuration has a saved API key. Remove it before changing the endpoint, or add a separate provider.",
+  catalogSaveFailed: "Could not save the provider configuration. Try again.",
 };

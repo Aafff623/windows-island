@@ -23,6 +23,8 @@ export type ProviderPreset = {
   model: string;
 };
 
+export const LOCAL_PROVIDER_IDS = new Set(["ollama", "lmstudio"]);
+
 export const LLM_SETTINGS_KEY = "fly-island-llm-providers";
 
 /** Fill-in presets; any field stays editable, so a new compatible endpoint needs no code. */
@@ -34,6 +36,8 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
   { id: "minimax", name: "MiniMax", baseUrl: "https://api.minimax.chat/v1", model: "MiniMax-Text-01" },
   { id: "openrouter", name: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", model: "" },
   { id: "siliconflow", name: "硅基流动", baseUrl: "https://api.siliconflow.cn/v1", model: "" },
+  { id: "ollama", name: "Ollama", baseUrl: "http://127.0.0.1:11434/v1", model: "" },
+  { id: "lmstudio", name: "LM Studio", baseUrl: "http://127.0.0.1:1234/v1", model: "" },
   { id: "custom", name: "自定义接口", baseUrl: "", model: "" },
 ];
 
@@ -103,10 +107,11 @@ function migrateTranslationSettings(): LlmSettings | null {
   }
 }
 
-export function newProvider(preset: ProviderPreset, existing: readonly LlmProvider[]): LlmProvider {
-  const used = new Set(existing.map((provider) => provider.id));
-  const id = used.has(preset.id) ? `${preset.id}-${Date.now().toString(36)}` : preset.id;
-  return { id, name: preset.name, presetId: preset.id, baseUrl: preset.baseUrl, model: preset.model, requiresKey: true };
+export function newProvider(preset: ProviderPreset): LlmProvider {
+  return {
+    id: crypto.randomUUID(), name: preset.name, presetId: preset.id,
+    baseUrl: preset.baseUrl, model: preset.model, requiresKey: !LOCAL_PROVIDER_IDS.has(preset.id),
+  };
 }
 
 export function providerFor(settings: LlmSettings, id?: string | null): LlmProvider | null {

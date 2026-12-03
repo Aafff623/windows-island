@@ -73,11 +73,50 @@ pub struct TestProviderArgs {
 }
 
 fn provider_secret(id: &str, draft: Option<String>, requires_key: Option<bool>) -> Result<Option<String>, String> {
+    if requires_key == Some(false) { return Ok(None); }
     if let Some(draft) = draft.map(|key| key.trim().to_owned()).filter(|key| !key.is_empty()) {
         return Ok(Some(draft));
     }
-    if requires_key == Some(false) { return Ok(None); }
     read_secret(id)?.map(Some).ok_or_else(|| "请先在设置中填写该供应商的 API 密钥。".to_string())
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListModelsArgs {
+    provider_id: String,
+    base_url: String,
+    api_key: Option<String>,
+    requires_key: Option<bool>,
+}
+
+#[tauri::command]
+pub async fn list_llm_models(args: ListModelsArgs) -> Result<Vec<String>, String> {
+    valid_provider_id(&args.provider_id)?;
+    let url = client::models_url(&args.base_url)?;
+    let secret = provider_secret(&args.provider_id, args.api_key, args.requires_key)?;
+    let http = client::client(std::time::Duration::from_secs(20))?;
+    let request = http.get(url);
+    let request = if let Some(key) = &secret { request.bearer_auth(key) } else { request };
+    let response = request.send().await
+        .map_err(|error| format!("无法获取模型列表：{}", error.without_url()))?;
+    let status = response.status();
+    let mut response = response;
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|error| format!("读取模型列表失败：{}", error.without_url()))? {
+        if bytes.len() + chunk.len() > 2_000_000 {
+            return Err("模型列表响应过大，请手动填写模型 ID。".to_string());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    if !status.is_success() {
+        return Err(client::safe_error(status.as_u16(), &String::from_utf8_lossy(&bytes), secret.as_deref()));
+    }
+    let value = serde_json::from_slice(&bytes).map_err(|error| format!("无法解析模型列表：{error}"))?;
+    let mut models = client::model_ids(&value)?;
+    if let Some(secret) = &secret {
+        models.retain(|model| !model.contains(secret));
+    }
+    Ok(models)
 }
 
 #[tauri::command]
@@ -89,23 +128,37 @@ pub async fn test_llm_provider(args: TestProviderArgs) -> Result<String, String>
     let body = serde_json::json!({
         "model": model,
         "messages": [{ "role": "user", "content": "ping" }],
-        "max_tokens": 1,
+        "max_completion_tokens": 16,
         "stream": false
     });
     let http = client::client(std::time::Duration::from_secs(20))?;
-    let request = http.post(url).json(&body);
-    let request = if let Some(key) = &secret { request.bearer_auth(key) } else { request };
-    let response = request.send().await
+    let send = |body: serde_json::Value| {
+        let request = http.post(url.clone()).json(&body);
+        let request = if let Some(key) = &secret { request.bearer_auth(key) } else { request };
+        request.send()
+    };
+    let mut response = send(body.clone()).await
         .map_err(|error| format!("无法连接模型服务：{error}"))?;
+    if response.status() == reqwest::StatusCode::BAD_REQUEST {
+        let text = response.text().await.unwrap_or_default();
+        if !text.contains("max_completion_tokens") {
+            return Err(client::safe_error(400, &text, secret.as_deref()));
+        }
+        let mut legacy = body;
+        if let Some(fields) = legacy.as_object_mut() {
+            fields.remove("max_completion_tokens");
+            fields.insert("max_tokens".to_string(), serde_json::json!(16));
+        }
+        response = send(legacy).await
+            .map_err(|error| format!("无法连接模型服务：{error}"))?;
+    }
     let status = response.status();
     if !status.is_success() {
         let text = response.text().await.unwrap_or_default();
         return Err(client::safe_error(status.as_u16(), &text, secret.as_deref()));
     }
     let value: serde_json::Value = response.json().await.map_err(|error| format!("模型返回了无法解析的内容：{error}"))?;
-    let reply = value.get("choices").and_then(|choices| choices.get(0))
-        .and_then(|choice| choice.get("message")).and_then(|message| message.get("content"))
-        .and_then(|content| content.as_str()).unwrap_or("连接成功");
+    let reply = client::completion_reply(&value)?;
     Ok(client::redact(reply, secret.as_deref(), 80))
 }
 
@@ -151,6 +204,7 @@ macro_rules! tauri_commands {
             crate::llm::save_llm_secret,
             crate::llm::delete_llm_secret,
             crate::llm::test_llm_provider,
+            crate::llm::list_llm_models,
             crate::llm::start_ai_stream,
             crate::llm::cancel_ai_stream,
         ] $($rest)*)

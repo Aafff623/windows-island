@@ -35,6 +35,36 @@ pub fn completions_url(raw: &str) -> Result<Url, String> {
     Url::parse(&endpoint).map_err(|error| format!("接口地址无效：{error}"))
 }
 
+pub fn models_url(raw: &str) -> Result<Url, String> {
+    let mut url = completions_url(raw)?;
+    let Some(root) = url.path().strip_suffix("/chat/completions") else {
+        return Err("无法确定模型列表地址。".to_string());
+    };
+    let path = format!("{root}/models");
+    url.set_path(&path);
+    Ok(url)
+}
+
+pub fn model_ids(value: &serde_json::Value) -> Result<Vec<String>, String> {
+    let data = value.get("data").and_then(serde_json::Value::as_array)
+        .ok_or_else(|| "接口未返回兼容的模型列表，请手动填写模型 ID。".to_string())?;
+    let mut models: Vec<String> = data.iter()
+        .filter_map(|item| item.get("id").and_then(serde_json::Value::as_str))
+        .filter_map(|id| validate_model(id).ok())
+        .collect();
+    models.sort_unstable();
+    models.dedup();
+    models.truncate(1_000);
+    Ok(models)
+}
+
+pub fn completion_reply(value: &serde_json::Value) -> Result<&str, String> {
+    let choice = value.get("choices").and_then(|choices| choices.get(0))
+        .filter(|choice| choice.get("message").is_some_and(serde_json::Value::is_object))
+        .ok_or_else(|| "接口未返回兼容的 Chat Completions 响应。".to_string())?;
+    Ok(choice["message"]["content"].as_str().unwrap_or_default())
+}
+
 pub fn validate_model(model: &str) -> Result<String, String> {
     let model = model.trim();
     if model.is_empty() {
@@ -83,4 +113,27 @@ pub fn request_body(model: &str, messages: &[serde_json::Value], options: Option
         }
     }
     serde_json::Value::Object(body)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn models_share_the_configured_api_root() {
+        for address in ["https://api.example.com/proxy/v1/", "https://api.example.com/proxy/v1/chat/completions"] {
+            assert_eq!(models_url(address).unwrap().as_str(), "https://api.example.com/proxy/v1/models");
+        }
+        assert!(models_url("http://api.example.com/v1").is_err());
+        assert!(models_url("https://api.example.com/v1?secret=value").is_err());
+    }
+
+    #[test]
+    fn model_listing_and_chat_test_require_their_respective_response_shapes() {
+        assert_eq!(model_ids(&json!({"data":[{"id":"z"},{"id":"a"},{"id":"a"},{"id":""},{}]})).unwrap(), ["a", "z"]);
+        assert!(model_ids(&json!({"models":[]})).is_err());
+        assert!(completion_reply(&json!({"success":true})).is_err());
+        assert_eq!(completion_reply(&json!({"choices":[{"message":{"content":"ok"}}]})).unwrap(), "ok");
+    }
 }
