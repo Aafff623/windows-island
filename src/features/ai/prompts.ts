@@ -2,7 +2,7 @@ import { readJson, writeJson } from "../../lib/storage.ts";
 import type { AiModeId } from "./modes.ts";
 
 export const AI_PROMPTS_KEY = "fly-island-ai-prompts";
-export const EDITABLE_AI_MODES = ["translate", "chat", "explain"] as const satisfies readonly AiModeId[];
+export const EDITABLE_AI_MODES = ["chat"] as const satisfies readonly AiModeId[];
 type EditableAiMode = (typeof EDITABLE_AI_MODES)[number];
 export type AiPromptOverrides = Partial<Record<EditableAiMode, string>>;
 

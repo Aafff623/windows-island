@@ -56,6 +56,20 @@ export type TranslatorText = {
   tooLong: string;
   clipboard: (text: string) => string;
   aiTitle: string;
+  inputLabel: string;
+  aiChat: string;
+  promptCards: string;
+  translateCardHint: string;
+  explainCardHint: string;
+  organize: string;
+  organizeCardHint: string;
+  history: string;
+  historyEmpty: string;
+  historyPrompts: string;
+  historyDelete: (title: string) => string;
+  backToChat: string;
+  thinking: string;
+  toolCalls: string;
   chat: string;
   explain: string;
   butler: string;
@@ -112,13 +126,13 @@ export type TranslatorText = {
 };
 
 export const zhCN: TranslatorText = {
-  label: "快捷翻译",
-  title: "快捷翻译",
+  label: "AI 助手",
+  title: "AI 助手",
   subtitle: "中英互译",
-  settings: "翻译设置",
-  closeLabel: "关闭翻译窗口",
+  settings: "AI 助手设置",
+  closeLabel: "关闭 AI 助手窗口",
   credentialHint: "密钥只保存在本机 Windows 凭据管理器，每个服务分开保存",
-  provider: "翻译服务",
+  provider: "当前 LLM 供应商",
   providers: {
     deepseek: "DeepSeek",
     volcengine: "火山方舟",
@@ -168,7 +182,21 @@ export const zhCN: TranslatorText = {
   emptySource: "请输入原文，或按 Tab 填入剪贴板内容。",
   tooLong: "单次最多翻译 5000 个字符。",
   clipboard: (text) => `剪贴板：${text}`,
-  aiTitle: "AI 快捷窗口",
+  aiTitle: "AI 助手",
+  inputLabel: "AI 消息",
+  aiChat: "对话",
+  promptCards: "快捷提问",
+  translateCardHint: "翻译并说明关键取舍",
+  explainCardHint: "把陌生概念讲清楚",
+  organize: "整理内容",
+  organizeCardHint: "提炼结论和待办",
+  history: "历史会话",
+  historyEmpty: "还没有历史会话。",
+  historyPrompts: "轮提问",
+  historyDelete: (title) => `删除会话：${title}`,
+  backToChat: "返回对话",
+  thinking: "思考过程",
+  toolCalls: "工具调用",
   chat: "问答",
   explain: "概念解释",
   butler: "AI 管家",
@@ -179,7 +207,7 @@ export const zhCN: TranslatorText = {
   clearChat: "清空会话",
   answer: "回答",
   providersTitle: "LLM 供应商",
-  providersHint: "翻译、问答、概念解释和个人管家共用这里的配置；密钥保存在 Windows 凭据管理器",
+  providersHint: "对话、AI 管家和提示卡共用这里的配置；密钥保存在 Windows 凭据管理器",
   addProvider: "添加供应商",
   defaultLabel: "默认",
   preset: "预设",
@@ -194,7 +222,7 @@ export const zhCN: TranslatorText = {
   savedKey: "已保存密钥",
   noKey: "未保存密钥",
   requiresKey: "需要 API 密钥",
-  systemPrompt: "系统提示词",
+  systemPrompt: "对话系统提示词",
   resetPrompt: "恢复默认",
   configureProvider: "配置 LLM 供应商",
   analysis: "AI 解析",
@@ -225,13 +253,13 @@ export const zhCN: TranslatorText = {
 };
 
 export const en: TranslatorText = {
-  label: "Quick translation",
-  title: "Quick translation",
+  label: "AI assistant",
+  title: "AI assistant",
   subtitle: "Chinese / English",
-  settings: "Translation settings",
-  closeLabel: "Close translation window",
+  settings: "AI assistant settings",
+  closeLabel: "Close AI assistant window",
   credentialHint: "Keys are stored only in Windows Credential Manager on this PC, one per service",
-  provider: "Service",
+  provider: "Current LLM provider",
   providers: {
     deepseek: "DeepSeek",
     volcengine: "Volcano Ark",
@@ -281,7 +309,21 @@ export const en: TranslatorText = {
   emptySource: "Enter source text, or press Tab to paste from the clipboard.",
   tooLong: "Translate up to 5,000 characters at a time.",
   clipboard: (text) => `Clipboard: ${text}`,
-  aiTitle: "AI quick window",
+  aiTitle: "AI assistant",
+  inputLabel: "AI message",
+  aiChat: "Chat",
+  promptCards: "Quick prompts",
+  translateCardHint: "Translate and explain key choices",
+  explainCardHint: "Explain an unfamiliar concept",
+  organize: "Organize",
+  organizeCardHint: "Extract conclusions and next steps",
+  history: "Conversation history",
+  historyEmpty: "No saved conversations yet.",
+  historyPrompts: "questions",
+  historyDelete: (title) => `Delete conversation: ${title}`,
+  backToChat: "Back to chat",
+  thinking: "Thinking",
+  toolCalls: "Tool calls",
   chat: "Chat",
   explain: "Explain",
   butler: "AI butler",
@@ -292,7 +334,7 @@ export const en: TranslatorText = {
   clearChat: "Clear conversation",
   answer: "Answer",
   providersTitle: "LLM providers",
-  providersHint: "Translation, chat, explanations and the assistant share this configuration; keys stay in Windows Credential Manager",
+  providersHint: "Chat, the AI butler and prompt cards share this configuration; keys stay in Windows Credential Manager",
   addProvider: "Add provider",
   defaultLabel: "Default",
   preset: "Preset",
@@ -307,7 +349,7 @@ export const en: TranslatorText = {
   savedKey: "Key saved",
   noKey: "No key saved",
   requiresKey: "Requires an API key",
-  systemPrompt: "System prompts",
+  systemPrompt: "Chat system prompt",
   resetPrompt: "Restore default",
   configureProvider: "Set up an LLM provider",
   analysis: "AI notes",

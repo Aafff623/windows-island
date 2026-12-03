@@ -11,7 +11,7 @@ import { WEB_SEARCH_STORAGE_KEY } from "../../src/features/web-search/settings";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
-localStorage.setItem("fly-island-ai-preferences", JSON.stringify({ mode: "translate" }));
+localStorage.setItem("fly-island-ai-preferences", JSON.stringify({ mode: "chat" }));
 localStorage.setItem("fly-island-llm-providers", JSON.stringify({
   providers: [{ id: "relay", name: "Third-party model", baseUrl: "https://relay.example", model: "mock", requiresKey: false }],
   defaultProviderId: "relay",
@@ -45,7 +45,12 @@ const check = (result: unknown, label: string) => checks.push(`${result ? "PASS"
 const lastStream = () => streams[streams.length - 1];
 const input = () => document.querySelector<HTMLTextAreaElement>(".ai-panel__input")!;
 const primary = () => document.querySelector<HTMLButtonElement>(".ai-panel__primary")!;
-const currentMode = (mode: number) => act(async () => { document.querySelectorAll<HTMLButtonElement>(".ai-panel__mode")[mode].click(); });
+const currentMode = (name: string) => act(async () => {
+  const target = Array.from(document.querySelectorAll<HTMLButtonElement>(".ai-panel__sections button"))
+    .find((button) => button.textContent?.includes(name));
+  if (!target) throw new Error(`Missing section ${name}`);
+  target.click();
+});
 const submit = () => act(async () => {
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input(), "Check public release notes.");
   input().dispatchEvent(new Event("input", { bubbles: true }));
@@ -57,24 +62,55 @@ const searchCall = (requestId: string) => event({
 });
 
 async function run() {
-  await act(async () => root.render(<I18nProvider><AiPanel variant="window" isOpen onOpenSettings={() => undefined} /></I18nProvider>));
-  for (let mode = 0; mode < 4; mode += 1) {
-    await currentMode(mode);
+  await act(async () => root.render(<I18nProvider><div className="island-ai-page"><AiPanel variant="island" isOpen onOpenSettings={() => undefined} /></div></I18nProvider>));
+  const fixture = document.getElementById("fixture")!;
+  fixture.className = "il-page";
+  fixture.style.cssText = "width:560px;height:490px;box-sizing:border-box;overflow:hidden;border-radius:96px;padding:18px 10px 40px";
+  await act(async () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))));
+  const composerBox = document.querySelector(".island-ai-page .ai-panel__composer")?.getBoundingClientRect()
+    ?? document.querySelector(".ai-panel__composer")?.getBoundingClientRect();
+  const panel = document.querySelector<HTMLElement>(".ai-panel")!;
+  check(Boolean(composerBox && composerBox.bottom <= fixture.getBoundingClientRect().bottom)
+    && panel.scrollWidth <= panel.clientWidth && composerBox && composerBox.height >= 140,
+  "the chat editor stays inside a 96px-radius island without horizontal overflow");
+  const cards = Array.from(document.querySelectorAll<HTMLButtonElement>(".ai-panel__prompt-cards button"));
+  check(cards.length === 3 && cards.every((card) => card.querySelector("strong") && card.querySelector("small")), "the empty chat offers three compact prompt cards");
+  await act(async () => cards[0].click());
+  check(input().value.startsWith("请把下面内容翻译成"), "a prompt card fills the shared chat composer");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input(), "");
+    input().dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  for (const [index, name] of ["对话", "AI 管家"].entries()) {
+    await currentMode(name);
     await submit();
     await act(async () => primary().click());
     const request = lastStream();
-    check(request.options?.tools?.some(({ function: tool }) => tool.name === "web_search"), `mode ${mode} advertises the search tool`);
+    check(request.options?.tools?.some(({ function: tool }) => tool.name === "web_search"), `${name} advertises the search tool`);
     await searchCall(request.requestId);
-    check(searches[searches.length - 1]?.sources.map(({ provider }) => provider).join(",") === "brave,tavily", `mode ${mode} passes ordered enabled providers`);
+    check(searches[searches.length - 1]?.sources.map(({ provider }) => provider).join(",") === "brave,tavily", `${name} passes ordered enabled providers`);
     const resumed = lastStream();
     check(resumed.requestId !== request.requestId && resumed.messages.some((message) => message.tool_call_id === "search"
-      && message.content?.includes("Evidence")) && resumed.messages.some((message) => message.reasoning_content === "Need a source"), `mode ${mode} resumes with sources and reasoning`);
+      && message.content?.includes("Evidence")) && resumed.messages.some((message) => message.reasoning_content === "Need a source"), `${name} resumes with sources and reasoning`);
     await event({ type: "delta", requestId: resumed.requestId, seq: 1, channel: "content", text: "Verified answer." });
     await event({ type: "done", requestId: resumed.requestId, finishReason: "stop", toolCalls: [] });
-    check(document.querySelector(".ai-panel__web-sources a")?.getAttribute("href") === "https://example.com/fact", `mode ${mode} displays source links`);
+    check(document.querySelector(".ai-panel__web-sources a")?.getAttribute("href") === "https://example.com/fact"
+      && document.querySelector(".ai-panel__thinking")?.textContent?.includes("Need a source")
+      && document.querySelector(".ai-panel__tools")?.textContent?.includes("web_search"), `${name} exposes sources, collapsed reasoning and tool calls`);
+    if (index === 0) {
+      const stored = JSON.parse(localStorage.getItem("fly-island-ai-conversations") ?? "{}") as {
+        threads?: Array<{ messages?: ChatMessage[] }>;
+      };
+      check(stored.threads?.[0]?.messages?.some((message) => message.tool_call_id === "search")
+        && stored.threads[0].messages.some((message) => message.reasoning_content === "Need a source"),
+      "finished conversations persist their full tool chain for app restarts");
+      await act(async () => (document.querySelector('button[aria-label="历史会话"]') as HTMLButtonElement).click());
+      check(document.querySelector(".ai-history__list")?.textContent?.includes("Check public release notes"), "finished conversation appears in time-sorted history");
+      await act(async () => (document.querySelector(".ai-history__open") as HTMLButtonElement).click());
+    }
   }
   holdSearch = true;
-  await currentMode(1);
+  await currentMode("对话");
   await submit();
   await act(async () => primary().click());
   await searchCall(lastStream().requestId);

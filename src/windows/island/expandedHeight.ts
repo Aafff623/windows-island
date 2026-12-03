@@ -4,8 +4,9 @@ import { BASE_EXPANDED_ISLAND_HEIGHT, DAILY_NOTE_EXPANDED_ISLAND_HEIGHT, TODO_AR
 import type { AgentSessionView } from "../../features/appearance/types";
 import type { IslandPage } from "./types";
 
-// Header, direction bar, a few lines of source, the result and the action row.
-const TRANSLATION_EXPANDED_ISLAND_HEIGHT = 420;
+// AI chat: header, conversation, a roomy composer and its action row. It is a working
+// conversation surface rather than the old two-pane translator.
+const TRANSLATION_EXPANDED_ISLAND_HEIGHT = 490;
 const TODO_LINEAR_EXPANDED_ISLAND_HEIGHT = 430;
 // Settings fit their open page (useSettingsPageHeight): the island's padding, header and gap
 // around it, between a floor that keeps short pages from looking cramped and about the tallest

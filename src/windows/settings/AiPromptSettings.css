@@ -5,7 +5,6 @@
   padding: var(--space-xl) var(--space-2xl);
 }
 
-.ai-prompt-settings__modes,
 .ai-prompt-settings__actions {
   display: flex;
   flex-wrap: wrap;
@@ -14,24 +13,6 @@
 
 .ai-prompt-settings__actions {
   justify-content: flex-end;
-}
-
-.ai-prompt-settings__modes button {
-  min-height: 30px;
-  padding: var(--space-xs) var(--space-lg);
-  color: var(--text-2);
-  background: transparent;
-  border: 0;
-  border-radius: var(--corner-md);
-  font: inherit;
-  font-size: calc(12px * var(--island-font-scale, 1));
-  cursor: pointer;
-}
-
-.ai-prompt-settings__modes button:hover,
-.ai-prompt-settings__modes button[aria-pressed="true"] {
-  color: var(--text-1);
-  background: var(--color-white-a10);
 }
 
 .ai-prompt-settings textarea {
@@ -47,7 +28,6 @@
   border-radius: var(--corner-lg);
 }
 
-.ai-prompt-settings__modes button:focus-visible,
 .ai-prompt-settings textarea:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: -2px;

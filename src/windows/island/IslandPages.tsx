@@ -118,7 +118,11 @@ export function IslandPages({
         {showButler ? <AiPanel fixedMode="butler" variant="island" isOpen={mode === "expanded"} onOpenSettings={() => openSettingsWindow("llm")} />
           : <AgentSessionsPanel sessions={agentSessions} view={settings.agentSessionView} sort={settings.agentSessionSort} group={settings.agentSessionGroup} archiveMotion={settings.agentArchiveMotion} cardEffects={settings.agentCardEffects} hostDisplay={settings.agentHostDisplay} showElapsed={settings.agentShowElapsed} showModel={settings.agentShowModel} showActivity={settings.agentShowActivity} unseen={unseenAgentSessions} removal={agentRemoval} reveal={alertedSession} showUsage={settings.agentShowUsage} usages={agentUsages} approvals={agentApprovals} />}
       </>}
-      {page === "translation" && <AiPanel variant="island" isOpen={mode === "expanded"} onOpenSettings={() => openSettingsWindow("llm")} />}
+      {page === "translation" && (
+        <div className="island-ai-page">
+          <AiPanel variant="island" isOpen={mode === "expanded"} onOpenSettings={() => openSettingsWindow("llm")} />
+        </div>
+      )}
       {page === "shelf" && <TransferPanel shelf={fileShelf} isDropTarget={isShelfDropping} revealOnDoubleClick={settings.shelfDoubleClick === "reveal"} />}
       {page === "todo" && (
         <TodoNotebook

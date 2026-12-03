@@ -10,8 +10,34 @@
   min-width: 0;
   min-height: 0;
   gap: var(--space-md);
-  padding: var(--space-md) var(--space-xl) var(--space-xl);
+  padding: var(--space-md) var(--space-xl) var(--space-lg);
   container-type: inline-size;
+  container-name: ai-panel;
+}
+
+.ai-panel__toolbar {
+  min-height: var(--ai-control-height);
+}
+
+@container ai-panel (max-width: 470px) {
+  .ai-panel {
+    padding-inline: var(--space-md);
+  }
+
+  .ai-panel__provider {
+    flex-basis: 100%;
+    width: 100%;
+    margin-inline-start: 0;
+  }
+
+  .ai-panel__composer .ai-panel__actions {
+    flex-wrap: wrap;
+  }
+
+  .ai-panel__search-status {
+    flex: 1 1 100%;
+    order: 2;
+  }
 }
 
 .ai-panel--window {

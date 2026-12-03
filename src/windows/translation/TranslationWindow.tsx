@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
-import { Grip, Languages, Settings2, X } from "lucide-react";
+import { Bot, Grip, Settings2, X } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useTranslation } from "../../i18n";
 import { AiPanel } from "../../features/ai/AiPanel";
@@ -54,7 +54,7 @@ export function TranslationWindow() {
     <main className="translation-stage">
       <section className="translation-window" aria-label={t.translator.aiTitle}>
         <header className="translation-window__header" onPointerDown={startWindowDrag}>
-          <span className="translation-window__mark" aria-hidden="true"><Languages size={18} /></span>
+          <span className="translation-window__mark" aria-hidden="true"><Bot size={18} /></span>
           <div className="translation-window__heading"><h1>{t.translator.aiTitle}</h1></div>
           <kbd className="translation-window__shortcut">{settings.shortcut}</kbd>
           <div className="translation-window__actions">

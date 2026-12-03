@@ -31,6 +31,10 @@ type Turn = {
 
 type Callbacks = {
   answer: (mode: AiModeId, answer: string) => void;
+  complete: (mode: AiModeId, messages: ChatMessage[]) => void;
+  history: (mode: AiModeId, messages: ChatMessage[]) => void;
+  reasoning: (mode: AiModeId, reasoning: string) => void;
+  tools: (mode: AiModeId, names: string[]) => void;
   sources: (mode: AiModeId, sources: UsedSource[]) => void;
   finish: (mode: AiModeId, error?: string) => void;
 };
@@ -45,14 +49,15 @@ export function useAssistantTurn(callbacks: Callbacks) {
   const [listening, setListening] = useState(false);
   const fail = useCallback((turn: Turn, error?: string) => {
     if (turnRef.current !== turn) return;
-    if (!error && turn.text && isOfficialDeepSeek(turn.provider) && (turn.mode === "butler" || turn.mode === "chat")) {
+    if (!error && (turn.text || turn.reasoning) && (turn.mode === "chat" || turn.mode === "butler")) {
       const assistant: ChatMessage = {
         role: "assistant", content: turn.text,
         ...(turn.reasoning !== undefined ? { reasoning_content: turn.reasoning } : {}),
       };
       const messages = [...turn.history.slice(1), assistant];
-      const visible = messages.filter(({ role, content, tool_calls }) =>
-        role === "user" || (role === "assistant" && content && !tool_calls?.length));
+      callback.current.complete(turn.mode, messages);
+      const visible = messages.filter(({ role, content }) =>
+        role === "user" || (role === "assistant" && content));
       transcripts.current[turn.mode] = {
         provider: providerSignature(turn.provider), visible, messages, lane: turn.lane,
       };
@@ -98,6 +103,7 @@ export function useAssistantTurn(callbacks: Callbacks) {
     turn.rounds += 1;
     const usedSources: UsedSource[] = [];
     const replay = calls.slice(0, 12);
+    callback.current.tools(turn.mode, replay.map(({ name }) => name));
     if (turn.lane === null && turn.mode === "butler") {
       turn.lane = replay.some(({ name }) => name === WEB_SEARCH_TOOL.function.name) ? "web" : "local";
     }
@@ -143,7 +149,7 @@ export function useAssistantTurn(callbacks: Callbacks) {
     if (turnRef.current !== turn) return;
     if (usedSources.length) callback.current.sources(turn.mode, usedSources.slice(0, MAX_VISIBLE_SOURCES));
     turn.history.push(assistantToolMessage(replay, turn.text, turn.reasoning ?? (isOfficialDeepSeek(turn.provider) ? "" : undefined)), ...results);
-    callback.current.answer(turn.mode, "");
+    callback.current.history(turn.mode, [...turn.history.slice(1), { role: "assistant", content: "" }]);
     await launch(turn);
   }, [fail, launch]);
 
@@ -163,7 +169,10 @@ export function useAssistantTurn(callbacks: Callbacks) {
       const turn = turnRef.current;
       if (disposed || !turn || payload.requestId !== turn.requestId) return;
       if (payload.type === "delta") {
-        if (payload.channel === "reasoning") turn.reasoning = (turn.reasoning ?? "") + payload.text;
+        if (payload.channel === "reasoning") {
+          turn.reasoning = (turn.reasoning ?? "") + payload.text;
+          callback.current.reasoning(turn.mode, turn.reasoning);
+        }
         else {
           turn.text += payload.text;
           callback.current.answer(turn.mode, turn.text);
@@ -171,7 +180,10 @@ export function useAssistantTurn(callbacks: Callbacks) {
         return;
       }
       turn.requestId = null;
-      if (payload.type === "done" && payload.reasoningContent !== undefined) turn.reasoning = payload.reasoningContent;
+      if (payload.type === "done" && payload.reasoningContent !== undefined) {
+        turn.reasoning = payload.reasoningContent;
+        callback.current.reasoning(turn.mode, turn.reasoning);
+      }
       if (payload.type === "done" && payload.toolCalls.length) void handleCalls(turn, payload.toolCalls).catch((error: unknown) => fail(turn, String(error)));
       else if (payload.type === "error" && turn.web && turn.mode !== "butler" && !turn.rounds && !turn.text
         && /tools?.{0,50}(?:not supported|unsupported|not allowed)|(?:unsupported|unknown).{0,40}tools?|不支持.{0,15}工具/i.test(payload.message)) {

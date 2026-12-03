@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, Flame, Globe2, Shield, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
 import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton";
 import { SettingsRow } from "../../components/settings/SettingsRow";
 import { SettingsSecretRow } from "../../components/settings/SettingsSecretRow";
@@ -12,8 +12,8 @@ import {
   isOfficialDeepSeek, SEARCH_PROVIDER_NAMES, searchSources, type SearchProvider, type WebSearchSettings,
 } from "../../features/web-search/settings";
 import { useTranslation } from "../../i18n";
+import { WebSearchProviderIcon } from "./WebSearchProviderIcon";
 
-const sourceIcons = { deepseek: Sparkles, tavily: Globe2, brave: Shield, firecrawl: Flame };
 const standalone = "standalone";
 const auto = "";
 type KeyState = "checking" | "ready" | "missing" | "unknown";
@@ -38,7 +38,6 @@ export function WebSearchSourceSettings({
   const text = useTranslation();
   const t = text.settings.webSearch;
   const name = SEARCH_PROVIDER_NAMES[provider];
-  const Icon = sourceIcons[provider];
   const [keyCheck, setKeyCheck] = useState<{ id: string | undefined; separate: KeyState; linked: KeyState }>();
   const [feedback, setFeedback] = useState<Feedback>();
   const [saving, setSaving] = useState(false);
@@ -131,7 +130,7 @@ export function WebSearchSourceSettings({
       <div className="web-search-source__header">
         <details className="web-search-source__details">
           <summary className="web-search-source__summary" aria-describedby={statusId}>
-            <span className="web-search-source__icon" aria-hidden="true"><Icon size={16} strokeWidth={1.8} /></span>
+            <WebSearchProviderIcon provider={provider} />
             <span className="web-search-source__identity">
               <strong>{name}</strong>
               <small id={statusId} data-ready={keyState === "ready"}>{invalidProfile ? t.missingProfile : names[keyState]}</small>

@@ -1,0 +1,132 @@
+.ai-history {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  gap: var(--space-md);
+}
+
+.ai-history__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.ai-history__header h2 {
+  margin: 0;
+  color: var(--text-1);
+  font-size: calc(14px * var(--island-font-scale, 1));
+}
+
+.ai-history__header button,
+.ai-history__remove {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--text-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--corner-sm);
+  cursor: pointer;
+}
+
+.ai-history__remove {
+  margin-inline-end: var(--space-sm);
+}
+
+.ai-history__header button:hover,
+.ai-history__remove:hover {
+  color: var(--text-1);
+  background: var(--color-white-a08);
+}
+
+.ai-history__empty {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  align-content: center;
+  gap: var(--space-sm);
+  color: var(--text-3);
+}
+
+.ai-history__empty p {
+  margin: 0;
+  font-size: calc(12px * var(--island-font-scale, 1));
+}
+
+.ai-history__list {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--color-white-a18) transparent;
+  scrollbar-width: thin;
+  list-style: none;
+}
+
+.ai-history__list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-radius: var(--corner-sm);
+}
+
+.ai-history__list li:hover,
+.ai-history__list li:focus-within {
+  background: var(--color-white-a06);
+}
+
+.ai-history__open {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-md);
+  min-width: 0;
+  min-height: 58px;
+  padding: var(--space-sm) var(--space-md);
+  color: var(--text-1);
+  text-align: start;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ai-history__mark {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  color: var(--text-2);
+  background: var(--color-white-a08);
+  border-radius: var(--corner-sm);
+}
+
+.ai-history__open strong,
+.ai-history__open small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-history__open strong {
+  font-size: calc(13px * var(--island-font-scale, 1));
+}
+
+.ai-history__open small {
+  margin-top: var(--space-xs);
+  color: var(--text-3);
+  font-size: calc(10px * var(--island-font-scale, 1));
+}
+
+.ai-history button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}

@@ -19,6 +19,7 @@ type WorkspaceProps = {
   error: string;
   searching: boolean;
   sources: UsedSource[];
+  toolNames: string[];
   messages: ChatMessage[];
   output: string;
   analysis: string;
@@ -40,7 +41,7 @@ type WorkspaceProps = {
 };
 
 export function AiWorkspace({
-  mode, variant, input, inputRef, busy, listening, error, searching, sources, messages, output, analysis, analysisOpen,
+  mode, variant, input, inputRef, busy, listening, error, searching, sources, toolNames, messages, output, analysis, analysisOpen,
   onToggleAnalysis, onInput, onPaste, onClear, onCopy, didCopy, canCopy, canRetryChat, onSend, onStop,
   canClear, setupLabel, onOpenSettings, languagePair,
 }: WorkspaceProps) {
@@ -75,7 +76,7 @@ export function AiWorkspace({
     <div className="ai-panel__composer" key="composer">
       {translation && <div className="ai-panel__pane-title"><strong>{text.source}</strong>{languagePair}</div>}
       <textarea ref={inputRef} className="ai-panel__input" value={input} rows={2}
-        aria-label={translation ? text.source : text[mode.labelKey]}
+        aria-label={translation ? text.source : text.inputLabel}
         placeholder={translation ? text.panelPlaceholder : mode.id === "chat" ? text.ask : text[mode.labelKey]}
         onFocus={() => { usedTabPaste.current = false; }}
         onChange={(event) => onInput(event.target.value)}
@@ -130,7 +131,14 @@ export function AiWorkspace({
           <div className="ai-panel__chat">
             {messages.map((message, index) => {
               if (message.role === "user") return <p key={index} className="ai-panel__question">{message.content}</p>;
-              if (message.content) return <p key={index} className="ai-panel__answer">{message.content}</p>;
+              if (message.role === "assistant") return <div key={index} className="ai-panel__assistant-turn">
+                {message.reasoning_content && <details className="ai-panel__thinking">
+                  <summary>{text.thinking}</summary>
+                  <p>{message.reasoning_content}</p>
+                </details>}
+                {message.content && <p className="ai-panel__answer">{message.content}</p>}
+                {busy && index === messages.length - 1 && !message.content && <LoaderCircle className="ai-panel__spinner" size={15} aria-hidden="true" />}
+              </div>;
               if (busy && index === messages.length - 1) return <LoaderCircle key={index} className="ai-panel__spinner" size={15} aria-hidden="true" />;
               return null;
             })}
@@ -167,6 +175,12 @@ export function AiWorkspace({
                 <small>{new URL(item.url).hostname} · {SEARCH_PROVIDER_NAMES[item.provider]}</small>
               </li>
             ))}</ul>
+          </details>
+        )}
+        {toolNames.length > 0 && (
+          <details className="ai-panel__tools">
+            <summary>{text.toolCalls}<span>{toolNames.length}</span></summary>
+            <ul>{toolNames.map((name) => <li key={name}>{name}</li>)}</ul>
           </details>
         )}
       </div>

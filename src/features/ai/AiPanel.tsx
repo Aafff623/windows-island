@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeftRight, ChevronDown, Cpu, Languages, Lightbulb, MessageCircle, Sparkles } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, Cpu, History, Languages, Lightbulb, MessageCircle, Sparkles } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { readTranslationClipboard } from "../translation/api";
 import { getLocalDateString } from "../../utils/date";
 import { hasLlmSecret, type ChatMessage } from "./api";
-import { publicConversation } from "./assistantTurn";
-import { AI_MODES, modeById, splitTranslation, type AiModeId } from "./modes";
+import { requestConversation } from "./assistantTurn";
+import { modeById, splitTranslation, type AiModeId } from "./modes";
 import { loadAiPrompts } from "./prompts";
 import { loadAiPreferences, saveAiPreferences } from "./preferences";
 import { providerFor } from "./providers";
 import { useLlmSettings } from "./useLlmSettings";
 import { useAssistantTurn, type UsedSource } from "./useAssistantTurn";
 import { AiWorkspace } from "./AiWorkspace";
+import { AiConversationHistory } from "./AiConversationHistory";
+import { conversationMode, conversationToolNames, useAiConversations, type Conversation } from "./useAiConversations";
 import "./AiPanel.css";
-
-const MODE_ICONS = { translate: Languages, chat: MessageCircle, explain: Lightbulb, butler: Sparkles };
+import "./AiNavigation.css";
 
 const LANGUAGES = [
   { code: "auto", label: "自动识别 / Auto" },
@@ -35,6 +36,11 @@ function languageLabel(code: string) {
 function replaceAnswer(messages: ChatMessage[], text: string) {
   const last = messages[messages.length - 1];
   return last?.role === "assistant" ? [...messages.slice(0, -1), { ...last, content: text }] : messages;
+}
+
+function replaceReasoning(messages: ChatMessage[], text: string) {
+  const last = messages[messages.length - 1];
+  return last?.role === "assistant" ? [...messages.slice(0, -1), { ...last, reasoning_content: text }] : messages;
 }
 
 export function AiPanel({
@@ -65,6 +71,11 @@ export function AiPanel({
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [butler, setButler] = useState<ChatMessage[]>([]);
   const [sources, setSources] = useState<Partial<Record<AiModeId, UsedSource[]>>>({});
+  const [toolNames, setToolNames] = useState<Partial<Record<AiModeId, string[]>>>({});
+  const [conversationId, setConversationId] = useState<Partial<Record<"chat" | "butler", string>>>({});
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const chatHistory = useAiConversations("chat");
+  const butlerHistory = useAiConversations("butler");
   const [error, setError] = useState("");
   const [keyProvider, setKeyProvider] = useState<string | null>(null);
   const hasKey = keyProvider !== null && keyProvider === provider?.id;
@@ -78,6 +89,29 @@ export function AiPanel({
       else if (key === "butler") setButler((current) => replaceAnswer(current, value));
       else setOutputs((current) => ({ ...current, [key]: value }));
     },
+    complete: (key, messages) => {
+      if ((key !== "chat" && key !== "butler") || !provider) return;
+      const completed = requestConversation(messages);
+      if (key === "chat") setChat(completed);
+      else setButler(completed);
+      setToolNames((current) => ({ ...current, [key]: conversationToolNames(completed) }));
+      const id = conversationId[key] ?? crypto.randomUUID();
+      if (!conversationId[key]) setConversationId((current) => ({ ...current, [key]: id }));
+      const holder = key === "chat" ? chatHistory : butlerHistory;
+      holder.save({
+        id, mode: key, providerId: provider.id, messages: completed,
+        sources: sources[key] ?? [],
+      });
+    },
+    history: (key, messages) => {
+      if (key === "chat") setChat(messages);
+      else if (key === "butler") setButler(messages);
+    },
+    reasoning: (key, value) => {
+      if (key === "chat") setChat((current) => replaceReasoning(current, value));
+      else if (key === "butler") setButler((current) => replaceReasoning(current, value));
+    },
+    tools: (key, names) => setToolNames((current) => ({ ...current, [key]: [...new Set(names)] })),
     sources: (key, list) => setSources((current) => {
       const unique = new Map([...(current[key] ?? []), ...list].map((item) => [item.url, item]));
       return { ...current, [key]: [...unique.values()].slice(0, 12) };
@@ -91,8 +125,15 @@ export function AiPanel({
 
   const output = mode.id === "chat" || mode.id === "butler" ? "" : outputs[mode.id];
   const messages = mode.id === "butler" ? butler : chat;
-  const visibleMessages = useMemo(() => messages.filter((message) => message.role === "user" || message.role === "assistant"), [messages]);
+  const visibleMessages = useMemo(() => messages.filter((message) =>
+    message.role === "user"
+    || (message.role === "assistant" && (Boolean(message.content) || Boolean(message.reasoning_content) || !message.tool_calls?.length))
+  ), [messages]);
+  const activeHistory = mode.id === "butler" ? butlerHistory : chatHistory;
+  const threadMode = conversationMode(mode.id);
+  const activeConversationId = threadMode ? conversationId[threadMode] : undefined;
   const translation = splitTranslation(outputs.translate);
+  const messageToolNames = useMemo(() => conversationToolNames(messages), [messages]);
   const copyText = mode.supportsConversation
     ? [...visibleMessages].reverse().find((message) => message.role === "assistant" && message.content)?.content ?? ""
     : mode.id === "translate" ? translation.translation : output;
@@ -132,11 +173,41 @@ export function AiPanel({
       const modeId = mode.id;
       setOutputs((current) => ({ ...current, [modeId]: "" }));
     }
+    if (threadMode) setConversationId((current) => ({ ...current, [threadMode]: undefined }));
     setError("");
     setSources((current) => ({ ...current, [mode.id]: [] }));
+    setToolNames((current) => ({ ...current, [mode.id]: [] }));
     setAnalysisOpen(false);
     setDidCopy(false);
-  }, [clearTranscript, mode.id, setInput, stop]);
+  }, [clearTranscript, mode.id, setInput, stop, threadMode]);
+  const openHistory = () => {
+    if (!threadMode) return;
+    stop();
+    setHistoryOpen(true);
+  };
+  const openConversation = (thread: Conversation) => {
+    stop();
+    setHistoryOpen(false);
+    setConversationId((current) => ({ ...current, [thread.mode]: thread.id }));
+    const next = requestConversation(thread.messages);
+    if (thread.mode === "chat") setChat(next);
+    else setButler(next);
+    setToolNames((current) => ({ ...current, [thread.mode]: conversationToolNames(next) }));
+    setSources((current) => ({ ...current, [thread.mode]: thread.sources }));
+    const historicalProvider = llm.providers.find(({ id }) => id === thread.providerId);
+    if (historicalProvider) setPrefs((current) => ({ ...current, providerId: historicalProvider.id }));
+    setError("");
+    setDidCopy(false);
+  };
+  const removeConversation = (id: string) => {
+    const thread = activeHistory.threads.find((item) => item.id === id);
+    if (!thread) return;
+    if (thread.mode === "butler") butlerHistory.remove(id);
+    else chatHistory.remove(id);
+    if (activeConversationId === id) {
+      setConversationId((current) => ({ ...current, [thread.mode]: undefined }));
+    }
+  };
 
   const send = (retryChat = false) => {
     const previousChat = retryChat ? chatAttempt.current : null;
@@ -146,12 +217,13 @@ export function AiPanel({
     if (provider.requiresKey && !hasKey) { setError(text.configureProvider); return; }
     setError("");
     setSources((current) => ({ ...current, [mode.id]: [] }));
+    setToolNames((current) => ({ ...current, [mode.id]: [] }));
     setDidCopy(false);
     setAnalysisOpen(false);
     let requestMessages: ChatMessage[];
     if (mode.id === "butler") {
       const user: ChatMessage = { role: "user", content };
-      const history = [...publicConversation(butler), user];
+      const history = [...requestConversation(butler), user];
       setButler([...history, { role: "assistant", content: "" }]);
       setInput("");
       turn.start(mode.id, provider, [
@@ -159,10 +231,13 @@ export function AiPanel({
       ]);
       return;
     }
-    const system: ChatMessage = { role: "system", content: loadAiPrompts()[mode.id] ?? mode.systemPrompt };
+    const system: ChatMessage = {
+      role: "system",
+      content: mode.id === "chat" ? loadAiPrompts().chat ?? mode.systemPrompt : mode.systemPrompt,
+    };
     if (mode.id === "chat") {
       const user: ChatMessage = { role: "user", content };
-      const history = previousChat?.history ?? [...publicConversation(chat), user];
+      const history = previousChat?.history ?? [...requestConversation(chat), user];
       chatAttempt.current = { content, history };
       setChat([...history, { role: "assistant", content: "" }]);
       requestMessages = [system, ...history];
@@ -210,23 +285,27 @@ export function AiPanel({
     setPrefs((current) => ({ ...current, source: current.target, target: current.source }));
   };
   const needsSetup = !provider || (provider.requiresKey && !hasKey);
+  const applyPromptCard = (prompt: string) => {
+    setInput(prompt);
+    window.setTimeout(() => inputRef.current?.focus(), 0);
+  };
+
+  if (historyOpen && threadMode) {
+    return <AiConversationHistory threads={activeHistory.threads} onOpen={openConversation}
+      onRemove={removeConversation} onBack={() => setHistoryOpen(false)} />;
+  }
 
   return (
     <section className={`ai-panel ai-panel--${variant}`} aria-label={text.aiTitle}>
       <header className="ai-panel__toolbar">
-        {!fixedMode && (
-          <div className="ai-panel__modes" role="group" aria-label={text.aiTitle}>
-            {AI_MODES.map((item) => {
-              const Icon = MODE_ICONS[item.id];
-              return (
-                <button key={item.id} type="button" aria-pressed={mode.id === item.id}
-                  className="ai-panel__mode" onClick={() => switchMode(item.id)}>
-                  <Icon size={14} aria-hidden="true" />{text[item.labelKey]}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {!fixedMode && <nav className="ai-panel__sections" aria-label={text.aiTitle}>
+          <button type="button" aria-pressed={mode.id === "chat"} onClick={() => switchMode("chat")}>
+            <MessageCircle size={15} aria-hidden="true" />{text.aiChat}
+          </button>
+          <button type="button" aria-pressed={mode.id === "butler"} onClick={() => switchMode("butler")}>
+            <Sparkles size={15} aria-hidden="true" />{text.butler}
+          </button>
+        </nav>}
         {provider && (
           <label className="ai-panel__provider" title={variant === "window" ? `${provider.name} · ${provider.model}` : undefined}>
             <Cpu size={14} aria-hidden="true" />
@@ -237,9 +316,26 @@ export function AiPanel({
             <ChevronDown size={12} aria-hidden="true" />
           </label>
         )}
+        {threadMode && (
+          <button type="button" className="ai-panel__history-button" aria-label={text.history} title={text.history} onClick={openHistory}>
+            <History size={15} aria-hidden="true" />
+          </button>
+        )}
       </header>
+      {!fixedMode && mode.id === "chat" && chat.length === 0 && <div className="ai-panel__prompt-cards" aria-label={text.promptCards}>
+        <button type="button" onClick={() => applyPromptCard("请把下面内容翻译成：\n")}>
+          <Languages size={17} aria-hidden="true" /><strong>{text.translate}</strong><small>{text.translateCardHint}</small>
+        </button>
+        <button type="button" onClick={() => applyPromptCard("请用通俗但准确的语言解释这个概念：\n")}>
+          <Lightbulb size={17} aria-hidden="true" /><strong>{text.explain}</strong><small>{text.explainCardHint}</small>
+        </button>
+        <button type="button" onClick={() => applyPromptCard("请帮我整理以下内容，并给出清晰结论：\n")}>
+          <MessageCircle size={17} aria-hidden="true" /><strong>{text.organize}</strong><small>{text.organizeCardHint}</small>
+        </button>
+      </div>}
       <AiWorkspace mode={mode} variant={variant} input={input} inputRef={inputRef}
         busy={busy} listening={listening} error={error} searching={turn.searching} sources={sources[mode.id] ?? []}
+        toolNames={messageToolNames.length ? messageToolNames : toolNames[mode.id] ?? []}
         messages={visibleMessages} output={mode.id === "translate" ? translation.translation : output}
         analysis={translation.analysis} analysisOpen={analysisOpen} onToggleAnalysis={() => setAnalysisOpen((open) => !open)}
         onInput={(value) => { setInput(value); setError(""); setDidCopy(false); }}

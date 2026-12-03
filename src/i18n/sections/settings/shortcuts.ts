@@ -20,8 +20,8 @@ export const zhCN: SettingsShortcutsText = {
   clear: "清除快捷键",
   unassigned: "未设置",
   globalHint: "在任何程序里都能按。点击按钮后按下新的组合键，按 Esc 取消。",
-  openTranslation: "打开快捷翻译",
-  translationShortcutEnabled: "启用翻译快捷键",
+  openTranslation: "打开 AI 助手",
+  translationShortcutEnabled: "启用 AI 助手快捷键",
   taken: (shortcut, owner) => `${shortcut} 已被「${owner}」使用，请换一个。`,
   registerFailed: (shortcut, kept) =>
     `${shortcut} 没能设为全局快捷键，可能已被其他程序占用，请换一个。${kept ? `现在仍是 ${kept}。` : ""}`,
@@ -35,8 +35,8 @@ export const en: SettingsShortcutsText = {
   clear: "Clear shortcut",
   unassigned: "Not set",
   globalHint: "These work in any program. Click a button, then press a new key combination; Esc cancels.",
-  openTranslation: "Open quick translation",
-  translationShortcutEnabled: "Enable translation shortcut",
+  openTranslation: "Open AI assistant",
+  translationShortcutEnabled: "Enable AI assistant shortcut",
   taken: (shortcut, owner) => `${shortcut} is already used by "${owner}". Choose another.`,
   registerFailed: (shortcut, kept) =>
     `${shortcut} could not be set as a global shortcut; another program may be using it. Choose another.${kept ? ` Still using ${kept}.` : ""}`,

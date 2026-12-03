@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { normalizeWebSearchSettings, searchSources, isOfficialDeepSeek } from "../../src/features/web-search/settings.ts";
 import { assistantToolMessage, searchQuery, webResultUrl } from "../../src/features/ai/assistantTurn.ts";
+import { normalizeConversations } from "../../src/features/ai/useAiConversations.ts";
 
 const official = {
   id: "official", name: "Official DeepSeek", baseUrl: "https://api.deepseek.com/v1",
@@ -41,4 +42,22 @@ test("tool arguments reject empty, private-looking and oversized queries", () =>
   const call = { id: "call1", name: "web_search", arguments: '{"query":"test"}' };
   assert.equal(assistantToolMessage([call], "", "").reasoning_content, "");
   assert.equal(assistantToolMessage([call], "", undefined).reasoning_content, undefined);
+});
+
+test("conversation history is bounded, sorted and rejects malformed records", () => {
+  const threads = normalizeConversations({ threads: [
+    { id: "old", title: "Old", mode: "chat", providerId: "a", messages: [{ role: "user", content: "old" }], updated: 1 },
+    { id: "new", title: "New", mode: "butler", providerId: "b", messages: [
+      { role: "assistant", content: null, reasoning_content: "why", tool_calls: [{
+        id: "search", type: "function", function: { name: "web_search", arguments: "{\"query\":\"new\"}" },
+      }] },
+      { role: "tool", tool_call_id: "search", content: "evidence" },
+      { role: "assistant", content: "answer" }, { role: "user", content: "new" },
+    ], updated: 2 },
+    { id: "bad", title: "Bad", mode: "chat", messages: [{ role: "system", content: "hidden" }] },
+  ] });
+  assert.deepEqual(threads.map(({ id }) => id), ["new", "old"]);
+  assert.equal(threads[0].messages[0].reasoning_content, "why");
+  assert.equal(threads[0].messages[0].tool_calls?.[0].function.name, "web_search");
+  assert.equal(threads[0].messages[1].tool_call_id, "search");
 });

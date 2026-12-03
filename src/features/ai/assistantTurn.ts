@@ -28,6 +28,20 @@ export function publicConversation(messages: ChatMessage[]): ChatMessage[] {
   );
 }
 
+/** Full provider history, while dropping only an unfinished empty assistant placeholder. */
+export function requestConversation(messages: ChatMessage[]): ChatMessage[] {
+  const history = messages.filter(({ role }) => role === "user" || role === "assistant" || role === "tool");
+  while (history.length) {
+    const last = history[history.length - 1];
+    if (last.role === "assistant" && !last.content && !last.reasoning_content && !last.tool_calls?.length) {
+      history.pop();
+      continue;
+    }
+    break;
+  }
+  return history;
+}
+
 export function searchQuery(args: string) {
   try {
     const parsed: unknown = JSON.parse(args);

@@ -127,7 +127,7 @@ else {
     check(document.querySelectorAll("[title]").length === 0, "No hover tooltips on the island");
     await click(".island__agent-button");
     await click(".island-agent-tabs button:last-child");
-    check(document.querySelector(".ai-panel__input")?.getAttribute("aria-label") === "AI butler"
+    check(document.querySelector(".ai-panel__input")?.getAttribute("aria-label") === "AI message"
       && !document.querySelector(".agent-sessions"), "The Agent page opens the butler in its own view");
     await click(".island-agent-tabs button:first-child");
     check(document.querySelector(".agent-sessions"), "The Coding Agent session view is still reachable");
@@ -152,12 +152,11 @@ else {
     clipboardText = "";
     const translationRoot = createRoot(document.getElementById("root")!);
     await act(async () => { translationRoot.render(<I18nProvider><TranslationWindow /></I18nProvider>); });
-    check(document.querySelector("h1")?.textContent === "AI quick window", "A fresh AI window loads the persisted language");
-    const languages = [...document.querySelectorAll<HTMLSelectElement>(".ai-panel__languages select")];
-    check(languages.length === 2 && [...languages[1].options].some((option) => option.textContent === "日本語"),
-      "The AI window exposes the source and target language pickers");
-    check([...document.querySelectorAll(".ai-panel__mode")].map((button) => button.textContent).join("|") === "Translate|Chat|Explain|AI butler",
-      "The AI window exposes translation, chat, explanation and the butler");
+    check(document.querySelector("h1")?.textContent === "AI assistant", "A fresh AI window loads the persisted language");
+    check([...document.querySelectorAll(".ai-panel__sections button")].map((button) => button.textContent).join("|") === "Chat|AI butler",
+      "The AI window separates conversation from the butler");
+    check([...document.querySelectorAll(".ai-panel__prompt-cards strong")].map((label) => label.textContent).join("|")
+      === "Translate|Explain|Organize", "Translation and explanation are prompt cards in the shared chat");
     await act(async () => { translationRoot.unmount(); });
     document.documentElement.dataset.testResult = "passed";
   } catch (error) {

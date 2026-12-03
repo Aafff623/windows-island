@@ -66,13 +66,13 @@ if (query.has("test")) {
   const result = document.querySelector<HTMLElement>(".ai-panel__result")!;
   stage.style.width = "480px";
   stage.style.height = "380px";
-  check(result.offsetTop > composer.offsetTop && result.offsetLeft === composer.offsetLeft, "窄翻译窗上下排列");
-  check(composer.scrollWidth <= composer.clientWidth, "最小窗口的原文控件无横向溢出");
+  check(result.offsetTop < composer.offsetTop, "窄窗口里对话在上、编辑栏在下");
+  check(composer.scrollWidth <= composer.clientWidth && result.scrollWidth <= result.clientWidth, "窄窗口没有横向溢出");
   stage.style.width = "820px";
-  check(result.offsetTop === composer.offsetTop && result.offsetLeft > composer.offsetLeft, "宽翻译窗并排显示原文和译文");
+  check(composer.scrollWidth <= composer.clientWidth && result.scrollWidth <= result.clientWidth, "宽窗口中的会话和编辑栏仍完整容纳");
   stage.style.removeProperty("width");
   stage.style.removeProperty("height");
-  await act(async () => document.querySelectorAll<HTMLButtonElement>(".ai-panel__mode")[3].click());
+  await act(async () => document.querySelectorAll<HTMLButtonElement>(".ai-panel__sections button")[1].click());
   const input = document.querySelector<HTMLTextAreaElement>(".ai-panel__input")!;
   const type = (value: string) => act(async () => {
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, value);
@@ -102,17 +102,22 @@ if (query.has("test")) {
         await emit("ai-stream", { type: "done", requestId: next.requestId, finishReason: "stop", toolCalls: [] });
       });
       check(document.querySelector(".ai-panel__chat")?.textContent?.includes("Here is your note"), "管家显示后续流式正文");
-      await act(async () => document.querySelectorAll<HTMLButtonElement>(".ai-panel__mode")[0].click());
-      check(!document.querySelector(".ai-panel__translation")?.textContent?.includes("Checking"), "管家正文不会混进翻译");
-      localStorage.setItem("fly-island-ai-prompts", JSON.stringify({ translate: "Use a brief glossary." }));
+      await act(async () => document.querySelectorAll<HTMLButtonElement>(".ai-panel__sections button")[0].click());
+      check(!document.querySelector(".ai-panel__translation")?.textContent?.includes("Checking"), "管家正文不会混进普通对话");
+      const translateCard = Array.from(document.querySelectorAll<HTMLButtonElement>(".ai-panel__prompt-cards button"))
+        .find((item) => item.textContent?.includes("翻译"));
+      await act(async () => translateCard?.click());
+      check(input.value.startsWith("请把下面内容翻译成"), "翻译模式卡片把提示词注入同一个会话输入框");
       await type("Translate this");
       await submit();
-      check(requests[2]?.messages[0]?.content === "Use a brief glossary.", "翻译请求使用已保存的专属提示词");
-      check(input.value === "Translate this", "翻译开始后保留原文供对照");
+      check(requests[2]?.messages[0]?.role === "system"
+        && requests[2]?.messages[requests[2].messages.length - 1]?.content === "Translate this", "翻译提示随对话消息发送");
+      await act(async () => {
+        await emit("ai-stream", { type: "done", requestId: requests[2].requestId, finishReason: "stop", toolCalls: [] });
+      });
     }
   }
-  await act(async () => document.querySelectorAll<HTMLButtonElement>(".ai-panel__mode")[1].click());
-  check(!input.value, "问答草稿与翻译原文分开");
+  await act(async () => document.querySelectorAll<HTMLButtonElement>(".ai-panel__sections button")[0].click());
   await type("Retry my question");
   await submit();
   const failedChat = requests[requests.length - 1];
@@ -122,8 +127,9 @@ if (query.has("test")) {
   check(document.querySelector(".ai-panel__composer [role='alert']")?.textContent === "Test failure", "失败显示在送出操作旁边");
   await submit();
   const retriedChat = requests[requests.length - 1];
-  check(retriedChat.requestId !== failedChat.requestId && retriedChat.messages.filter((message) => message.role === "user").length === 1,
-    "重试问答请求只包含一条原问题");
+  check(retriedChat.requestId !== failedChat.requestId
+    && JSON.stringify(retriedChat.messages) === JSON.stringify(failedChat.messages),
+  "重试沿用同一历史，不重复追加问题");
   const results = document.getElementById("results")!;
   const failed = messages.some((line) => line.startsWith("FAIL"));
   results.textContent = `${messages.join("\n")}\n${failed ? "FAILED" : "ALL PASS"}`;

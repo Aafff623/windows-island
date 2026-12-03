@@ -1,0 +1,26 @@
+.web-search-provider-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  color: var(--text-2);
+  background: var(--color-white-a08);
+  border: 1px solid var(--color-white-a12);
+  border-radius: var(--corner-md);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.web-search-provider-icon img {
+  display: block;
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+}
+
+.web-search-provider-icon[data-provider="firecrawl"] img,
+.web-search-provider-icon[data-provider="brave"] img {
+  width: 23px;
+  height: 23px;
+}

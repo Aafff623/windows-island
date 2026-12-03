@@ -38,8 +38,11 @@
   --island-radius: calc(var(--island-corner-radius-size, 42) * 1px);
   /* The collapsed bar's own setting since 2026-11-18 (no longer 12 / 30 of the open radius). */
   --island-radius-collapsed: calc(var(--island-collapsed-corner-radius-size, 16.8) * 1px);
-  /* Inner panels sit 20px inside the expanded island, so this keeps their corners concentric. */
-  --island-panel-radius: max(8px, calc(var(--island-radius) - 20px));
+  /* The side inset tightens with extreme radius; the panel then keeps a readable concentric curve. */
+  --island-expanded-page-inset: clamp(10px, calc(24px - var(--island-radius) / 8), 20px);
+  /* A very round bottom edge eats more of the visual canvas; keep controls inside it. */
+  --island-expanded-page-bottom-inset: clamp(20px, calc(var(--island-radius) * 0.42), 40px);
+  --island-panel-radius: max(8px, calc(var(--island-radius) - var(--island-expanded-page-inset)));
   /* A box inside a panel with the usual 16px padding (inner = outer - padding). */
   --island-card-radius: max(var(--corner-xs), calc(var(--island-panel-radius) - 16px));
   /* The shape's own corners, at the scale of its state (the panels inside are scaled already). */
@@ -260,7 +263,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2xl);
-  padding: 18px 20px 20px;
+  padding: 18px var(--island-expanded-page-inset) var(--island-expanded-page-bottom-inset);
   pointer-events: none;
   opacity: 0;
   transform: var(--island-panel-hidden);

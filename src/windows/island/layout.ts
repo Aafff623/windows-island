@@ -33,6 +33,21 @@ export const TODO_GROW_START_ROWS = 2;
 const MAX_ALIGNMENT_NUDGE = 4;
 
 /**
+ * Tighter side inset as the open island's bottom corners become larger. The expanded page is
+ * 560px wide; twenty px keeps the regular panel concentric, but a 96px corner leaves its first
+ * line and controls visually outside the readable curve. The native window and panel scale
+ * together, so this base inset remains valid at every expanded size.
+ */
+export function getExpandedPageInset(cornerRadius: number) {
+  const inset = Math.min(20, Math.max(10, 24 - cornerRadius / 8));
+  return Math.round(inset * 2) / 2;
+}
+
+export function getExpandedPageRadius(cornerRadius: number, inset: number) {
+  return Math.max(8, cornerRadius - inset);
+}
+
+/**
  * The stage centres the island, so an odd width leaves it on a half pixel. The
  * compositor draws it there while the collapse animation runs and snaps it to
  * a whole device pixel when the animation ends, which shows as a jump. This
