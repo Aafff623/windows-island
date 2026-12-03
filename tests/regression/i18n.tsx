@@ -103,6 +103,10 @@ else {
   try {
     await act(async () => { mount(); });
     await click(".island__open-button");
+    const panelMask = getComputedStyle(document.querySelector<HTMLElement>(".island__expanded")!).maskImage;
+    const cornerBlur = getComputedStyle(document.querySelector<HTMLElement>(".island__surface")!, "::after").backdropFilter;
+    check(panelMask.includes("radial-gradient") && cornerBlur.includes("blur"),
+      "Text feathers into the lower island arcs with a masked corner blur");
     check(document.querySelector(LANGUAGE_TRIGGER)?.getAttribute("aria-label") === "界面语言", "Chinese language control is reachable");
     const dataKeys = ["fly-island-todos", "fly-island-daily-note", "fly-island-archives", "fly-island-settings", "fly-island-setting-presets"];
     const dataBefore = dataKeys.map(key => localStorage.getItem(key));

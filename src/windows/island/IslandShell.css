@@ -45,6 +45,13 @@
   --island-panel-radius: max(8px, calc(var(--island-radius) - var(--island-expanded-page-inset)));
   /* A box inside a panel with the usual 16px padding (inner = outer - padding). */
   --island-card-radius: max(var(--corner-xs), calc(var(--island-panel-radius) - 16px));
+  /*
+   * Text near the bottom arc would otherwise end at the shape's hard clip. A masked backdrop blur
+   * softens only the corner quarter without washing out the page or dimming useful content.
+   */
+  --island-arc-soften-x: clamp(34px, calc(var(--island-radius) * 0.92), 100px);
+  --island-arc-soften-y: clamp(42px, calc(var(--island-radius) * 1.28), 140px);
+  --island-arc-soften-blur: clamp(5px, calc(var(--island-radius) * 0.1), 10px);
   /* The shape's own corners, at the scale of its state (the panels inside are scaled already). */
   --island-shape-radius: calc(var(--island-radius) * var(--island-expanded-scale));
   --island-shape-radius-collapsed: calc(var(--island-radius-collapsed) * var(--island-collapsed-scale));
@@ -114,6 +121,48 @@
   overflow: hidden;
   border-radius: inherit;
   corner-shape: var(--island-corner-shape, round);
+}
+
+/*
+ * Feather the page against the lower curve. The mask confines the blur to two elliptical corner
+ * pools; a matching translucent fill lowers contrast just enough that clipped glyphs read as a
+ * soft fade rather than missing text. It follows the configured radius and stays behind the rim.
+ */
+.island--expanded .island__surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse var(--island-arc-soften-x) var(--island-arc-soften-y) at 0 100%,
+      color-mix(in srgb, var(--island-background-color) 30%, transparent),
+      color-mix(in srgb, var(--island-background-color) 10%, transparent) 52%,
+      transparent),
+    radial-gradient(ellipse var(--island-arc-soften-x) var(--island-arc-soften-y) at 100% 100%,
+      color-mix(in srgb, var(--island-background-color) 30%, transparent),
+      color-mix(in srgb, var(--island-background-color) 10%, transparent) 52%,
+      transparent);
+  backdrop-filter: blur(var(--island-arc-soften-blur));
+  -webkit-backdrop-filter: blur(var(--island-arc-soften-blur));
+  -webkit-mask-image:
+    radial-gradient(ellipse var(--island-arc-soften-x) var(--island-arc-soften-y) at 0 100%,
+      #000, rgba(0, 0, 0, 0.72) 42%, transparent),
+    radial-gradient(ellipse var(--island-arc-soften-x) var(--island-arc-soften-y) at 100% 100%,
+      #000, rgba(0, 0, 0, 0.72) 42%, transparent);
+  mask-image:
+    radial-gradient(ellipse var(--island-arc-soften-x) var(--island-arc-soften-y) at 0 100%,
+      #000, rgba(0, 0, 0, 0.72) 42%, transparent),
+    radial-gradient(ellipse var(--island-arc-soften-x) var(--island-arc-soften-y) at 100% 100%,
+      #000, rgba(0, 0, 0, 0.72) 42%, transparent);
+  -webkit-mask-composite: source-over;
+  mask-composite: add;
+  opacity: 1;
+  transition: opacity 180ms ease-out;
+}
+
+.island[data-moving] .island__surface::after {
+  opacity: 0;
 }
 
 /*
@@ -282,6 +331,21 @@
   pointer-events: auto;
   opacity: 1;
   transform: var(--island-panel-shown);
+  /* Fade the page itself before the silhouette clips it, so nearby glyph edges stay soft. */
+  -webkit-mask-image:
+    linear-gradient(#000, #000),
+    radial-gradient(ellipse var(--island-arc-soften-x) var(--island-arc-soften-y) at 0 100%,
+      transparent, rgba(0, 0, 0, 0.68) 42%, #000),
+    radial-gradient(ellipse var(--island-arc-soften-x) var(--island-arc-soften-y) at 100% 100%,
+      transparent, rgba(0, 0, 0, 0.68) 42%, #000);
+  mask-image:
+    linear-gradient(#000, #000),
+    radial-gradient(ellipse var(--island-arc-soften-x) var(--island-arc-soften-y) at 0 100%,
+      transparent, rgba(0, 0, 0, 0.68) 42%, #000),
+    radial-gradient(ellipse var(--island-arc-soften-x) var(--island-arc-soften-y) at 100% 100%,
+      transparent, rgba(0, 0, 0, 0.68) 42%, #000);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
   /* The page fades in once the island has some size (120ms in, a fifth of the way), and the
      6px drop rides the same spring. Between pages the panel takes its new height at once (laid
      out once, not on every frame); the shape's own height transition uncovers or trims it. */
@@ -335,6 +399,10 @@
   .island--expanded .island__expanded {
     transition-duration: var(--island-panel-open-fade-duration), var(--island-panel-open-slide-duration) !important;
     transition-delay: var(--island-panel-open-fade-delay), var(--island-panel-open-slide-delay) !important;
+  }
+
+  .island__surface::after {
+    transition-duration: 0s !important;
   }
 }
 
