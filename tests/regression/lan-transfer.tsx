@@ -36,6 +36,8 @@ let snapshot: FileTransferSnapshot = {
     { fingerprint: "laptop", alias: "设备列表里的另一台笔记本", model: null, deviceType: "Laptop", host: "192.0.2.30", port: 53317, protocol: "https", available: false },
   ],
 };
+const devices = snapshot.devices;
+if (!preview) snapshot = { ...snapshot, devices: [] };
 mockIPC((command, payload) => {
   const args = (payload ?? {}) as Record<string, unknown>;
   calls.push({ command, args });
@@ -49,7 +51,10 @@ mockIPC((command, payload) => {
   return snapshot;
 }, { shouldMockEvents: true });
 
-const shelf = { items: [], refresh: async () => undefined } as unknown as FileShelfController;
+const shelf = {
+  items: [{ ...files[0], isDir: false, addedAt: 0, pinned: false, missing: false, unreachable: false }],
+  refresh: async () => undefined,
+} as FileShelfController;
 function button(name: string) {
   const target = Array.from(fixture.querySelectorAll("button")).find((element) =>
     (element.getAttribute("aria-label") ?? element.textContent?.trim()) === name,
@@ -74,6 +79,23 @@ async function run() {
   if (query.has("narrow")) fixture.style.width = "328px";
   if (preview) return;
 
+  const midpoint = (element: Element) => {
+    const { top, height } = element.getBoundingClientRect();
+    return top + height / 2;
+  };
+  const queue = fixture.querySelector(".file-transfer__queue-panel")!;
+  const nearby = fixture.querySelector(".file-transfer__device-panel")!;
+  const queueActions = queue.querySelector(".file-transfer__queue-actions")!;
+  const hint = queue.querySelector(".file-transfer__empty")!;
+  const queueCenter = (queueActions.getBoundingClientRect().top + hint.getBoundingClientRect().bottom) / 2;
+  const shelfButton = button("使用文件中转里的文件");
+  check(shelfButton.classList.contains("file-transfer__secondary") && !!shelfButton.querySelector("svg")
+    && hint.getBoundingClientRect().top >= queueActions.getBoundingClientRect().bottom
+    && Math.abs(queueCenter - midpoint(queue)) < 8, "the empty queue centers two buttons with the send hint immediately below");
+  check(Math.abs(midpoint(nearby.querySelector(".file-transfer__empty")!) - midpoint(nearby)) < 8,
+    "the no-devices hint is vertically centered in the device card");
+  snapshot = { ...snapshot, revision: snapshot.revision + 1, devices };
+  await act(async () => { await emit(FILE_TRANSFER_CHANGED_EVENT, snapshot); });
   check(button("发送 → 随身手机").disabled, "an empty queue cannot be sent");
   await click("选择文件");
   check(calls.some(({ command }) => command === "plugin:dialog|open")
@@ -86,6 +108,9 @@ async function run() {
   await click("发送 → 随身手机");
   check(calls.some(({ command, args }) => command === "send_file_transfer"
     && args.fingerprint === "phone" && JSON.stringify(args.itemIds) === '["1","2"]'), "send keeps the selected peer and queue");
+  await click("使用文件中转里的文件");
+  check(calls.some(({ command, args }) => command === "enqueue_file_transfer_paths"
+    && JSON.stringify(args.paths) === JSON.stringify([files[0].path])), "the second button queues files from the shelf");
 
   const columns = fixture.querySelector<HTMLElement>(".file-transfer__columns")!;
   fixture.style.width = "328px";

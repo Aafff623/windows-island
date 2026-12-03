@@ -111,6 +111,7 @@ function LanTransfer({
   const queueTotal = snapshot.queue.reduce((sum, file) => sum + file.size, 0);
   const shelfFiles = shelf.items.filter((item) => !item.isDir);
   const queueLocked = busy || Boolean(sending);
+  const hasQueuedFiles = snapshot.queue.length > 0;
 
   return (
     <div className="file-transfer__lan">
@@ -189,24 +190,25 @@ function LanTransfer({
         <section className="file-transfer__queue-panel" aria-label={t.queuedFiles}>
           <header className="file-transfer__panel-head">
             <h3>{t.queuedFiles}</h3>
-            {snapshot.queue.length > 0 && (
+            {hasQueuedFiles && (
               <button type="button" className="file-transfer__icon" disabled={queueLocked} onClick={() => void clear()} aria-label={t.clear} title={t.clear}>
                 <Trash2 size={14} />
               </button>
             )}
           </header>
-          <div className="file-transfer__queue-actions">
-            <button type="button" className={snapshot.queue.length === 0 ? "file-transfer__primary" : "file-transfer__secondary"} disabled={queueLocked} onClick={() => void pickFiles()}>
-              <FilePlus2 size={14} aria-hidden="true" />{t.chooseFiles}
-            </button>
-            {shelfFiles.length > 0 && (
-              <button type="button" className="file-transfer__link" disabled={queueLocked} onClick={() => void enqueue(shelfFiles.map((item) => item.path))}>{t.useShelfFiles}</button>
-            )}
+          <div className={hasQueuedFiles ? undefined : "file-transfer__empty-state"}>
+            <div className="file-transfer__queue-actions">
+              <button type="button" className={hasQueuedFiles ? "file-transfer__secondary" : "file-transfer__primary"} disabled={queueLocked} onClick={() => void pickFiles()}>
+                <FilePlus2 size={14} aria-hidden="true" />{t.chooseFiles}
+              </button>
+              <button type="button" className="file-transfer__secondary" disabled={queueLocked || shelfFiles.length === 0} onClick={() => void enqueue(shelfFiles.map((item) => item.path))}>
+                <FolderInput size={14} aria-hidden="true" />{t.useShelfFiles}
+              </button>
+            </div>
+            {!hasQueuedFiles && <p className="file-transfer__empty">{t.noQueue}</p>}
           </div>
-          <div className="file-transfer__queue-area">
-            {snapshot.queue.length === 0 ? (
-              <p className="file-transfer__empty">{t.noQueue}</p>
-            ) : (
+          {hasQueuedFiles && <>
+            <div className="file-transfer__queue-area">
               <ul className="file-transfer__queue-grid">
                 {snapshot.queue.map((file) => (
                   <li key={file.id} className="file-transfer__queue-card">
@@ -219,9 +221,9 @@ function LanTransfer({
                   </li>
                 ))}
               </ul>
-            )}
-          </div>
-          {snapshot.queue.length > 0 && <p className="file-transfer__queue-summary">{t.fileCount(snapshot.queue.length)} · {formatBytes(queueTotal)}</p>}
+            </div>
+            <p className="file-transfer__queue-summary">{t.fileCount(snapshot.queue.length)} · {formatBytes(queueTotal)}</p>
+          </>}
         </section>
 
         <section className="file-transfer__device-panel" aria-label={t.nearby}>
@@ -232,8 +234,10 @@ function LanTransfer({
               <RefreshCw size={14} className={busy ? "file-transfer__spin" : undefined} />
             </button>
           </header>
-          <div className="file-transfer__device-area">
-            {snapshot.devices.length === 0 ? <p className="file-transfer__empty">{t.noDevices}</p> : (
+          {snapshot.devices.length === 0 ? (
+            <div className="file-transfer__empty-state"><p className="file-transfer__empty">{t.noDevices}</p></div>
+          ) : (
+            <div className="file-transfer__device-area">
               <ul className="file-transfer__devices">
                 {snapshot.devices.map((device) => (
                   <li key={device.fingerprint} className="file-transfer__device">
@@ -250,8 +254,8 @@ function LanTransfer({
                   </li>
                 ))}
               </ul>
-            )}
-          </div>
+            </div>
+          )}
         </section>
       </div>
       )}

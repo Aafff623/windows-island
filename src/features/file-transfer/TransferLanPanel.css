@@ -1,5 +1,6 @@
 /* LAN mode: files on the left, devices on the right. */
 .file-transfer__columns {
+  --transfer-panel-head-height: 26px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
   gap: var(--space-lg);
@@ -22,7 +23,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  min-height: 26px;
+  min-height: var(--transfer-panel-head-height, 26px);
 }
 
 .file-transfer__panel-head h3 {
@@ -46,6 +47,23 @@
   margin-inline-start: auto;
 }
 
+.file-transfer__empty-state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 112px;
+  padding-block-end: calc(var(--transfer-panel-head-height) + var(--space-sm));
+  text-align: center;
+}
+
+.file-transfer__empty-state .file-transfer__empty {
+  max-inline-size: 28ch;
+  padding: 0;
+}
+
 .file-transfer__queue-actions {
   display: flex;
   flex-wrap: wrap;
@@ -53,9 +71,18 @@
   gap: var(--space-sm) var(--space-md);
 }
 
-.file-transfer__queue-actions .file-transfer__link {
-  align-self: center;
-  min-height: 27px;
+.file-transfer__empty-state .file-transfer__queue-actions {
+  justify-content: center;
+}
+
+.file-transfer__queue-actions button {
+  justify-content: center;
+  max-width: 100%;
+  white-space: normal;
+}
+
+.file-transfer__queue-actions svg {
+  flex: none;
 }
 
 .file-transfer__queue-area,
