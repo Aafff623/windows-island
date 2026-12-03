@@ -118,11 +118,11 @@
 }
 
 .todo-form--dated {
-  grid-template-columns: 20px minmax(0, 1fr) auto auto;
+  grid-template-columns: 20px minmax(0, 1fr) auto auto auto;
 }
 
 .todo-form--dated:has(> .todo-reminder-time) {
-  grid-template-columns: 20px minmax(0, 1fr) auto auto auto;
+  grid-template-columns: 20px minmax(0, 1fr) auto auto auto auto;
 }
 
 .todo-form__submit {

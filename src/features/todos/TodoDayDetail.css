@@ -95,3 +95,18 @@
   overflow-wrap: anywhere;
   border-top: 1px solid var(--color-white-a08);
 }
+
+textarea.todo-day-detail__note {
+  width: 100%;
+  min-height: 4em;
+  resize: vertical;
+  background: var(--color-white-a06);
+}
+
+.todo-day-detail__note-toggle {
+  align-self: flex-start;
+  padding: var(--space-xs) var(--space-md);
+  color: var(--text-2);
+  background: transparent;
+  border: 0;
+}

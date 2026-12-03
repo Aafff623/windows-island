@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import {
-  answerFileTransferReceive, cancelFileTransferSend, clearFileTransferQueue, EMPTY_TRANSFER,
+  answerFileTransferReceive, cancelFileTransferReceive, cancelFileTransferSend, clearFileTransferQueue, copyFileTransferPaths, EMPTY_TRANSFER,
   getFileTransferState, listenFileTransferChanged, refreshFileTransferDevices, removeFileTransferItem,
   openFileTransferReceiveDir, revealFileTransferPath, sendFileTransfer, setFileTransferSettings, type FileTransferSnapshot,
 } from "./api";
@@ -11,28 +11,33 @@ export function useFileTransfer() {
   const [snapshot, setSnapshot] = useState<FileTransferSnapshot>(EMPTY_TRANSFER);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const accept = useCallback((next: FileTransferSnapshot | null | undefined) => {
+    if (!next || !Array.isArray(next.devices) || !Array.isArray(next.queue)) return;
+    setSnapshot((current) => next.revision >= current.revision ? next : current);
+  }, []);
 
   useEffect(() => {
     if (!isTauri()) return;
     let disposed = false;
     let unlisten: (() => void) | undefined;
-    const accept = (next: FileTransferSnapshot | null | undefined) => {
-      if (!disposed && next && Array.isArray(next.devices) && Array.isArray(next.queue)) setSnapshot(next);
+    const whileMounted = (next: FileTransferSnapshot | null | undefined) => {
+      if (!disposed) accept(next);
     };
-    void getFileTransferState().then(accept).catch(() => undefined);
-    void listenFileTransferChanged(({ payload }) => accept(payload)).then((stop) => {
-      if (disposed) stop(); else unlisten = stop;
-    }).catch(() => undefined);
+    void listenFileTransferChanged(({ payload }) => whileMounted(payload)).then((stop) => {
+      if (disposed) { stop(); return undefined; }
+      unlisten = stop;
+      return getFileTransferState().then(whileMounted);
+    }).catch((reason: unknown) => { if (!disposed) setError(String(reason)); });
     return () => { disposed = true; unlisten?.(); };
-  }, []);
+  }, [accept]);
 
   const run = useCallback(async (action: () => Promise<FileTransferSnapshot>) => {
     setBusy(true);
     setError("");
-    try { setSnapshot(await action()); }
+    try { accept(await action()); }
     catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
     finally { setBusy(false); }
-  }, []);
+  }, [accept]);
 
   return {
     snapshot, busy, error,
@@ -40,10 +45,12 @@ export function useFileTransfer() {
     remove: (id: string) => run(() => removeFileTransferItem(id)),
     clear: () => run(clearFileTransferQueue),
     send: (fingerprint: string) => run(() => sendFileTransfer(fingerprint, snapshot.queue.map((file) => file.id))),
-    cancel: async () => { await cancelFileTransferSend().catch(() => undefined); },
+    cancel: () => run(async () => { await cancelFileTransferSend(); return getFileTransferState(); }),
+    cancelReceive: (sessionId: string) => run(() => cancelFileTransferReceive(sessionId)),
     answer: (sessionId: string, accepted: boolean) => run(() => answerFileTransferReceive(sessionId, accepted)),
     saveSettings: (alias: string, port: number, receiveDir: string) => run(() => setFileTransferSettings(alias, port, receiveDir)),
     reveal: (path: string) => revealFileTransferPath(path),
     openReceiveDir: () => openFileTransferReceiveDir(),
+    copyReceived: (paths: string[]) => run(async () => { await copyFileTransferPaths(paths); return getFileTransferState(); }),
   };
 }

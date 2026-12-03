@@ -3,6 +3,8 @@
 // read, pause pauses), so a visitor can use the island as if it were installed. Nothing leaves the
 // page: opening apps, files and links does nothing.
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
+import { emit } from "@tauri-apps/api/event";
+import { AI_STREAM_EVENT, type ChatMessage } from "../src/features/ai/api";
 import type { DemoContent } from "./demoData";
 
 /** The music feature is gone; this keeps the legacy demo mock self-contained. */
@@ -30,6 +32,7 @@ const COVERS = [
 export function installDemoMocks(data: DemoContent) {
   const now = Date.now();
   let revision = 1;
+  const demoStreams = new Map<string, number>();
 
   const sessions = data.sessions.map((session, index) => ({
     provider: index === 0 ? "claudeCode" : "codex", sessionId: `s${index}`, cwd: session.cwd, title: session.title,
@@ -210,14 +213,28 @@ export function installDemoMocks(data: DemoContent) {
         if (typeof args.hidden === "boolean") wechatHideMinimizedTaskbar = args.hidden;
         return wechat();
       case "get_qq_mail_state": return mail();
+      case "get_message_source_status": return ["wechat", "qq", "telegram", "dingtalk", "feishu", "wecom"]
+        .map((source) => ({ source, running: source === "wechat" || source === "qq" }));
       case "read_qq_mail": return { id: String(args.messageId), attachments: [], contentType: "text/plain", content: mailBody(args.messageId) };
       case "mark_qq_mail_read": mails = mails.map((item) => (item.id === args.messageId ? { ...item, unread: false } : item)); return mail()[0];
       case "set_qq_mail_enabled": return mail()[0];
-      case "has_translation_secret": return true;
-      case "translate_text": return new Promise((resolve) => {
-        const text = String(args.text ?? "").trim();
-        setTimeout(() => resolve(text === data.tour.translate ? data.tour.translated : data.translation.offline), 380);
-      });
+      case "has_llm_secret": return false;
+      case "start_ai_stream": {
+        const requestId = String(args.requestId);
+        const last = (args.messages as ChatMessage[] | undefined)?.filter((message) => message.role === "user").pop();
+        const text = last?.content?.trim().endsWith(data.tour.translate) ? data.tour.translated : data.translation.offline;
+        demoStreams.set(requestId, window.setTimeout(() => {
+          demoStreams.delete(requestId);
+          void emit(AI_STREAM_EVENT, { requestId, type: "delta", seq: 1, channel: "content", text })
+            .then(() => emit(AI_STREAM_EVENT, { requestId, type: "done", finishReason: "stop", toolCalls: [] }));
+        }, 380));
+        return;
+      }
+      case "cancel_ai_stream": {
+        const requestId = String(args.requestId);
+        window.clearTimeout(demoStreams.get(requestId));
+        return demoStreams.delete(requestId);
+      }
       case "set_translation_shortcut": return args.shortcut;
       case "read_translation_clipboard": return data.tour.translate;
       case "updater_configured": return false;

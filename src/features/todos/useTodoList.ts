@@ -1,6 +1,6 @@
 import { moveItem } from "../../utils/order.ts";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createTodoId, loadActiveTodoId, loadActiveTodoIds, loadTodos, saveActiveTodoIds, saveTodos } from "./storage";
+import { createTodoId, loadActiveTodoId, loadActiveTodoIds, loadTodos, saveActiveTodoIds, saveTodos, subscribeTodoStorage, TODOS_STORAGE_KEY } from "./storage";
 import { dismissUpdatePrompt } from "../updater/updaterController";
 import { UPDATE_TODO_ID } from "./updateTodo";
 import { useUpdateTodo } from "./useUpdateTodo";
@@ -8,16 +8,11 @@ import { useTodoTimer } from "./useTodoTimer";
 import type { TodoDuration, TodoTimer } from "./timer";
 import type { TodoItem } from "./types";
 import { normalizeReminderAt } from "./scheduledReminder";
-import { TODOS_CHANGED_EVENT } from "./assistantTools";
 /** Today's todo items, the input draft and the todo shown on the collapsed island. */
 export function useTodoList(onStartTodo: () => void, onTimerExpired?: () => void, todoTimerEnabled = false, _rotateTodos = false, onTimerReminder?: (round: TodoTimer) => void, timerReminder = false) {
   const [todos, setTodos] = useState<TodoItem[]>(loadTodos);
   // The butler writes through the storage helpers; reload the open list when it does.
-  useEffect(() => {
-    const reload = () => setTodos(loadTodos());
-    window.addEventListener(TODOS_CHANGED_EVENT, reload);
-    return () => window.removeEventListener(TODOS_CHANGED_EVENT, reload);
-  }, []);
+  useEffect(() => subscribeTodoStorage(TODOS_STORAGE_KEY, () => setTodos(loadTodos())), []);
   useUpdateTodo(todos, setTodos);
   const [draftTodo, setDraftTodo] = useState("");
   const [storedActiveIds, setActiveTodoIds] = useState(loadActiveTodoIds);
@@ -27,7 +22,7 @@ export function useTodoList(onStartTodo: () => void, onTimerExpired?: () => void
   // the collapsed island; the array order stays stable for rotation and persistence.
   const [primaryTodoId, setPrimaryTodoId] = useState<string | null>(loadActiveTodoId);
   const activeTodoIds = validActiveIds;
-  const activeTodoId = primaryTodoId && activeTodoIds.includes(primaryTodoId) ? primaryTodoId : activeTodoIds[0] ?? null;
+  const activeTodoId = primaryTodoId && activeTodoIds.includes(primaryTodoId) ? primaryTodoId : activeTodoIds[activeTodoIds.length - 1] ?? null;
   const { timer, timers, durations, startTimer, chooseDuration, clearTimer } = useTodoTimer(todos, activeTodoIds, activeTodoId, onTimerExpired, todoTimerEnabled, onTimerReminder, timerReminder);
 
   const addTodo = useCallback((remindAt?: number) => {
@@ -92,7 +87,7 @@ export function useTodoList(onStartTodo: () => void, onTimerExpired?: () => void
       if (!startTimer(id, duration ?? null, remindMinutes)) return;
       const wasRunning = activeTodoIds.length > 0;
       const startingNew = !activeTodoIds.includes(id);
-      setActiveTodoIds((ids) => ids.includes(id) ? ids : [...ids, id]);
+      setActiveTodoIds((ids) => [...ids.filter((activeId) => activeId !== id), id]);
       setPrimaryTodoId(id);
       // The first start collapses the island to show its countdown, and so does restarting
       // the same task. Starting a different task keeps the open list open so several can run.

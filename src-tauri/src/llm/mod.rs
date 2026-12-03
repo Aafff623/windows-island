@@ -6,7 +6,7 @@
 mod client;
 mod stream;
 
-use keyring::{Entry, Error as KeyringError};
+use keyring::Entry;
 use serde::Deserialize;
 use tauri::WebviewWindow;
 
@@ -56,11 +56,9 @@ pub fn save_llm_secret(provider_id: String, secret: String) -> Result<(), String
 #[tauri::command]
 pub fn delete_llm_secret(provider_id: String) -> Result<(), String> {
     valid_provider_id(&provider_id)?;
-    let entry = Entry::new(CREDENTIAL_SERVICE, &provider_id).map_err(|error| error.to_string())?;
-    match entry.delete_credential() {
-        Ok(()) | Err(KeyringError::NoEntry) => Ok(()),
-        Err(error) => Err(format!("无法删除 Windows 凭据：{error}")),
-    }
+    legacy_migration::delete_credential_with_fallback(LEGACY_CREDENTIAL_SERVICE, &provider_id)
+        .and_then(|()| legacy_migration::delete_credential_with_fallback(CREDENTIAL_SERVICE, &provider_id))
+        .map_err(|error| format!("无法删除 Windows 凭据：{error}"))
 }
 
 #[derive(Deserialize)]
@@ -71,6 +69,15 @@ pub struct TestProviderArgs {
     pub model: String,
     /// A draft key from the form; never stored by the test.
     pub api_key: Option<String>,
+    pub requires_key: Option<bool>,
+}
+
+fn provider_secret(id: &str, draft: Option<String>, requires_key: Option<bool>) -> Result<Option<String>, String> {
+    if let Some(draft) = draft.map(|key| key.trim().to_owned()).filter(|key| !key.is_empty()) {
+        return Ok(Some(draft));
+    }
+    if requires_key == Some(false) { return Ok(None); }
+    read_secret(id)?.map(Some).ok_or_else(|| "请先在设置中填写该供应商的 API 密钥。".to_string())
 }
 
 #[tauri::command]
@@ -78,10 +85,7 @@ pub async fn test_llm_provider(args: TestProviderArgs) -> Result<String, String>
     valid_provider_id(&args.provider_id)?;
     let url = client::completions_url(&args.base_url)?;
     let model = client::validate_model(&args.model)?;
-    let secret = match args.api_key.map(|key| key.trim().to_string()).filter(|key| !key.is_empty()) {
-        Some(key) => key,
-        None => read_secret(&args.provider_id)?.ok_or_else(|| "请先填写 API 密钥。".to_string())?,
-    };
+    let secret = provider_secret(&args.provider_id, args.api_key, args.requires_key)?;
     let body = serde_json::json!({
         "model": model,
         "messages": [{ "role": "user", "content": "ping" }],
@@ -89,21 +93,24 @@ pub async fn test_llm_provider(args: TestProviderArgs) -> Result<String, String>
         "stream": false
     });
     let http = client::client(std::time::Duration::from_secs(20))?;
-    let response = http.post(url).bearer_auth(&secret).json(&body).send().await
+    let request = http.post(url).json(&body);
+    let request = if let Some(key) = &secret { request.bearer_auth(key) } else { request };
+    let response = request.send().await
         .map_err(|error| format!("无法连接模型服务：{error}"))?;
     let status = response.status();
     if !status.is_success() {
         let text = response.text().await.unwrap_or_default();
-        return Err(client::safe_error(status.as_u16(), &text, &secret));
+        return Err(client::safe_error(status.as_u16(), &text, secret.as_deref()));
     }
     let value: serde_json::Value = response.json().await.map_err(|error| format!("模型返回了无法解析的内容：{error}"))?;
     let reply = value.get("choices").and_then(|choices| choices.get(0))
         .and_then(|choice| choice.get("message")).and_then(|message| message.get("content"))
         .and_then(|content| content.as_str()).unwrap_or("连接成功");
-    Ok(reply.chars().take(80).collect())
+    Ok(client::redact(reply, secret.as_deref(), 80))
 }
 
 #[tauri::command]
+#[expect(clippy::too_many_arguments, reason = "Flat parameters are the existing Tauri command contract")]
 pub async fn start_ai_stream(
     window: WebviewWindow,
     request_id: String,
@@ -112,6 +119,7 @@ pub async fn start_ai_stream(
     model: String,
     messages: Vec<serde_json::Value>,
     options: Option<serde_json::Value>,
+    requires_key: Option<bool>,
 ) -> Result<(), String> {
     if request_id.trim().is_empty() {
         return Err("请求 ID 无效。".to_string());
@@ -121,10 +129,12 @@ pub async fn start_ai_stream(
     }
     let url = client::completions_url(&base_url)?;
     let model = client::validate_model(&model)?;
-    let secret = read_secret(&provider_id)?.ok_or_else(|| "请先在设置中填写该供应商的 API 密钥。".to_string())?;
+    valid_provider_id(&provider_id)?;
+    let secret = provider_secret(&provider_id, None, requires_key)?;
     let body = client::request_body(&model, &messages, options.as_ref());
+    let token = stream::register(&request_id)?;
     tauri::async_runtime::spawn(async move {
-        stream::run(window, request_id, url, secret, body).await;
+        stream::run(window, request_id, url, secret, body, token).await;
     });
     Ok(())
 }

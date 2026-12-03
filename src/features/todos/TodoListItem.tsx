@@ -4,6 +4,7 @@ import { useTranslation } from "../../i18n";
 import { getTodoTitleLineCount } from "../../utils/text";
 import type { TodoItem } from "./types";
 import { isUpdateTodo } from "./updateTodo";
+import { todoClockLabel } from "./schedule";
 import { UpdateTodoAction } from "./UpdateTodoAction";
 import { TodoTitleEditor } from "./TodoTitleEditor";
 import { TodoStartControl } from "./TodoStartControl";
@@ -108,7 +109,7 @@ export function TodoListItem({
           type="button"
           onClick={() => onStartEdit(todo)}
         >
-          {todo.title}
+          {[todoClockLabel(todo), todo.title].filter(Boolean).join(" · ")}
         </button>
       ) : (
         <span className="todo-title">{todo.title}</span>

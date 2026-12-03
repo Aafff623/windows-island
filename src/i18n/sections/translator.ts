@@ -80,6 +80,9 @@ export type TranslatorText = {
   cancel: string;
   savedKey: string;
   noKey: string;
+  requiresKey: string;
+  systemPrompt: string;
+  resetPrompt: string;
   configureProvider: string;
   analysis: string;
   noProvider: string;
@@ -167,6 +170,9 @@ export const zhCN: TranslatorText = {
   cancel: "取消",
   savedKey: "已保存密钥",
   noKey: "未保存密钥",
+  requiresKey: "需要 API 密钥",
+  systemPrompt: "系统提示词",
+  resetPrompt: "恢复默认",
   configureProvider: "配置 LLM 供应商",
   analysis: "AI 解析",
   noProvider: "还没有可用的 LLM 供应商，请先在设置中添加。",
@@ -254,6 +260,9 @@ export const en: TranslatorText = {
   cancel: "Cancel",
   savedKey: "Key saved",
   noKey: "No key saved",
+  requiresKey: "Requires an API key",
+  systemPrompt: "System prompts",
+  resetPrompt: "Restore default",
   configureProvider: "Set up an LLM provider",
   analysis: "AI notes",
   noProvider: "No LLM provider yet. Add one in Settings first.",

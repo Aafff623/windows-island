@@ -40,12 +40,14 @@ export type TransferRecord = {
   files: HistoryFile[];
   totalBytes: number;
   finishedAt: number;
-  outcome: "completed" | "failed";
+  outcome: "completed" | "failed" | "cancelled";
 };
 
 export type FileTransferSnapshot = {
+  revision: number;
   alias: string;
   port: number;
+  configuredPort: number;
   receiveDir: string;
   running: boolean;
   error: string | null;
@@ -60,7 +62,7 @@ export type FileTransferSnapshot = {
 export const FILE_TRANSFER_CHANGED_EVENT = "file-transfer-changed";
 
 export const EMPTY_TRANSFER: FileTransferSnapshot = {
-  alias: "", port: 0, receiveDir: "", running: false, error: null,
+  revision: 0, alias: "", port: 0, configuredPort: 53317, receiveDir: "", running: false, error: null,
   devices: [], queue: [], send: null, receive: null, history: [], lastTransfer: null,
 };
 
@@ -71,6 +73,8 @@ export const clearFileTransferQueue = () => invoke<FileTransferSnapshot>("clear_
 export const refreshFileTransferDevices = () => invoke<FileTransferSnapshot>("refresh_file_transfer_devices");
 export const sendFileTransfer = (fingerprint: string, itemIds: string[]) => invoke<FileTransferSnapshot>("send_file_transfer", { fingerprint, itemIds });
 export const cancelFileTransferSend = () => invoke<boolean>("cancel_file_transfer_send");
+export const cancelFileTransferReceive = (sessionId: string) =>
+  invoke<FileTransferSnapshot>("cancel_file_transfer_receive", { sessionId });
 export const answerFileTransferReceive = (sessionId: string, accepted: boolean) =>
   invoke<FileTransferSnapshot>("answer_file_transfer_receive", { sessionId, accepted });
 export const setFileTransferSettings = (alias: string, port: number, receiveDir: string) =>

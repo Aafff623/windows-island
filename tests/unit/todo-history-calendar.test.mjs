@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { collectCalendarRange, collectCalendarTodos, dayDots, dayHeading, getMonthGrid, monthOf, rangeTotals, relativeDay, shiftMonth } from "../../src/features/todos/calendar.ts";
 import { en, zhCN } from "../../src/i18n/sections/notebook.ts";
+import { normalizeTodoClock, rollOverTodos } from "../../src/features/todos/schedule.ts";
 
 const todo = (id, title, completed = false, extra = {}) => ({ id, title, completed, createdAt: 0, ...extra });
 const archive = (date, todos) => ({ date, todos, dailyNote: "", savedAt: 0, savedToDisk: false });
@@ -83,4 +84,31 @@ test("a range lists only days with content and counts a multi-day task once", ()
   const range = collectCalendarRange(days, "2026-11-10", "2026-11-14");
   assert.deepEqual(range.map((day) => day.date), ["2026-11-11", "2026-11-12", "2026-11-13"]);
   assert.deepEqual(rangeTotals(range), { total: 1, done: 0 });
+});
+
+test("a current completion supersedes older span snapshots and overdue items stay visible", () => {
+  const span = { startDate: "2026-11-10", endDate: "2026-11-11" };
+  const days = collectCalendarTodos({
+    archives: [archive("2026-11-10", [todo("x", "Span", false, span)])],
+    todos: [todo("x", "Span", true, span), todo("y", "Overdue", false, span)],
+    currentDate: "2026-11-12",
+    scheduledTodos: [],
+  });
+  assert.equal(days.get("2026-11-11").find((item) => item.id === "x").completed, true);
+  assert.deepEqual(days.get("2026-11-12").map((item) => item.id), ["x", "y"]);
+  const notes = new Map([["2027-03-01", "Note without a todo"]]);
+  const range = collectCalendarRange(days, "2026-11-10", "2027-03-01", notes);
+  assert.equal(range.at(-1).date, "2027-03-01");
+  assert.deepEqual(rangeTotals(range), { total: 2, done: 1 });
+});
+
+test("rollover preserves scheduled spans and running tasks with their original ids", () => {
+  const span = todo("span", "Span", false, { startDate: "2026-11-10", endDate: "2026-11-12", startTime: "09:00" });
+  const running = todo("running", "Running");
+  const carried = rollOverTodos([span, running, todo("done", "Done", true), todo("other", "Other")], "2026-11-11", false, ["running"]);
+  assert.deepEqual(carried.map(({ id, delayed }) => [id, delayed]), [["span", false], ["running", true]]);
+  assert.equal(carried[0].startTime, "09:00");
+  assert.equal(rollOverTodos([span], "2026-11-13", true, [])[0].delayed, true);
+  assert.deepEqual(normalizeTodoClock({ startTime: "16:30", endTime: "09:15" }, true), { startTime: "16:30" });
+  assert.deepEqual(normalizeTodoClock({ startTime: "16:30", endTime: "09:15" }, false), { startTime: "16:30", endTime: "09:15" });
 });

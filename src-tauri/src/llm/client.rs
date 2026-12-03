@@ -50,16 +50,22 @@ pub fn client(timeout: Duration) -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(10))
         .timeout(timeout)
+        .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|error| format!("无法初始化网络客户端：{error}"))
 }
 
 /// Redacts the key and bounds the body before it reaches the UI or a log.
-pub fn safe_error(status: u16, body: &str, secret: &str) -> String {
-    let mut text = body.replace(secret, "[已隐藏]");
-    if text.chars().count() > 500 {
-        text = text.chars().take(500).collect::<String>() + "…";
+pub fn redact(body: &str, secret: Option<&str>, limit: usize) -> String {
+    let mut text = secret.filter(|key| !key.is_empty()).map_or_else(|| body.to_owned(), |key| body.replace(key, "[已隐藏]"));
+    if text.chars().count() > limit {
+        text = text.chars().take(limit).collect::<String>() + "…";
     }
+    text
+}
+
+pub fn safe_error(status: u16, body: &str, secret: Option<&str>) -> String {
+    let text = redact(body, secret, 500);
     format!("请求失败（HTTP {status}）：{text}")
 }
 
@@ -71,7 +77,7 @@ pub fn request_body(model: &str, messages: &[serde_json::Value], options: Option
     body.insert("stream".to_string(), serde_json::Value::Bool(true));
     if let Some(serde_json::Value::Object(extra)) = options {
         for (key, value) in extra {
-            if key != "stream" {
+            if !matches!(key.as_str(), "stream" | "model" | "messages") {
                 body.insert(key.clone(), value.clone());
             }
         }

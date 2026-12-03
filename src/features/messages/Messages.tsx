@@ -33,7 +33,7 @@ export function messagePanelHeight(source: MessageView, readingMail = false) {
   return source === "qqMail" && readingMail ? 450 : 350;
 }
 
-export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegram, source: requestedSource, enabledSources, onSourceChange, onOpenMailSettings }: MessagesProps) {
+export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegram, source: requestedSource, onSourceChange, onOpenMailSettings }: MessagesProps) {
   const t = useTranslation();
   const source = requestedSource === "plugin" ? "wechat" : requestedSource;
   const { snapshot: qq } = qqNotifications;
@@ -52,7 +52,7 @@ export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegr
       : false;
     const online = candidate === "qqMail"
       ? qqMail.mailboxes.some((mailbox) => mailbox.enabled && mailbox.status === "connected")
-      : running[candidate] ?? enabledSources[candidate] === true;
+      : running[candidate] === true;
     activity[candidate] = { running: online, pending };
   }
   const order = queueMessageSources(baseOrder, activity).map((entry) => entry.source);

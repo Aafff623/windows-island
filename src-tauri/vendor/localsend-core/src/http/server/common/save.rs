@@ -1,3 +1,4 @@
+// Modified for AI Native Island: staged targets acknowledge the upload after publication.
 use crate::crypto;
 use bytes::Bytes;
 use http_body_util::BodyExt;
@@ -52,6 +53,14 @@ pub enum FileUploadTarget {
         /// Optional channel on which the server reports the number of bytes
         /// written so far. Events are dropped when the channel is full.
         progress_tx: Option<mpsc::Sender<u64>>,
+    },
+
+    /// Like Path, but waits for the application to publish the verified file before responding.
+    StagedPath {
+        path: PathBuf,
+        result_tx: oneshot::Sender<Result<(), String>>,
+        progress_tx: mpsc::Sender<u64>,
+        commit_rx: oneshot::Receiver<Result<(), String>>,
     },
 
     /// The server writes the file to this raw file descriptor (Android only)
@@ -116,7 +125,13 @@ pub(crate) async fn save_req_to_target(
     // For [FileUploadTarget::Path] and [FileUploadTarget::Fd], the application's
     // result channel is answered by this function once the complete outcome
     // (including the checksum verification) is known.
+    let mut commit = None;
     let (binary_tx, result_rx, app_result_tx) = match target {
+        FileUploadTarget::StagedPath { path, result_tx, progress_tx, commit_rx } => {
+            commit = Some(commit_rx);
+            let (binary_tx, result_rx) = spawn_path_writer(path, file_size, Some(progress_tx), timestamps);
+            (binary_tx, result_rx, Some(result_tx))
+        }
         FileUploadTarget::Stream {
             binary_tx,
             result_rx,
@@ -126,16 +141,7 @@ pub(crate) async fn save_req_to_target(
             result_tx,
             progress_tx,
         } => {
-            let (binary_tx, result_rx) = spawn_file_writer(
-                async move {
-                    tokio::fs::File::create(&path)
-                        .await
-                        .map_err(|e| format!("Failed to create {}: {e}", path.display()))
-                },
-                file_size,
-                progress_tx,
-                timestamps,
-            );
+            let (binary_tx, result_rx) = spawn_path_writer(path, file_size, progress_tx, timestamps);
             (binary_tx, result_rx, Some(result_tx))
         }
         #[cfg(target_os = "android")]
@@ -243,7 +249,32 @@ pub(crate) async fn save_req_to_target(
         });
     }
 
+    if result == SaveResult::Success {
+        if let Some(commit) = commit {
+            if !matches!(commit.await, Ok(Ok(()))) {
+                return SaveResult::Failed;
+            }
+        }
+    }
     result
+}
+
+fn spawn_path_writer(
+    path: PathBuf,
+    file_size: u64,
+    progress_tx: Option<mpsc::Sender<u64>>,
+    timestamps: FileTimestamps,
+) -> (mpsc::Sender<Bytes>, oneshot::Receiver<Result<(), String>>) {
+    spawn_file_writer(
+        async move {
+            tokio::fs::File::create(&path)
+                .await
+                .map_err(|e| format!("Failed to create {}: {e}", path.display()))
+        },
+        file_size,
+        progress_tx,
+        timestamps,
+    )
 }
 
 /// Spawns a task that writes incoming chunks to a file provided by `open`.

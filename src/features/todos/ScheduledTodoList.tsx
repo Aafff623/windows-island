@@ -1,6 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import type { ScheduledTodo } from "./types";
+import { todoClockLabel } from "./schedule";
 import "./ScheduledTodoList.css";
 
 /** Todos planned for later days, grouped by day, each removable. */
@@ -35,7 +36,7 @@ export function ScheduledTodoList({
             <div className="scheduled-list__date">{label}</div>
             {items.map((todo) => (
               <div key={todo.id} className="scheduled-list__item" role="listitem">
-                <span>{todo.title}</span>
+                <span>{[todoClockLabel(todo), todo.title].filter(Boolean).join(" · ")}</span>
                 {showReminders && todo.remindAt !== undefined && <time dateTime={new Date(todo.remindAt).toISOString()}
                   title={t.notebook.reminderTime}>{timeFormat.format(todo.remindAt)}</time>}
                 <button

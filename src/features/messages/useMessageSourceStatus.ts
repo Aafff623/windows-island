@@ -22,19 +22,22 @@ export function useMessageSourceStatus(): Partial<Record<MessageSource, boolean>
   useEffect(() => {
     if (!isTauri()) return;
     let disposed = false;
+    let polling = false;
     let timer: number | undefined;
     const refresh = () => {
+      if (polling || document.visibilityState !== "visible") return;
+      polling = true;
       void readStatus()
         .then((next) => { if (!disposed) setRunning(next); })
         .catch(() => undefined)
         .finally(() => {
+          polling = false;
           if (!disposed && document.visibilityState === "visible") {
             timer = window.setTimeout(refresh, POLL_MS);
           }
         });
     };
     const onVisibility = () => {
-      if (document.visibilityState !== "visible") return;
       window.clearTimeout(timer);
       refresh();
     };

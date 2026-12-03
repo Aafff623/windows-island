@@ -6,6 +6,7 @@ import { getLocalDateString } from "../../utils/date";
 import { executeTodoTool } from "../todos/assistantTools";
 import { cancelAiStream, hasLlmSecret, listenAiStream, startAiStream, type ChatMessage } from "./api";
 import { AI_MODES, modeById, splitTranslation, type AiModeId } from "./modes";
+import { loadAiPrompts } from "./prompts";
 import { loadAiPreferences, saveAiPreferences } from "./preferences";
 import { providerFor } from "./providers";
 import { useLlmSettings } from "./useLlmSettings";
@@ -27,39 +28,53 @@ function languageLabel(code: string) {
   return LANGUAGES.find((language) => language.code === code)?.label ?? code;
 }
 
+function appendAnswer(messages: ChatMessage[], text: string) {
+  const last = messages[messages.length - 1];
+  return last?.role === "assistant" ? [...messages.slice(0, -1), { ...last, content: (last.content ?? "") + text }] : messages;
+}
+
+function withoutEmptyAnswer(messages: ChatMessage[]) {
+  return messages.filter((message) => message.role !== "assistant" || message.content || message.tool_calls?.length);
+}
+
 export function AiPanel({
   variant,
   isOpen,
   onOpenSettings,
   focusSignal = 0,
+  fixedMode,
 }: {
   variant: "island" | "window";
   isOpen: boolean;
   onOpenSettings: () => void;
   focusSignal?: number;
+  fixedMode?: AiModeId;
 }) {
   const t = useTranslation();
   const text = t.translator;
   const [llm] = useLlmSettings();
   const [prefs, setPrefs] = useState(loadAiPreferences);
   const provider = providerFor(llm, prefs.providerId);
-  const mode = modeById(prefs.mode);
+  const mode = modeById(fixedMode ?? prefs.mode);
   const [input, setInput] = useState("");
   const [outputs, setOutputs] = useState<Record<"translate" | "explain", string>>({ translate: "", explain: "" });
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [butler, setButler] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
-  const [hasKey, setHasKey] = useState(false);
+  const [keyProvider, setKeyProvider] = useState<string | null>(null);
+  const hasKey = keyProvider !== null && keyProvider === provider?.id;
   const [didCopy, setDidCopy] = useState(false);
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const requestRef = useRef<string | null>(null);
   const activeMode = useRef<AiModeId>("translate");
   const butlerRef = useRef<ChatMessage[]>([]);
+  const answerRef = useRef("");
   const roundRef = useRef(0);
-  const latest = useRef({ chat, butler, prefs, provider });
-  latest.current = { chat, butler, prefs, provider };
+  const latest = useRef({ chat, butler, provider });
+  latest.current = { chat, butler, provider };
   const butlerDoneRef = useRef<(calls: { id: string; name: string; arguments: string }[]) => void>(() => {});
 
   const output = mode.id === "chat" || mode.id === "butler" ? "" : outputs[mode.id];
@@ -71,9 +86,9 @@ export function AiPanel({
   }, [prefs]);
 
   useEffect(() => {
-    if (!provider) { setHasKey(false); return; }
+    if (!provider) return;
     let cancelled = false;
-    void hasLlmSecret(provider.id).then((saved) => { if (!cancelled) setHasKey(saved); }).catch(() => undefined);
+    void hasLlmSecret(provider.id).then((saved) => { if (!cancelled) setKeyProvider(saved ? provider.id : null); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [provider, isOpen]);
 
@@ -87,32 +102,37 @@ export function AiPanel({
     let unlisten: (() => void) | undefined;
     void listenAiStream(({ payload }) => {
       if (disposed || payload.requestId !== requestRef.current) return;
+      const key = activeMode.current;
       if (payload.type === "delta") {
-        if (activeMode.current === "chat") {
-          setChat((current) => {
-            const next = [...current];
-            const last = next[next.length - 1];
-            if (last?.role === "assistant") next[next.length - 1] = { ...last, content: (last.content ?? "") + payload.text };
-            return next;
-          });
+        if (payload.channel !== "content") return;
+        if (key === "chat") {
+          setChat((current) => appendAnswer(current, payload.text));
+        } else if (key === "butler") {
+          answerRef.current += payload.text;
+          setButler((current) => appendAnswer(current, payload.text));
         } else {
-          const key = activeMode.current === "explain" ? "explain" : "translate";
           setOutputs((current) => ({ ...current, [key]: current[key] + payload.text }));
         }
-      } else if (payload.type === "done") {
-        if (activeMode.current === "butler" && payload.toolCalls.length > 0) {
-          void butlerDoneRef.current(payload.toolCalls);
-        } else {
-          setBusy(false);
+      } else {
+        requestRef.current = null;
+        if (payload.type === "done" && key === "butler" && payload.toolCalls.length > 0) {
+          butlerDoneRef.current(payload.toolCalls);
+          return;
         }
-      } else if (payload.type === "cancelled") {
         setBusy(false);
-      } else if (payload.type === "error") {
-        setBusy(false);
-        setError(payload.message);
+        if (payload.type === "error") setError(payload.message);
       }
-    }).then((stop) => { if (disposed) stop(); else unlisten = stop; }).catch((reason: unknown) => setError(String(reason)));
-    return () => { disposed = true; unlisten?.(); };
+    }).then((stop) => {
+      if (disposed) stop();
+      else { unlisten = stop; setListening(true); }
+    }).catch((reason: unknown) => { if (!disposed) setError(String(reason)); });
+    return () => {
+      disposed = true;
+      unlisten?.();
+      const id = requestRef.current;
+      requestRef.current = null;
+      if (id) void cancelAiStream(id).catch(() => undefined);
+    };
   }, []);
 
   const stop = useCallback(() => {
@@ -138,22 +158,31 @@ export function AiPanel({
     if (!prov) { setError(text.noProvider); setBusy(false); return Promise.resolve(); }
     const id = crypto.randomUUID();
     requestRef.current = id;
+    answerRef.current = "";
     activeMode.current = "butler";
     setBusy(true);
-    const system: ChatMessage = { role: "system", content: `${mode.systemPrompt}
+    const butlerMode = modeById("butler");
+    const system: ChatMessage = { role: "system", content: `${butlerMode.systemPrompt}
 当前本地日期：${getLocalDateString()}` };
     return startAiStream({
       requestId: id, providerId: prov.id, baseUrl: prov.baseUrl, model: prov.model,
-      messages: [system, ...history], options: { tools: mode.tools ?? [], tool_choice: "auto" },
+      requiresKey: prov.requiresKey, messages: [system, ...history],
+      options: roundRef.current < 3 ? { tools: butlerMode.tools ?? [], tool_choice: "auto" } : undefined,
+    }).then(() => {
+      if (requestRef.current !== id) void cancelAiStream(id).catch(() => undefined);
+    }).catch((reason: unknown) => {
+      if (requestRef.current !== id) return;
+      requestRef.current = null;
+      setBusy(false);
+      setError(reason instanceof Error ? reason.message : String(reason));
     });
-  }, [mode.systemPrompt, mode.tools, text.noProvider]);
+  }, [text.noProvider]);
 
   const handleButlerTools = useCallback(async (calls: { id: string; name: string; arguments: string }[]) => {
     if (roundRef.current >= 3) { setBusy(false); return; }
     roundRef.current += 1;
-    const assistantText = [...latest.current.butler].reverse().find((message) => message.role === "assistant")?.content ?? "";
     const assistant: ChatMessage = {
-      role: "assistant", content: assistantText || null,
+      role: "assistant", content: answerRef.current || null,
       tool_calls: calls.map((call) => ({ id: call.id, type: "function" as const, function: { name: call.name, arguments: call.arguments } })),
     };
     const results: ChatMessage[] = calls.map((call) => ({
@@ -162,18 +191,13 @@ export function AiPanel({
     const history = [...butlerRef.current, assistant, ...results];
     butlerRef.current = history;
     setButler([...history, { role: "assistant", content: "" }]);
-    try {
-      await launchButler(history);
-    } catch (reason) {
-      setBusy(false);
-      setError(reason instanceof Error ? reason.message : String(reason));
-    }
+    await launchButler(history);
   }, [launchButler]);
   butlerDoneRef.current = (calls) => { void handleButlerTools(calls); };
 
   const send = useCallback(async () => {
     const content = input.trim();
-    if (!content || busy) return;
+    if (!content || busy || !listening) return;
     if (!provider) { setError(text.noProvider); return; }
     if (provider.requiresKey && !hasKey) { setError(text.configureProvider); return; }
     const id = crypto.randomUUID();
@@ -183,27 +207,21 @@ export function AiPanel({
     setError("");
     setDidCopy(false);
     setAnalysisOpen(false);
-    const system: ChatMessage = { role: "system", content: mode.systemPrompt };
     let requestMessages: ChatMessage[];
     if (mode.id === "butler") {
       const user: ChatMessage = { role: "user", content };
-      const history = [...latest.current.butler, user];
+      const history = [...withoutEmptyAnswer(latest.current.butler), user];
       butlerRef.current = history;
       roundRef.current = 0;
       setButler([...history, { role: "assistant", content: "" }]);
-      try {
-        await launchButler(history);
-        setInput("");
-      } catch (reason) {
-        requestRef.current = null;
-        setBusy(false);
-        setError(reason instanceof Error ? reason.message : String(reason));
-      }
+      setInput("");
+      await launchButler(history);
       return;
     }
+    const system: ChatMessage = { role: "system", content: loadAiPrompts()[mode.id] ?? mode.systemPrompt };
     if (mode.id === "chat") {
       const user: ChatMessage = { role: "user", content };
-      const history = [...latest.current.chat, user];
+      const history = [...withoutEmptyAnswer(latest.current.chat), user];
       setChat([...history, { role: "assistant", content: "" }]);
       requestMessages = [system, ...history];
     } else if (mode.id === "translate") {
@@ -214,18 +232,20 @@ export function AiPanel({
       if (outputs.explain) setOutputs((current) => ({ ...current, explain: "" }));
       requestMessages = [system, { role: "user", content }];
     }
+    setInput("");
     try {
       await startAiStream({
         requestId: id, providerId: provider.id, baseUrl: provider.baseUrl, model: provider.model,
-        messages: requestMessages,
+        messages: requestMessages, requiresKey: provider.requiresKey,
       });
-      if (mode.id !== "chat") setInput("");
+      if (requestRef.current !== id) void cancelAiStream(id).catch(() => undefined);
     } catch (reason) {
+      if (requestRef.current !== id) return;
       requestRef.current = null;
       setBusy(false);
       setError(reason instanceof Error ? reason.message : String(reason));
     }
-  }, [busy, hasKey, input, launchButler, mode, outputs.explain, outputs.translate, prefs.source, prefs.target, provider, text]);
+  }, [busy, hasKey, input, launchButler, listening, mode, outputs.explain, outputs.translate, prefs.source, prefs.target, provider, text]);
 
   const copy = useCallback(async () => {
     const source = mode.id === "chat"
@@ -276,8 +296,8 @@ export function AiPanel({
 
   return (
     <section className={`ai-panel ai-panel--${variant}`} aria-label={text.aiTitle}>
-      <div className="ai-panel__modes" role="tablist" aria-label={text.aiTitle}>
-        {AI_MODES.map((item) => (
+      <div className="ai-panel__modes" role={fixedMode ? undefined : "tablist"} aria-label={fixedMode ? undefined : text.aiTitle}>
+        {!fixedMode && AI_MODES.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={mode.id === item.id}
             className={mode.id === item.id ? "ai-panel__mode ai-panel__mode--active" : "ai-panel__mode"}
             onClick={() => switchMode(item.id)}>
@@ -308,8 +328,8 @@ export function AiPanel({
 
       <div className="ai-panel__body">
         <textarea ref={inputRef} className="ai-panel__input" value={input}
-          aria-label={mode.id === "translate" ? text.source : mode.id === "chat" ? text.chat : text.explain}
-          placeholder={mode.id === "translate" ? text.panelPlaceholder : mode.id === "chat" ? text.chat : text.explain}
+          aria-label={mode.id === "translate" ? text.source : text[mode.id]}
+          placeholder={mode.id === "translate" ? text.panelPlaceholder : text[mode.id]}
           onChange={(event) => { setInput(event.target.value); setError(""); setDidCopy(false); }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
@@ -323,8 +343,8 @@ export function AiPanel({
           {busy ? (
             <button type="button" className="ai-panel__primary ai-panel__primary--stop" onClick={stop}><Square size={13} />{text.stop}</button>
           ) : (
-            <button type="button" className="ai-panel__primary" onClick={() => void send()} disabled={!input.trim()}>
-              {mode.id === "translate" ? text.translate : mode.id === "chat" ? text.send : text.explainAction}
+            <button type="button" className="ai-panel__primary" onClick={() => void send()} disabled={!input.trim() || !listening}>
+              {mode.id === "translate" ? text.translate : mode.id === "explain" ? text.explainAction : text.send}
               <Send size={14} />
             </button>
           )}

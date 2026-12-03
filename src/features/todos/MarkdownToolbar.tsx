@@ -31,18 +31,21 @@ export function MarkdownToolbar({
     const selected = value.slice(start, end) || fallback;
     return { value: value.slice(0, start) + before + selected + after + value.slice(end), start: start + before.length, end: start + before.length + selected.length };
   });
-  const prefixLines = (prefix: string) => run((value, start, end) => {
-    const lineStart = value.lastIndexOf("\n", start - 1) + 1;
-    const lineEnd = value.indexOf("\n", end);
+  const prefixLines = (prefix: string, stripPrefix?: RegExp) => run((value, start, end) => {
+    const lineStart = start === 0 ? 0 : value.lastIndexOf("\n", start - 1) + 1;
+    const lastSelected = start < end && value[end - 1] === "\n" ? end - 1 : end;
+    const lineEnd = value.indexOf("\n", lastSelected);
     const before = value.slice(0, lineStart);
     const body = value.slice(lineStart, lineEnd < 0 ? value.length : lineEnd);
-    const lines = body.split(String.fromCharCode(10)).map((line) => `${prefix}${line.startsWith(prefix) ? line.slice(prefix.length) : line}`).join(String.fromCharCode(10));
+    const lines = body.split("\n").map((line) => prefix + (
+      stripPrefix ? line.replace(stripPrefix, "") : line.startsWith(prefix) ? line.slice(prefix.length) : line
+    )).join("\n");
     return { value: before + lines + value.slice(lineEnd < 0 ? value.length : lineEnd), start: lineStart, end: lineStart + lines.length };
   });
   const insert = (text: string, cursorOffset = text.length) => run((value, start, end) => ({
     value: value.slice(0, start) + text + value.slice(end), start: start + cursorOffset, end: start + cursorOffset,
   }));
-  const heading = (level: string) => prefixLines(level);
+  const heading = (level: string) => prefixLines(level, /^ {0,3}#{1,6}(?:\s+|$)/);
   const list = (prefix: string) => prefixLines(prefix);
 
   return (
@@ -67,7 +70,7 @@ export function MarkdownToolbar({
       <span className="md-toolbar__separator" />
       <button type="button" title={t.mdCode} aria-label={t.mdCode} onClick={() => wrap("`")}><Code2 size={14} /></button>
       <button type="button" title={t.mdQuote} aria-label={t.mdQuote} onClick={() => list("> ")}><Quote size={14} /></button>
-      <button type="button" title={t.mdImage} aria-label={t.mdImage} onClick={() => insert("![图片](url)")}><Image size={14} /></button>
+      <button type="button" title={t.mdImage} aria-label={t.mdImage} onClick={() => insert(`![${t.mdImage}](url)`, 2)}><Image size={14} /></button>
       <button type="button" title={t.mdFormula} aria-label={t.mdFormula} onClick={() => wrap("$")}><Sigma size={14} /></button>
       <span className="md-toolbar__separator" />
       <button type="button" className={preview ? "md-toolbar__active" : ""} title={preview ? t.mdEdit : t.mdPreview} aria-label={preview ? t.mdEdit : t.mdPreview} onClick={onTogglePreview}>

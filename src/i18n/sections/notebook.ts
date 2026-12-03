@@ -50,6 +50,9 @@ export type NotebookText = {
   linearTab: string;
   startDate: string;
   endDate: string;
+  startTime: string;
+  endTime: string;
+  taskTimes: string;
   dateRange: (start: string, end: string) => string;
   mdHeading: string;
   mdList: string;
@@ -125,6 +128,9 @@ export const zhCN: NotebookText = {
   linearTab: "Linear",
   startDate: "开始日期",
   endDate: "结束日期",
+  startTime: "开始时刻",
+  endTime: "截止时刻",
+  taskTimes: "开始与截止时刻",
   dateRange: (start, end) => `${start} – ${end}`,
   mdHeading: "标题",
   mdList: "列表",
@@ -197,6 +203,9 @@ export const en: NotebookText = {
   linearTab: "Linear",
   startDate: "Start date",
   endDate: "End date",
+  startTime: "Start time",
+  endTime: "Due time",
+  taskTimes: "Start and due times",
   dateRange: (start, end) => `${start} – ${end}`,
   mdHeading: "Heading",
   mdList: "List",

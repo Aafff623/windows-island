@@ -3,7 +3,7 @@
 //! The certificate pair is generated once and kept in the app data folder; its SHA-256
 //! fingerprint is the device identity other LocalSend clients pin.
 
-use std::{fs, path::{Path, PathBuf}};
+use std::{fs, io::{self, Write}, path::{Path, PathBuf}};
 
 use serde::{Deserialize, Serialize};
 
@@ -53,18 +53,30 @@ pub fn load_settings(path: &Path, default_receive_dir: PathBuf) -> TransferSetti
 
 pub fn save_settings(path: &Path, settings: &TransferSettings) -> Result<(), String> {
     let text = serde_json::to_string_pretty(settings).map_err(|error| error.to_string())?;
-    fs::write(path, text).map_err(|error| format!("无法保存文件传输设置：{error}"))
+    write_json(path, text.as_bytes()).map_err(|error| format!("无法保存文件传输设置：{error}"))
+}
+
+pub(super) fn write_json(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let directory = path.parent().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Missing data directory"))?;
+    let mut file = tempfile::NamedTempFile::new_in(directory)?;
+    file.write_all(bytes)?;
+    file.as_file().sync_all()?;
+    file.persist(path).map(|_| ()).map_err(|error| error.error)
 }
 
 pub fn load_or_generate(dir: &Path) -> Result<Identity, String> {
     fs::create_dir_all(dir).map_err(|error| format!("无法创建文件传输目录：{error}"))?;
     let path = dir.join("identity.json");
-    if let Ok(text) = fs::read_to_string(&path) {
+    match fs::read_to_string(&path) {
+    Ok(text) => {
         if let Ok(saved) = serde_json::from_str::<IdentityFile>(&text) {
             if !saved.cert_pem.trim().is_empty() && !saved.key_pem.trim().is_empty() && !saved.fingerprint.trim().is_empty() {
                 return Ok(Identity { cert_pem: saved.cert_pem, key_pem: saved.key_pem, fingerprint: saved.fingerprint });
             }
         }
+    }
+    Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+    Err(error) => return Err(format!("无法读取设备身份：{error}")),
     }
     let cert = localsend::crypto::cert::generate_self_signed()
         .map_err(|error| format!("无法生成设备证书：{error}"))?;
@@ -74,6 +86,6 @@ pub fn load_or_generate(dir: &Path) -> Result<Identity, String> {
         fingerprint: cert.fingerprint.clone(),
     };
     let text = serde_json::to_string_pretty(&saved).map_err(|error| error.to_string())?;
-    fs::write(&path, text).map_err(|error| format!("无法保存设备身份：{error}"))?;
+    write_json(&path, text.as_bytes()).map_err(|error| format!("无法保存设备身份：{error}"))?;
     Ok(Identity { cert_pem: cert.certificate_pem, key_pem: cert.private_key_pem, fingerprint: cert.fingerprint })
 }

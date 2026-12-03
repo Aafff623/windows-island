@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { loadTodoArchives, saveTodoArchives } from "./storage";
+import { loadTodoArchives, saveTodoArchives, subscribeTodoStorage, TODO_ARCHIVE_STORAGE_KEY } from "./storage";
 import type { TodoArchive, TodoItem } from "./types";
-import { TODOS_CHANGED_EVENT } from "./assistantTools";
 
 /** Archived days, newest first; one entry per date. */
 export function useTodoArchives() {
@@ -37,12 +36,15 @@ export function useTodoArchives() {
     saveTodoArchives(archives);
   }, [archives]);
 
-  useEffect(() => {
-    const reload = () => setArchives(loadTodoArchives());
-    window.addEventListener(TODOS_CHANGED_EVENT, reload);
-    return () => window.removeEventListener(TODOS_CHANGED_EVENT, reload);
+  useEffect(() => subscribeTodoStorage(TODO_ARCHIVE_STORAGE_KEY, () => setArchives(loadTodoArchives())), []);
+
+  const updateArchiveNote = useCallback((date: string, dailyNote: string) => {
+    setArchives((current) => {
+      const existing = current.find((archive) => archive.date === date);
+      const archive = { ...existing, date, todos: existing?.todos ?? [], dailyNote, savedAt: Date.now(), savedToDisk: false };
+      return [archive, ...current.filter((item) => item.date !== date)].sort((a, b) => b.date.localeCompare(a.date));
+    });
   }, []);
 
-
-  return { archives, upsertArchive };
+  return { archives, upsertArchive, updateArchiveNote };
 }

@@ -5,7 +5,7 @@ import { formatBytes } from "../../utils/bytes";
 import { FileShelfPanel } from "../file-shelf/FileShelfPanel";
 import type { FileShelfController } from "../file-shelf/useFileShelf";
 import { useFileTransfer } from "./useFileTransfer";
-import { copyFileTransferPaths, enqueueFileTransferPaths, getFileTransferThumbnail } from "./api";
+import { enqueueFileTransferPaths, getFileTransferThumbnail } from "./api";
 import "./TransferPanel.css";
 import "./TransferLanPanel.css";
 
@@ -108,8 +108,9 @@ function LanTransfer({
   onShowHistory: (show: boolean) => void;
 }) {
   const t = useTranslation().fileShelf;
-  const { snapshot, busy, error, refresh, remove, clear, send, cancel, answer, reveal, openReceiveDir } = transfer;
+  const { snapshot, busy, error, refresh, remove, clear, send, cancel, cancelReceive, answer, reveal, openReceiveDir, copyReceived } = transfer;
   const sending = snapshot.send && (snapshot.send.state === "waiting" || snapshot.send.state === "sending");
+  const lastReceive = snapshot.lastTransfer?.direction === "receive" ? snapshot.lastTransfer : null;
   const queueTotal = snapshot.queue.reduce((sum, file) => sum + file.size, 0);
   const shelfFiles = shelf.items.filter((item) => !item.isDir);
   const importShelf = () => void enqueueFileTransferPaths(shelfFiles.map((item) => item.path)).then(() => refresh());
@@ -151,6 +152,7 @@ function LanTransfer({
             <div className="file-transfer__progress">
               <div className="file-transfer__progress-head"><span>{t.sending}</span><span>{t.receivedOf(formatBytes(snapshot.receive.receivedBytes), formatBytes(snapshot.receive.totalBytes))}</span></div>
               <div className="file-transfer__bar"><span style={{ width: `${snapshot.receive.totalBytes > 0 ? Math.min(100, snapshot.receive.receivedBytes / snapshot.receive.totalBytes * 100) : 0}%` }} /></div>
+              <button type="button" className="file-transfer__link" disabled={busy} onClick={() => void cancelReceive(snapshot.receive!.sessionId)}>{t.cancelReceive}</button>
             </div>
           ) : (
             <div className="file-transfer__answer">
@@ -161,20 +163,18 @@ function LanTransfer({
         </section>
       )}
 
-      {!showHistory && snapshot.lastTransfer && !snapshot.receive && !snapshot.send && (
+      {!showHistory && lastReceive && !snapshot.receive && (
         <section className="file-transfer__success" aria-live="polite">
           <div className="file-transfer__success-head">
-            <strong>{snapshot.lastTransfer.direction === "receive" ? t.receivedDone : t.done} · {snapshot.lastTransfer.peer}</strong>
-            <span>{t.fileCount(snapshot.lastTransfer.files.length)} · {formatBytes(snapshot.lastTransfer.totalBytes)}</span>
+            <strong>{lastReceive.outcome === "completed" ? t.receivedDone : lastReceive.outcome === "cancelled" ? t.cancelled : t.failed} · {lastReceive.peer}</strong>
+            <span>{t.fileCount(lastReceive.files.length)} · {formatBytes(lastReceive.totalBytes)}</span>
           </div>
-          <p className="file-transfer__success-path">{snapshot.lastTransfer.direction === "receive"
-            ? `${t.copiedToClipboard} · ${snapshot.lastTransfer.files[0]?.path ?? snapshot.receiveDir}`
-            : snapshot.lastTransfer.files[0]?.path ?? ""}</p>
+          {lastReceive.files[0] && <p className="file-transfer__success-path">{lastReceive.files[0].path}</p>}
           <div className="file-transfer__success-actions">
-            {snapshot.lastTransfer.direction === "receive" && (
+            {lastReceive.files.length > 0 && (
               <>
                 <button type="button" className="file-transfer__secondary" onClick={() => void openReceiveDir()}><FolderOpen size={13} />{t.openReceiveDir}</button>
-                <button type="button" className="file-transfer__secondary" onClick={() => void copyFileTransferPaths(snapshot.lastTransfer!.files.map((file) => file.path))}>{t.copiedToClipboard}</button>
+                <button type="button" className="file-transfer__secondary" onClick={() => void copyReceived(lastReceive.files.map((file) => file.path))}>{t.copySelected}</button>
               </>
             )}
             <button type="button" className="file-transfer__link" onClick={() => onShowHistory(true)}>{t.history}</button>
@@ -270,17 +270,18 @@ function LanSettings({ transfer }: { transfer: ReturnType<typeof useFileTransfer
   const t = useTranslation().fileShelf;
   const { snapshot, busy, saveSettings } = transfer;
   const [alias, setAlias] = useState(snapshot.alias);
-  const [port, setPort] = useState(String(snapshot.port || 53317));
+  const [port, setPort] = useState(String(snapshot.configuredPort));
   const [receiveDir, setReceiveDir] = useState(snapshot.receiveDir);
   return (
     <form className="file-transfer__settings" onSubmit={(event) => {
       event.preventDefault();
-      void saveSettings(alias.trim(), Number(port) || 0, receiveDir.trim());
+      void saveSettings(alias.trim(), Number(port), receiveDir.trim());
     }}>
       <label><span>{t.deviceName}</span><input value={alias} onChange={(event) => setAlias(event.currentTarget.value)} /></label>
-      <label><span>{t.portLabel}</span><input inputMode="numeric" value={port} onChange={(event) => setPort(event.currentTarget.value)} /></label>
+      <label><span>{t.portLabel}</span><input type="number" min={0} max={65535} required value={port} onChange={(event) => setPort(event.currentTarget.value)} /></label>
       <label><span>{t.receiveDir}</span><input value={receiveDir} onChange={(event) => setReceiveDir(event.currentTarget.value)} /></label>
       <button type="submit" className="file-transfer__primary" disabled={busy}>{t.saveSettings}</button>
+      <small>{t.networkRestart}</small>
     </form>
   );
 }
@@ -321,7 +322,7 @@ function TransferHistory({
                   </button>
                 ))}
               </div>
-              <span className="file-transfer__history-meta">{t.fileCount(record.files.length)} · {formatBytes(record.totalBytes)}</span>
+              <span className="file-transfer__history-meta">{record.outcome === "completed" ? t.done : record.outcome === "cancelled" ? t.cancelled : t.failed} · {t.fileCount(record.files.length)} · {formatBytes(record.totalBytes)}</span>
             </li>
           ))}
         </ul>

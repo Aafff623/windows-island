@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { getLocalDateString } from "../../utils/date";
-import { sortScheduledTodos, splitDueTodos, toTodoItems } from "./schedule";
-import { createTodoId, loadScheduledTodos, saveScheduledTodos } from "./storage";
-import type { ScheduledTodo, TodoItem } from "./types";
+import { normalizeTodoClock, sortScheduledTodos, splitDueTodos, toTodoItems } from "./schedule";
+import { createTodoId, loadScheduledTodos, saveScheduledTodos, SCHEDULED_TODOS_STORAGE_KEY, subscribeTodoStorage } from "./storage";
+import type { ScheduledTodo, TodoClock, TodoItem } from "./types";
 import { normalizeReminderAt } from "./scheduledReminder";
-import { TODOS_CHANGED_EVENT } from "./assistantTools";
 
 /**
  * Todos planned for later days. Once the list on screen is today's list, every
@@ -21,11 +20,7 @@ export function useScheduledTodos(
     saveScheduledTodos(scheduledTodos);
   }, [scheduledTodos]);
 
-  useEffect(() => {
-    const reload = () => setScheduledTodos(loadScheduledTodos());
-    window.addEventListener(TODOS_CHANGED_EVENT, reload);
-    return () => window.removeEventListener(TODOS_CHANGED_EVENT, reload);
-  }, []);
+  useEffect(() => subscribeTodoStorage(SCHEDULED_TODOS_STORAGE_KEY, () => setScheduledTodos(loadScheduledTodos())), []);
 
 
   useEffect(() => {
@@ -42,15 +37,16 @@ export function useScheduledTodos(
     setScheduledTodos(later);
     // Ids are kept, so a repeated run cannot add the same todo twice.
     setTodos((currentTodos) => [
-      ...toTodoItems(due).filter((todo) => !currentTodos.some((item) => item.id === todo.id)),
+      ...toTodoItems(due, currentTodoDate).filter((todo) => !currentTodos.some((item) => item.id === todo.id)),
       ...currentTodos,
     ]);
   }, [currentTodoDate, scheduledTodos, setTodos]);
 
-  const scheduleTodo = useCallback((title: string, date: string, remindAt?: number, endDate?: string): ScheduledTodo => {
+  const scheduleTodo = useCallback((title: string, date: string, remindAt?: number, endDate?: string, clock?: TodoClock): ScheduledTodo => {
     const todo = {
       id: createTodoId(), title, date, createdAt: Date.now(),
       ...(endDate && endDate > date ? { endDate } : {}),
+      ...normalizeTodoClock(clock, !endDate || endDate === date),
       ...normalizeReminderAt(remindAt),
     };
     setScheduledTodos((current) => sortScheduledTodos([...current, todo]));
@@ -62,9 +58,9 @@ export function useScheduledTodos(
   }, []);
 
   /** Drops the reminder from the given scheduled todos after the native scheduler fired it. */
-  const clearScheduledReminders = useCallback((ids: ReadonlySet<string>) => {
+  const clearScheduledReminders = useCallback((due: ReadonlyMap<string, number>) => {
     setScheduledTodos((current) => current.map((todo) =>
-      ids.has(todo.id) && todo.remindAt !== undefined ? { ...todo, remindAt: undefined } : todo));
+      todo.remindAt !== undefined && due.get(todo.id) === todo.remindAt ? { ...todo, remindAt: undefined } : todo));
   }, []);
 
   return { scheduledTodos, scheduleTodo, deleteScheduledTodo, clearScheduledReminders };

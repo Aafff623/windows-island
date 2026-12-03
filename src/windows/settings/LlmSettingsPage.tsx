@@ -5,6 +5,7 @@ import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton
 import { SettingsRow } from "../../components/settings/SettingsRow";
 import { SettingsSecretRow } from "../../components/settings/SettingsSecretRow";
 import { SettingsSelect } from "../../components/settings/SettingsSelect";
+import { SettingsToggleRow } from "../../components/settings/SettingsToggleRow";
 import { useTranslation } from "../../i18n";
 import { deleteLlmSecret, hasLlmSecret, saveLlmSecret, testLlmProvider } from "../../features/ai/api";
 import {
@@ -68,27 +69,36 @@ export function LlmSettingsPage() {
     const providers = exists
       ? settings.providers.map((item) => item.id === provider.id ? provider : item)
       : [...settings.providers, provider];
-    persist({ providers, defaultProviderId: settings.defaultProviderId ?? provider.id });
-    if (draft.apiKey.trim()) {
-      await saveLlmSecret(provider.id, draft.apiKey);
-      setSavedKeys((current) => ({ ...current, [provider.id]: true }));
+    try {
+      if (draft.requiresKey && draft.apiKey.trim()) {
+        await saveLlmSecret(provider.id, draft.apiKey);
+        setSavedKeys((current) => ({ ...current, [provider.id]: true }));
+      }
+      persist({ providers, defaultProviderId: settings.defaultProviderId ?? provider.id });
+      setDraft(null);
+      setError(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
     }
-    setDraft(null);
-    setError(null);
   };
   const remove = async (provider: LlmProvider) => {
-    persist({
-      providers: settings.providers.filter((item) => item.id !== provider.id),
-      defaultProviderId: settings.defaultProviderId === provider.id ? null : settings.defaultProviderId,
-    });
-    await deleteLlmSecret(provider.id).catch(() => undefined);
+    try {
+      await deleteLlmSecret(provider.id);
+      persist({
+        providers: settings.providers.filter((item) => item.id !== provider.id),
+        defaultProviderId: settings.defaultProviderId === provider.id ? null : settings.defaultProviderId,
+      });
+      setError(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
   };
   const runTest = async (provider: LlmProvider, draftKey?: string) => {
     setTest({ id: provider.id, busy: true, message: t.testing, ok: false });
     try {
       const reply = await testLlmProvider({
         providerId: provider.id, baseUrl: provider.baseUrl, model: provider.model,
-        apiKey: draftKey?.trim() || undefined,
+        apiKey: draftKey?.trim() || undefined, requiresKey: provider.requiresKey,
       });
       setTest({ id: provider.id, busy: false, message: `${t.testOk}${reply ? ` · ${reply}` : ""}`, ok: true });
     } catch (reason) {
@@ -100,12 +110,13 @@ export function LlmSettingsPage() {
 
   return (
     <div className="llm-settings">
+      {!draft && error && <p role="alert" className="llm-settings__test">{error}</p>}
       <SettingsGroup title={t.providersTitle} footer={t.providersHint}>
         {settings.providers.length === 0 ? <p className="llm-settings__empty">{t.noProvider}</p> : settings.providers.map((provider) => (
           <Fragment key={provider.id}>
             <SettingsRow
               title={provider.name}
-              description={<>{provider.baseUrl}<br />{provider.model}<br />{savedKeys[provider.id] ? t.savedKey : t.noKey}</>}
+              description={<>{provider.baseUrl}<br />{provider.model}{provider.requiresKey && <><br />{savedKeys[provider.id] ? t.savedKey : t.noKey}</>}</>}
               control={
                 <div className="llm-settings__actions">
                   {provider.id === defaultProvider?.id && <span className="llm-settings__badge">{t.defaultLabel}</span>}
@@ -118,7 +129,7 @@ export function LlmSettingsPage() {
                 </div>
               }
             />
-            <SettingsSecretRow
+            {provider.requiresKey && <SettingsSecretRow
               title={t.secret}
               description={savedKeys[provider.id] ? t.savedKey : t.noKey}
               saveLabel={t.save}
@@ -133,7 +144,7 @@ export function LlmSettingsPage() {
                 setSavedKeys((current) => ({ ...current, [provider.id]: true }));
                 return true;
               }}
-            />
+            />}
             {test?.id === provider.id && <p className={test.ok ? "llm-settings__test llm-settings__test--ok" : "llm-settings__test"} role="status">{test.message}</p>}
           </Fragment>
         ))}
@@ -166,10 +177,12 @@ export function LlmSettingsPage() {
           <SettingsRow title={t.model}>
             <SettingsInput monospace value={draft.model} onChange={(event) => setDraft({ ...draft, model: event.currentTarget.value })} />
           </SettingsRow>
-          <SettingsRow title={t.secret}>
+          <SettingsToggleRow title={t.requiresKey} checked={draft.requiresKey}
+            onChange={(requiresKey) => setDraft({ ...draft, requiresKey, apiKey: requiresKey ? draft.apiKey : "" })} />
+          {draft.requiresKey && <SettingsRow title={t.secret}>
             <SettingsInput type="password" autoComplete="off" value={draft.apiKey} placeholder={t.enterSecret}
               onChange={(event) => setDraft({ ...draft, apiKey: event.currentTarget.value })} />
-          </SettingsRow>
+          </SettingsRow>}
           <div className="llm-settings__draft-actions">
             <SettingsLinkButton disabled={test?.id === draft.id && test.busy} onClick={() => void runTest(draft, draft.apiKey)}>{t.test}</SettingsLinkButton>
             <SettingsLinkButton onClick={() => void saveDraft()}>{t.save}</SettingsLinkButton>

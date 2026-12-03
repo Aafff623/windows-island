@@ -1,0 +1,19 @@
+.ai-prompt-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.ai-prompt-settings textarea {
+  grid-column: 1 / -1;
+  width: 100%;
+  resize: vertical;
+  padding: var(--space-sm);
+  color: var(--text-1);
+  font: inherit;
+  background: var(--color-white-a06);
+  border: 1px solid var(--color-white-a08);
+  border-radius: var(--corner-xs);
+}

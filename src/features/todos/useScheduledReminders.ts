@@ -1,78 +1,72 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { listenTodoReminderFired, syncTodoReminders } from "./api";
-import { pendingReminders, reminderMirror } from "./scheduledReminder";
+import { reminderMirror } from "./scheduledReminder";
 import type { ScheduledTodo, TodoItem } from "./types";
 
-export type FiredTodo = { id: string; title: string };
+export type FiredTodo = { id: string; title: string; dueAt: number };
 
-/**
- * Mirrors unfinished reminders into the native scheduler (which survives hidden WebViews
- * and sleep), and falls back to a WebView timer in browser-only builds.
- */
+let nativeRevision = Date.now();
+const MAX_NATIVE_REMINDERS = 256;
+
+/** Mirror pending reminders after native subscription and use the same plan in the browser. */
 export function useScheduledReminders(
   todos: TodoItem[],
   scheduledTodos: ScheduledTodo[],
   enabled: boolean,
-  clearReminders: (ids: ReadonlySet<string>) => void,
+  clearReminders: (due: ReadonlyMap<string, number>) => void,
   notify: (fired: FiredTodo[]) => void,
 ) {
-  const revision = useRef(0);
+  const [nativeReady, setNativeReady] = useState(false);
   const fired = useRef(new Set<string>());
-  const callbacks = useRef({ clearReminders, notify });
+  const plan = useMemo(() => enabled ? reminderMirror(todos, scheduledTodos) : [], [enabled, scheduledTodos, todos]);
+  const latest = useRef({ plan, clearReminders, notify });
   useEffect(() => {
-    callbacks.current = { clearReminders, notify };
-  }, [clearReminders, notify]);
+    latest.current = { plan, clearReminders, notify };
+  }, [plan, clearReminders, notify]);
 
-  // Native path: replace the whole plan whenever either list changes.
   useEffect(() => {
     if (!isTauri()) return;
-    const items = enabled ? reminderMirror(todos, scheduledTodos) : [];
-    revision.current += 1;
-    void syncTodoReminders(revision.current, enabled, items)
-      .catch((error: unknown) => console.error("Failed to sync todo reminders", error));
-  }, [enabled, scheduledTodos, todos]);
-
-  // Native path: the scheduler emits once per (id, dueAt).
-  useEffect(() => {
-    if (!enabled || !isTauri()) return;
     let disposed = false;
     let unlisten: (() => void) | undefined;
     void listenTodoReminderFired(({ payload }) => {
       if (disposed) return;
-      callbacks.current.clearReminders(new Set([payload.id]));
-      callbacks.current.notify([{ id: payload.id, title: payload.title }]);
+      const { plan, clearReminders, notify } = latest.current;
+      const item = plan.find(({ id, dueAt }) => id === payload.id && dueAt === payload.dueAt);
+      if (!item) return;
+      clearReminders(new Map([[item.id, item.dueAt]]));
+      notify([item]);
     }).then((stop) => {
-      if (disposed) stop(); else unlisten = stop;
+      if (disposed) stop();
+      else { unlisten = stop; setNativeReady(true); }
     }).catch((error: unknown) => console.error("Failed to listen for todo reminders", error));
     return () => { disposed = true; unlisten?.(); };
-  }, [enabled]);
+  }, []);
 
-  // Browser-only fallback (regression pages, web demo): the old timer, now covering both lists.
+  useEffect(() => {
+    if (!nativeReady) return;
+    void syncTodoReminders(++nativeRevision, enabled, plan.slice(0, MAX_NATIVE_REMINDERS))
+      .catch((error: unknown) => console.error("Failed to sync todo reminders", error));
+  }, [enabled, nativeReady, plan]);
+
   useEffect(() => {
     if (isTauri()) return;
-    for (const id of fired.current) {
-      if (!todos.some((todo) => todo.id === id && todo.remindAt !== undefined)) fired.current.delete(id);
-    }
-    const pending = pendingReminders(todos, fired.current)
-      .concat(scheduledTodos.flatMap((todo) => todo.remindAt !== undefined && !fired.current.has(todo.id)
-        ? [{ id: todo.id, title: todo.title, at: todo.remindAt }]
-        : []))
-      .sort((a, b) => a.at - b.at);
-    if (!enabled || pending.length === 0) return;
+    const key = ({ id, dueAt }: FiredTodo) => `${id}:${dueAt}`;
+    const live = new Set(plan.map(key));
+    for (const id of fired.current) if (!live.has(id)) fired.current.delete(id);
+    if (plan.length === 0) return;
     let timer: number | undefined;
     const check = () => {
       window.clearTimeout(timer);
       const now = Date.now();
-      const due = pending.filter((todo) => todo.at <= now);
+      const due = plan.filter((item) => item.dueAt <= now && !fired.current.has(key(item)));
       if (due.length > 0) {
-        const ids = new Set(due.map(({ id }) => id));
-        ids.forEach((id) => fired.current.add(id));
-        callbacks.current.clearReminders(ids);
-        callbacks.current.notify(due.map(({ id, title }) => ({ id, title })));
+        for (const item of due) fired.current.add(key(item));
+        latest.current.clearReminders(new Map(due.map(({ id, dueAt }) => [id, dueAt])));
+        latest.current.notify(due);
       }
-      const next = pending.reduce((earliest, { at }) => at > now ? Math.min(earliest, at) : earliest, Infinity);
-      if (Number.isFinite(next)) timer = window.setTimeout(check, Math.min(60_000, next - now));
+      const next = plan.find(({ dueAt }) => dueAt > now);
+      if (next) timer = window.setTimeout(check, Math.min(60_000, next.dueAt - now));
     };
     check();
     window.addEventListener("focus", check);
@@ -82,5 +76,5 @@ export function useScheduledReminders(
       window.removeEventListener("focus", check);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [enabled, scheduledTodos, todos]);
+  }, [plan]);
 }

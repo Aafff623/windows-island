@@ -1,0 +1,20 @@
+.island-agent-tabs {
+  display: flex;
+  flex: 0 0 28px;
+  gap: var(--space-xs);
+  align-items: center;
+}
+
+.island-agent-tabs button {
+  padding: var(--space-xs) var(--space-sm);
+  color: var(--text-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--corner-xs);
+  cursor: pointer;
+}
+
+.island-agent-tabs button[aria-pressed="true"] {
+  color: var(--text-1);
+  background: var(--color-white-a08);
+}

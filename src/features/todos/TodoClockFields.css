@@ -1,0 +1,42 @@
+.todo-clock-fields {
+  position: relative;
+  flex: 0 0 auto;
+  color: var(--text-2);
+  font-size: calc(11px * var(--island-font-scale, 1));
+}
+
+.todo-clock-fields summary {
+  display: grid;
+  place-items: center;
+  padding: var(--space-xs);
+  cursor: pointer;
+}
+
+.todo-clock-fields summary::-webkit-details-marker { display: none; }
+
+.todo-clock-fields div {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + var(--space-xs));
+  right: 0;
+  display: grid;
+  gap: var(--space-sm) var(--space-md);
+  width: max-content;
+  max-width: min(200px, 80vw);
+  padding: var(--space-sm);
+  border: 1px solid var(--color-white-a08);
+  border-radius: var(--corner-xs);
+  background: var(--island-background-color, #2f2f37);
+}
+
+.todo-clock-fields label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.todo-clock-fields label input {
+  width: auto;
+  font-size: inherit;
+}

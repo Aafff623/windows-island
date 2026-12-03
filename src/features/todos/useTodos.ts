@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { createTodoId, loadCurrentTodoDate, loadDailyNote, saveCurrentTodoDate, saveDailyNote } from "./storage";
-import type { TodoItem, TodoPageMode } from "./types";
+import { useCallback, useEffect, useState } from "react";
+import { createTodoId, DAILY_NOTE_STORAGE_KEY, loadCurrentTodoDate, loadDailyNote, loadTodoArchives, saveCurrentTodoDate, saveDailyNote, subscribeTodoStorage } from "./storage";
+import type { TodoClock, TodoItem, TodoPageMode } from "./types";
+import { normalizeTodoClock } from "./schedule";
 import type { TodoTimer } from "./timer";
 import { useTodoArchives } from "./useTodoArchives";
 import { useTodoList } from "./useTodoList";
@@ -9,7 +10,6 @@ import { useTodoRollover } from "./useTodoRollover";
 import { useTodoSaving } from "./useTodoSaving";
 import { normalizeReminderAt, reminderAt } from "./scheduledReminder";
 import { useScheduledReminders } from "./useScheduledReminders";
-import { TODOS_CHANGED_EVENT } from "./assistantTools";
 
 type TodosOptions = {
   carryOverIncompleteTodos: boolean;
@@ -46,16 +46,11 @@ export function useTodos({
     onTimerExpired?.();
   }, [onTimerExpired]);
   const list = useTodoList(onStartTodo, handleTimerExpired, todoTimerEnabled, rotateTodos, onTimerReminder, timerReminder);
-  const timerTodoIds = useMemo(() => list.timers.map((timer) => timer.todoId), [list.timers]);
   const { todos, setTodos, setDraftTodo, activeTodoId, setActiveTodoIds } = list;
   const [dailyNote, setDailyNote] = useState(loadDailyNote);
   const [currentTodoDate, setCurrentTodoDate] =
     useState<string>(loadCurrentTodoDate);
-  useEffect(() => {
-    const reload = () => setDailyNote(loadDailyNote());
-    window.addEventListener(TODOS_CHANGED_EVENT, reload);
-    return () => window.removeEventListener(TODOS_CHANGED_EVENT, reload);
-  }, []);
+  useEffect(() => subscribeTodoStorage(DAILY_NOTE_STORAGE_KEY, () => setDailyNote(loadDailyNote())), []);
   const [reminderTitles, setReminderTitles] = useState<string[]>([]);
   const notifyScheduled = useCallback((fired: { id: string; title: string }[]) => {
     setReminderTitles(fired.map(({ title }) => title));
@@ -64,10 +59,10 @@ export function useTodos({
   }, [onScheduledReminder]);
   const { scheduledTodos, scheduleTodo, deleteScheduledTodo, clearScheduledReminders } =
     useScheduledTodos(currentTodoDate, setTodos);
-  const clearReminders = useCallback((ids: ReadonlySet<string>) => {
-    setTodos((current) => current.map((todo) => ids.has(todo.id) && todo.remindAt !== undefined
+  const clearReminders = useCallback((due: ReadonlyMap<string, number>) => {
+    setTodos((current) => current.map((todo) => todo.remindAt !== undefined && due.get(todo.id) === todo.remindAt
       ? { ...todo, remindAt: undefined } : todo));
-    clearScheduledReminders(ids);
+    clearScheduledReminders(due);
   }, [clearScheduledReminders, setTodos]);
   useScheduledReminders(todos, scheduledTodos, scheduledReminders, clearReminders, notifyScheduled);
   useEffect(() => {
@@ -75,25 +70,30 @@ export function useTodos({
     const timer = window.setTimeout(() => setReminderTitles([]), 12_000);
     return () => window.clearTimeout(timer);
   }, [reminderTitles]);
-  const { archives, upsertArchive } = useTodoArchives();
+  const { archives, upsertArchive, updateArchiveNote } = useTodoArchives();
+  const changeCalendarNote = useCallback((date: string, note: string) => {
+    if (date === currentTodoDate) setDailyNote(note);
+    else updateArchiveNote(date, note);
+  }, [currentTodoDate, updateArchiveNote]);
   // Day the next added todo is for; null is the list's own day.
   const [draftDate, setDraftDate] = useState<string | null>(null);
   const draftTodo = list.draftTodo;
   const addListTodo = list.addTodo;
 
-  const addTodo = useCallback((time?: string, endDate?: string) => {
+  const addTodo = useCallback((time?: string, endDate?: string, clock?: TodoClock) => {
     const title = draftTodo.trim();
     if (!title) return;
     const startDate = draftDate && draftDate > currentTodoDate ? draftDate : currentTodoDate;
     const alarm = scheduledReminders ? reminderAt(startDate, time) : undefined;
     const span = endDate && endDate > startDate ? endDate : undefined;
+    const actualClock = normalizeTodoClock(clock, !span);
 
     if (startDate > currentTodoDate) {
-      scheduleTodo(title, startDate, alarm, span);
+      scheduleTodo(title, startDate, alarm, span, actualClock);
       setDraftTodo("");
-    } else if (span) {
+    } else if (span || actualClock.startTime || actualClock.endTime) {
       setTodos((current) => [{
-        id: createTodoId(), title, completed: false, startDate, endDate: span,
+        id: createTodoId(), title, completed: false, startDate, ...(span ? { endDate: span } : {}), ...actualClock,
         createdAt: Date.now(), ...normalizeReminderAt(alarm),
       }, ...current]);
       setDraftTodo("");
@@ -132,18 +132,20 @@ export function useTodos({
 
   // From the calendar: today's list gets it at the top, a later day schedules it.
   const addTodoForDay = useCallback(
-    (title: string, date: string, time?: string, endDate?: string) => {
+    (title: string, date: string, time?: string, endDate?: string, clock?: TodoClock) => {
       const trimmed = title.trim();
       if (!trimmed || date < currentTodoDate) return;
       const alarm = scheduledReminders ? reminderAt(date, time) : undefined;
       const span = endDate && endDate > date ? endDate : undefined;
+      const actualClock = normalizeTodoClock(clock, !span);
       if (date > currentTodoDate) {
-        scheduleTodo(trimmed, date, alarm, span);
+        scheduleTodo(trimmed, date, alarm, span, actualClock);
         return;
       }
       setTodos((current) => [{
         id: createTodoId(), title: trimmed, completed: false, createdAt: Date.now(),
-        ...(span ? { startDate: date, endDate: span } : {}),
+        ...(span || actualClock.startTime || actualClock.endTime ? { startDate: date, ...actualClock } : {}),
+        ...(span ? { endDate: span } : {}),
         ...normalizeReminderAt(alarm),
       }, ...current]);
     },
@@ -153,12 +155,12 @@ export function useTodos({
   const startDay = useCallback(
     (nextDate: string, carriedTodos: TodoItem[]) => {
       setTodos(carriedTodos);
-      setDailyNote("");
-      setActiveTodoIds((ids) => ids.filter((id) => list.timers.some((timer) => timer.todoId === id) && carriedTodos.some((todo) => todo.id === id)));
+      setDailyNote(loadTodoArchives().find((archive) => archive.date === nextDate)?.dailyNote ?? "");
+      setActiveTodoIds((ids) => ids.filter((id) => carriedTodos.some((todo) => todo.id === id)));
       setCurrentTodoDate(nextDate);
       setTodoPageMode("today");
     },
-    [list.timers, setActiveTodoIds, setTodos],
+    [setActiveTodoIds, setTodos],
   );
 
   useTodoRollover({
@@ -166,7 +168,7 @@ export function useTodos({
     todos,
     dailyNote,
     carryOverIncompleteTodos,
-    timerTodoIds,
+    activeTodoIds: list.activeTodoIds,
     saveDirectory,
     saveTodosToDisk,
     fileSyncEnabled,
@@ -226,6 +228,7 @@ export function useTodos({
       onShowDaily: showDaily,
       onShowToday: showToday,
       onDailyNoteChange: setDailyNote,
+      onCalendarNoteChange: changeCalendarNote,
     },
   };
 }

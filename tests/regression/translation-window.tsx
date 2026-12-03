@@ -2,8 +2,10 @@ import "../../src/styles/tokens.css";
 import "../../src/styles/base.css";
 import { act } from "react";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
+import { emit } from "@tauri-apps/api/event";
 import { createRoot } from "react-dom/client";
 import { I18nProvider } from "../../src/i18n";
+import type { ChatMessage } from "../../src/features/ai/api";
 
 // The quick translation window in each colour scheme: ?theme=dark|light|system (the island
 // settings' colorScheme). With ?test=1 it checks the window follows the scheme and stays readable.
@@ -11,10 +13,17 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const query = new URLSearchParams(location.search);
 const theme = query.get("theme") ?? "dark";
 localStorage.setItem("fly-island-settings", JSON.stringify({ colorScheme: theme }));
+localStorage.setItem("fly-island-llm-providers", JSON.stringify({
+  providers: [{ id: "test", name: "Test", baseUrl: "http://localhost:1234", model: "mock", requiresKey: false }],
+  defaultProviderId: "test",
+}));
+localStorage.setItem("fly-island-ai-preferences", JSON.stringify({ mode: "translate" }));
+const requests: { requestId: string; messages: ChatMessage[] }[] = [];
 mockWindows("translation");
-mockIPC((command) => {
+mockIPC((command, args) => {
   switch (command) {
-    case "has_translation_secret": return true;
+    case "has_llm_secret": return false;
+    case "start_ai_stream": requests.push(args as (typeof requests)[number]); return undefined;
     case "set_translation_shortcut": return "Ctrl+Alt+T";
     case "read_translation_clipboard": return "";
     default: return null;
@@ -50,6 +59,44 @@ if (query.has("test")) {
   check(document.documentElement.dataset.theme === expected, `窗口按配色写入 data-theme=${expected}`);
   check(expected === "light" ? surface > 0.8 : surface < 0.05, `窗口底色跟随配色（亮度 ${surface.toFixed(2)}）`);
   check(contrast >= 7, `文字和底色的对比度足够（${contrast.toFixed(1)}:1）`);
+  await act(async () => document.querySelectorAll<HTMLButtonElement>(".ai-panel__mode")[3].click());
+  const input = document.querySelector<HTMLTextAreaElement>(".ai-panel__input")!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, "Show today's note");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => document.querySelector<HTMLButtonElement>(".ai-panel__primary")!.click());
+  const first = requests[0]?.requestId;
+  check(first, "免密钥供应商可以发起管家对话");
+  if (first) {
+    await act(async () => {
+      await emit("ai-stream", { type: "delta", requestId: first, seq: 1, channel: "content", text: "Checking" });
+      await emit("ai-stream", {
+        type: "done", requestId: first, finishReason: "tool_calls",
+        toolCalls: [{ id: "note", name: "get_daily_note", arguments: "{}" }],
+      });
+    });
+    const next = requests[1];
+    check(next?.messages.some((message) => message.tool_call_id === "note")
+      && next.messages.some((message) => message.role === "assistant" && message.content === "Checking"),
+    "管家回传工具结果和同一轮正文");
+    if (next) {
+      await act(async () => {
+        await emit("ai-stream", { type: "delta", requestId: next.requestId, seq: 1, channel: "content", text: "Here is your note" });
+        await emit("ai-stream", { type: "done", requestId: next.requestId, finishReason: "stop", toolCalls: [] });
+      });
+      check(document.querySelector(".ai-panel__chat")?.textContent?.includes("Here is your note"), "管家显示后续流式正文");
+      await act(async () => document.querySelectorAll<HTMLButtonElement>(".ai-panel__mode")[0].click());
+      check(!document.querySelector(".ai-panel__translation")?.textContent?.includes("Checking"), "管家正文不会混进翻译");
+      localStorage.setItem("fly-island-ai-prompts", JSON.stringify({ translate: "Use a brief glossary." }));
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, "Translate this");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await act(async () => document.querySelector<HTMLButtonElement>(".ai-panel__primary")!.click());
+      check(requests[2]?.messages[0]?.content === "Use a brief glossary.", "翻译请求使用已保存的专属提示词");
+    }
+  }
   const results = document.getElementById("results")!;
   const failed = messages.some((line) => line.startsWith("FAIL"));
   results.textContent = `${messages.join("\n")}\n${failed ? "FAILED" : "ALL PASS"}`;

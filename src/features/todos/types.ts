@@ -1,6 +1,9 @@
 export type TodoPageMode = "today" | "daily" | "upcoming" | "calendar" | "linear";
 
-export type TodoItem = {
+/** Optional wall-clock times on the task's local start and end dates. */
+export type TodoClock = { startTime?: string; endTime?: string };
+
+export type TodoItem = TodoClock & {
   id: string;
   title: string;
   completed: boolean;
@@ -17,7 +20,7 @@ export type TodoItem = {
 };
 
 /** A todo planned for a later day; it joins that day's list when the day arrives. */
-export type ScheduledTodo = {
+export type ScheduledTodo = TodoClock & {
   id: string;
   title: string;
   /** Local start date, YYYY-MM-DD. */

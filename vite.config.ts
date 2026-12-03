@@ -38,7 +38,7 @@ export default defineConfig(async ({ command }) => ({
       : undefined,
     watch: {
       // The packager writes locked temporary ZIPs, which the Windows watcher cannot open.
-      ignored: ["**/src-tauri/**", "**/artifacts/plugins/**"],
+      ignored: ["**/src-tauri/**", "**/artifacts/plugins/**", "**/temp/**"],
     },
   },
   // The settings search loads this on first use; pre-bundling it keeps Vite from reloading the

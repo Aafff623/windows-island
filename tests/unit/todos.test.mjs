@@ -142,7 +142,9 @@ test("due scheduled todos are split off in date order and keep their ids", async
   const { due, later } = splitDueTodos(todos, "2026-11-05");
   assert.deepEqual(due.map((todo) => todo.id), ["a", "b"]);
   assert.deepEqual(later.map((todo) => todo.id), ["c"]);
-  assert.deepEqual(toTodoItems(due)[0], { id: "a", title: "missed", completed: false, createdAt: 1 });
+  assert.deepEqual(toTodoItems(due, "2026-11-05")[0], {
+    id: "a", title: "missed", completed: false, createdAt: 1, startDate: due[0].date, delayed: true,
+  });
 });
 
 test("stored scheduled todos drop invalid entries and sort by date", async () => {

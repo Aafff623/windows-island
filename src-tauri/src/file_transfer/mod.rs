@@ -9,7 +9,6 @@ mod sending;
 mod service;
 
 use std::{
-    collections::HashMap,
     path::PathBuf,
     sync::{Arc, Mutex, OnceLock},
 };
@@ -92,7 +91,7 @@ pub struct TransferRecord {
     pub files: Vec<HistoryFile>,
     pub total_bytes: u64,
     pub finished_at: i64,
-    /// `completed` or `failed`.
+    /// `completed`, `failed` or `cancelled`.
     pub outcome: String,
 }
 
@@ -105,8 +104,10 @@ struct HistoryFileData {
 #[derive(Clone, Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FileTransferSnapshot {
+    pub revision: u64,
     pub alias: String,
     pub port: u16,
+    pub configured_port: u16,
     pub receive_dir: String,
     pub running: bool,
     pub error: Option<String>,
@@ -122,17 +123,15 @@ pub(crate) struct State {
     pub settings: TransferSettings,
     pub identity: Identity,
     pub settings_path: PathBuf,
+    pub active_alias: String,
     pub devices: Vec<TransferDevice>,
     pub queue: Vec<QueuedFile>,
     pub send: Option<SendState>,
-    pub receive: Option<ReceiveRequestView>,
-    pub receive_saved: Vec<HistoryFile>,
-    pub receive_pending: usize,
-    pub receive_ended: bool,
-    pub receive_finalized: bool,
+    receive: Option<receiving::ReceiveSession>,
     pub running: bool,
     pub error: Option<String>,
     pub port: u16,
+    revision: u64,
     pub history: Vec<TransferRecord>,
     pub last_transfer: Option<TransferRecord>,
     pub history_path: PathBuf,
@@ -143,7 +142,6 @@ pub(crate) struct Service {
     pub state: Mutex<State>,
     pub discovery: Mutex<Option<Arc<localsend::discovery::DiscoveryHandle>>>,
     pub server: Mutex<Option<Arc<localsend::http::server::ServerHandle>>>,
-    pub pending: Mutex<HashMap<String, oneshot::Sender<localsend::http::server::v2::PrepareUploadDecisionV2>>>,
     pub cancel: Mutex<Option<CancellationToken>>,
     pub server_stop: Mutex<Option<oneshot::Sender<()>>>,
     pub discovery_stop: Mutex<Option<oneshot::Sender<()>>>,
@@ -157,15 +155,17 @@ pub(crate) fn service() -> Result<Arc<Service>, String> {
 
 fn snapshot_of(state: &State) -> FileTransferSnapshot {
     FileTransferSnapshot {
+        revision: state.revision,
         alias: state.settings.alias.clone(),
         port: state.port,
+        configured_port: state.settings.port,
         receive_dir: state.settings.receive_dir.clone(),
         running: state.running,
         error: state.error.clone(),
         devices: state.devices.clone(),
         queue: state.queue.clone(),
         send: state.send.clone(),
-        receive: state.receive.clone(),
+        receive: state.receive.as_ref().map(|session| session.view.clone()),
         history: state.history.iter().take(20).cloned().collect(),
         last_transfer: state.last_transfer.clone().or_else(|| state.history.first().cloned()),
     }
@@ -176,10 +176,13 @@ pub(crate) fn snapshot(service: &Service) -> Result<FileTransferSnapshot, String
 }
 
 pub(crate) fn emit_snapshot(service: &Service) {
-    if let Ok(snapshot) = snapshot(service) {
-        if let Err(error) = service.app.emit(FILE_TRANSFER_CHANGED_EVENT, snapshot) {
-            eprintln!("failed to emit file transfer snapshot: {error}");
-        }
+    let snapshot = {
+        let Ok(mut state) = service.state.lock() else { return };
+        state.revision += 1;
+        snapshot_of(&state)
+    };
+    if let Err(error) = service.app.emit(FILE_TRANSFER_CHANGED_EVENT, snapshot) {
+        eprintln!("failed to emit file transfer snapshot: {error}");
     }
 }
 
@@ -190,20 +193,24 @@ pub fn get_file_transfer_state() -> Result<FileTransferSnapshot, String> {
 }
 
 #[tauri::command]
-pub fn enqueue_file_transfer_paths(paths: Vec<String>) -> Result<FileTransferSnapshot, String> {
+pub async fn enqueue_file_transfer_paths(paths: Vec<String>) -> Result<FileTransferSnapshot, String> {
     let service = service()?;
+    let items = tauri::async_runtime::spawn_blocking(move || {
+        paths.into_iter().map(|raw| {
+            let path = PathBuf::from(&raw);
+            let metadata = std::fs::metadata(&path).map_err(|error| format!("无法读取文件 {raw}：{error}"))?;
+            if !metadata.is_file() {
+                return Err(format!("暂不支持文件夹：{raw}"));
+            }
+            let name = path.file_name().and_then(|name| name.to_str()).unwrap_or("file").to_string();
+            Ok(QueuedFile { id: uuid::Uuid::new_v4().to_string(), path: raw, name, size: metadata.len() })
+        }).collect::<Result<Vec<_>, String>>()
+    }).await.map_err(|error| error.to_string())??;
     let mut state = service.state.lock().map_err(|_| "文件传输状态不可用。".to_string())?;
-    for raw in paths {
-        let path = PathBuf::from(&raw);
-        let metadata = std::fs::metadata(&path).map_err(|error| format!("无法读取文件 {raw}：{error}"))?;
-        if !metadata.is_file() {
-            return Err(format!("暂不支持文件夹：{raw}"));
+    for item in items {
+        if !state.queue.iter().any(|queued| queued.path == item.path) {
+            state.queue.push(item);
         }
-        if state.queue.iter().any(|item| item.path == raw) {
-            continue;
-        }
-        let name = path.file_name().and_then(|name| name.to_str()).unwrap_or("file").to_string();
-        state.queue.push(QueuedFile { id: uuid::Uuid::new_v4().to_string(), path: raw, name, size: metadata.len() });
     }
     drop(state);
     emit_snapshot(&service);
@@ -260,63 +267,78 @@ pub fn cancel_file_transfer_send() -> Result<bool, String> {
 #[tauri::command]
 pub fn answer_file_transfer_receive(session_id: String, accepted: bool) -> Result<FileTransferSnapshot, String> {
     let service = service()?;
-    let sender = service.pending.lock().map_err(|_| "接收请求状态不可用。".to_string())?.remove(&session_id);
-    let Some(sender) = sender else { return Err("这条接收请求已经失效。".to_string()); };
+    let mut state = service.state.lock().map_err(|_| "接收请求状态不可用。".to_string())?;
+    let session = state.receive.as_mut().filter(|session| session.view.session_id == session_id)
+        .ok_or_else(|| "这条接收请求已经失效。".to_string())?;
+    let sender = session.decision.take().ok_or_else(|| "这条接收请求已经处理。".to_string())?;
     let decision = if accepted {
-        let ids = service.state.lock().map(|state| state.receive.as_ref()
-            .filter(|request| request.session_id == session_id)
-            .map(|request| request.files.iter().map(|file| file.id.clone()).collect())
-            .unwrap_or_default()).unwrap_or_default();
+        let ids = session.view.files.iter().map(|file| file.id.clone()).collect();
         localsend::http::server::v2::PrepareUploadDecisionV2::Accept(ids)
     } else {
         localsend::http::server::v2::PrepareUploadDecisionV2::Decline
     };
-    sender.send(decision).map_err(|_| "接收方已经断开。".to_string())?;
-    if let Ok(mut state) = service.state.lock() {
-        if accepted {
-            if let Some(request) = state.receive.as_mut() {
-                request.accepted = true;
-            }
-        } else {
-            state.receive = None;
-        }
+    let sent = sender.send(decision).is_ok();
+    if accepted && sent {
+        receiving::mark_accepted(session);
+    } else {
+        state.receive = None;
     }
+    drop(state);
     emit_snapshot(&service);
+    if !sent { return Err("发送方已经断开。".to_string()); }
     snapshot(&service)
 }
 
 #[tauri::command]
-pub fn set_file_transfer_settings(alias: String, port: u16, receive_dir: String) -> Result<FileTransferSnapshot, String> {
+pub async fn cancel_file_transfer_receive(session_id: String) -> Result<FileTransferSnapshot, String> {
     let service = service()?;
-    let mut state = service.state.lock().map_err(|_| "文件传输状态不可用。".to_string())?;
+    if !receiving::cancel_receive(&service, &session_id).await {
+        return Err("这条接收请求已经结束。".to_string());
+    }
+    snapshot(&service)
+}
+
+#[tauri::command]
+pub async fn set_file_transfer_settings(alias: String, port: u16, receive_dir: String) -> Result<FileTransferSnapshot, String> {
+    let service = service()?;
     let alias = alias.trim();
     if alias.is_empty() { return Err("设备名称不能为空。".to_string()); }
     if port < 1024 && port != 0 { return Err("端口需要大于 1023，或使用 0 自动分配。".to_string()); }
     let dir = receive_dir.trim();
     if dir.is_empty() { return Err("接收目录不能为空。".to_string()); }
-    state.settings.alias = alias.chars().take(40).collect();
-    state.settings.port = port;
-    state.settings.receive_dir = dir.to_string();
-    identity::save_settings(&state.settings_path, &state.settings)?;
-    drop(state);
+    let settings = TransferSettings { alias: alias.chars().take(40).collect(), port, receive_dir: dir.to_owned() };
+    let for_write = Arc::clone(&service);
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut state = for_write.state.lock().map_err(|_| "文件传输状态不可用。".to_string())?;
+        identity::save_settings(&state.settings_path, &settings)?;
+        state.settings = settings;
+        Ok::<(), String>(())
+    }).await.map_err(|error| error.to_string())??;
     emit_snapshot(&service);
     snapshot(&service)
 }
 
 
-/// Appends a completed transfer to the persisted history and refreshes the UI.
+/// Serializes updates so an older snapshot cannot overwrite newer history.
 pub(crate) fn record_transfer(service: &Service, record: TransferRecord) {
-    let (history_path, history) = {
+    {
         let Ok(mut state) = service.state.lock() else { return };
         state.history.insert(0, record.clone());
         state.history.truncate(50);
         state.last_transfer = Some(record);
-        (state.history_path.clone(), state.history.clone())
-    };
-    if let Ok(text) = serde_json::to_string_pretty(&HistoryFileData { history }) {
-        let _ = std::fs::write(history_path, text);
+        let result = serde_json::to_vec_pretty(&HistoryFileData { history: state.history.clone() })
+            .map_err(|error| error.to_string())
+            .and_then(|bytes| identity::write_json(&state.history_path, &bytes).map_err(|error| error.to_string()));
+        if let Err(error) = result {
+            state.error = Some(format!("无法保存文件传输历史：{error}"));
+        }
     }
     emit_snapshot(service);
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok()
+        .and_then(|duration| i64::try_from(duration.as_millis()).ok()).unwrap_or(0)
 }
 
 pub(crate) fn copy_paths_to_clipboard(paths: &[String]) -> Result<(), String> {
@@ -330,15 +352,20 @@ pub(crate) fn copy_paths_to_clipboard(paths: &[String]) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn reveal_file_transfer_path(path: String) -> Result<(), String> {
-    tauri_plugin_opener::reveal_item_in_dir(&path).map_err(|error| format!("无法打开所在文件夹：{error}"))
+pub async fn reveal_file_transfer_path(path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        tauri_plugin_opener::reveal_item_in_dir(&path).map_err(|error| format!("无法打开所在文件夹：{error}"))
+    }).await.map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
-pub fn open_file_transfer_receive_dir() -> Result<(), String> {
+pub async fn open_file_transfer_receive_dir() -> Result<(), String> {
     let service = service()?;
     let dir = service.state.lock().map_err(|_| "文件传输状态不可用。".to_string())?.settings.receive_dir.clone();
-    tauri_plugin_opener::open_path(dir, None::<&str>).map_err(|error| format!("无法打开接收目录：{error}"))
+    tauri::async_runtime::spawn_blocking(move || {
+        std::fs::create_dir_all(&dir).map_err(|error| format!("无法创建接收目录：{error}"))?;
+        tauri_plugin_opener::open_path(dir, None::<&str>).map_err(|error| format!("无法打开接收目录：{error}"))
+    }).await.map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -376,14 +403,12 @@ pub fn init(app: &AppHandle) {
     let service = Arc::new(Service {
         app: app.clone(),
         state: Mutex::new(State {
-            settings, identity, settings_path,
+            active_alias: settings.alias.clone(), settings, identity, settings_path,
             devices: Vec::new(), queue: Vec::new(), send: None, receive: None,
-            receive_saved: Vec::new(), receive_pending: 0, receive_ended: false, receive_finalized: false,
-            running: false, error: None, port, history, last_transfer: None, history_path,
+            running: false, error: None, port, revision: 0, history, last_transfer: None, history_path,
         }),
         discovery: Mutex::new(None),
         server: Mutex::new(None),
-        pending: Mutex::new(HashMap::new()),
         cancel: Mutex::new(None),
         server_stop: Mutex::new(None),
         discovery_stop: Mutex::new(None),
@@ -411,6 +436,7 @@ macro_rules! tauri_commands {
             crate::file_transfer::refresh_file_transfer_devices,
             crate::file_transfer::send_file_transfer,
             crate::file_transfer::cancel_file_transfer_send,
+            crate::file_transfer::cancel_file_transfer_receive,
             crate::file_transfer::answer_file_transfer_receive,
             crate::file_transfer::set_file_transfer_settings,
             crate::file_transfer::reveal_file_transfer_path,

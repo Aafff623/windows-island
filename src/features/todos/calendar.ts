@@ -1,9 +1,9 @@
-import { addDays } from "./schedule.ts";
+import { addDays, isDateString } from "./schedule.ts";
 import { withoutUpdateTodo } from "./updateTodo.ts";
-import type { ScheduledTodo, TodoArchive, TodoItem } from "./types";
+import type { ScheduledTodo, TodoArchive, TodoClock, TodoItem } from "./types";
 
 /** A todo as the calendar shows it on its day. */
-export type CalendarTodo = {
+export type CalendarTodo = TodoClock & {
   id: string;
   title: string;
   completed: boolean;
@@ -14,15 +14,13 @@ export type CalendarTodo = {
   endDate?: string;
 };
 
-/** Longest span the calendar expands, so a corrupt date cannot freeze the UI. */
-const MAX_SPAN_DAYS = 90;
-
 /** The inclusive dates from `start` to `end`; empty when either is invalid or the order is wrong. */
 export function datesBetween(start: string, end: string): string[] {
-  if (!start || !end || start > end) return [];
+  if (!isDateString(start) || !isDateString(end) || start > end) return [];
   const dates: string[] = [];
-  for (let date = start; date <= end && dates.length < MAX_SPAN_DAYS; date = addDays(date, 1)) {
+  for (let date = start; date <= end; date = addDays(date, 1)) {
     dates.push(date);
+    if (date === end) break;
   }
   return dates;
 }
@@ -91,68 +89,70 @@ export function collectCalendarTodos({
   scheduledTodos: ScheduledTodo[];
 }): Map<string, CalendarTodo[]> {
   const days = new Map<string, CalendarTodo[]>();
-  const add = (date: string, items: CalendarTodo[]) => {
-    if (items.length === 0) return;
-    const existing = days.get(date) ?? [];
-    const seen = new Set(existing.map((item) => item.id));
-    const next = items.filter((item) => {
-      if (seen.has(item.id)) return false;
-      seen.add(item.id);
-      return true;
-    });
-    if (next.length > 0) days.set(date, [...existing, ...next]);
+  const completion = new Map<string, boolean>();
+  const add = (date: string, item: CalendarTodo) => {
+    const existing = days.get(date);
+    if (!existing) { days.set(date, [item]); return; }
+    const index = existing.findIndex((other) => other.id === item.id);
+    if (index === -1) existing.push(item);
+    else existing[index] = item;
   };
   const fromList = (items: TodoItem[]): CalendarTodo[] =>
-    withoutUpdateTodo(items).map(({ id, title, completed, startDate, endDate }) => ({
+    withoutUpdateTodo(items).map(({ id, title, completed, startDate, endDate, startTime, endTime }) => ({
       id, title, completed, scheduled: false,
       ...(startDate ? { startDate, ...(endDate ? { endDate } : {}) } : {}),
+      ...(startTime ? { startTime } : {}), ...(endTime ? { endTime } : {}),
     }));
   const addSpan = (item: CalendarTodo, fallbackDate: string) => {
+    completion.set(item.id, item.completed);
     const start = item.startDate ?? fallbackDate;
     const end = item.endDate && item.endDate >= start ? item.endDate : start;
-    for (const date of datesBetween(start, end)) add(date, [item]);
+    for (const date of datesBetween(start, end)) add(date, item);
+    if (fallbackDate < start || fallbackDate > end) add(fallbackDate, item);
   };
   const addScheduled = (todo: ScheduledTodo) => {
     const end = todo.endDate && todo.endDate >= todo.date ? todo.endDate : todo.date;
     const item: CalendarTodo = {
       id: todo.id, title: todo.title, completed: false, scheduled: true,
       ...(todo.endDate ? { startDate: todo.date, endDate: todo.endDate } : {}),
+      ...(todo.startTime ? { startTime: todo.startTime } : {}), ...(todo.endTime ? { endTime: todo.endTime } : {}),
     };
-    for (const date of datesBetween(todo.date, end)) add(date, [item]);
+    for (const date of datesBetween(todo.date, end)) add(date, item);
   };
 
+  for (const todo of scheduledTodos) addScheduled(todo);
   const seenArchiveDates = new Set<string>();
-  for (const archive of archives) {
+  for (const archive of [...archives].sort((a, b) => a.date.localeCompare(b.date))) {
     if (archive.date === currentDate || seenArchiveDates.has(archive.date)) continue;
     seenArchiveDates.add(archive.date);
     for (const item of fromList(archive.todos)) addSpan(item, archive.date);
   }
   for (const item of fromList(todos)) addSpan(item, currentDate);
-  for (const todo of scheduledTodos) addScheduled(todo);
+  for (const items of days.values()) {
+    for (const [index, item] of items.entries()) {
+      const completed = completion.get(item.id);
+      if (completed !== undefined && completed !== item.completed) items[index] = { ...item, completed };
+    }
+  }
   return days;
 }
 
 export type CalendarRangeDay = { date: string; items: CalendarTodo[] };
 
-/** The days in `[start, end]` that have at least one todo, in date order. */
-export function collectCalendarRange(days: Map<string, CalendarTodo[]>, start: string, end: string): CalendarRangeDay[] {
-  return datesBetween(start, end)
-    .map((date) => ({ date, items: days.get(date) ?? [] }))
-    .filter((day) => day.items.length > 0);
+/** Days in the selected range that contain a task or a note, in date order. */
+export function collectCalendarRange(days: Map<string, CalendarTodo[]>, start: string, end: string, notes?: Map<string, string>): CalendarRangeDay[] {
+  const dates = new Set([...days.keys(), ...notes?.keys() ?? []]);
+  return [...dates].filter((date) => date >= start && date <= end && (days.get(date)?.length || notes?.get(date)?.trim()))
+    .sort().map((date) => ({ date, items: days.get(date) ?? [] }));
 }
 
 /** Totals for a range, counting a multi-day task once by id. */
 export function rangeTotals(range: CalendarRangeDay[]) {
-  const seen = new Set<string>();
-  let total = 0;
-  let done = 0;
+  const latest = new Map<string, boolean>();
   for (const day of range) {
     for (const item of day.items) {
-      if (seen.has(item.id)) continue;
-      seen.add(item.id);
-      total += 1;
-      if (item.completed) done += 1;
+      latest.set(item.id, item.completed);
     }
   }
-  return { total, done };
+  return { total: latest.size, done: [...latest.values()].filter(Boolean).length };
 }

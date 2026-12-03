@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "../../i18n";
 import { dayHeading, rangeTotals, type CalendarRangeDay } from "./calendar";
 import type { CalendarTodo } from "./calendar";
+import { todoClockLabel } from "./schedule";
 import "./TodoRangeDetail.css";
 
 /** A read-only date-range view: each day's tasks and daily note, grouped by date. */
@@ -51,7 +52,7 @@ export function TodoRangeDetail({
                   {day.items.map((item: CalendarTodo) => (
                     <li key={item.id} className={item.completed ? "todo-range-detail__item todo-range-detail__item--done" : "todo-range-detail__item"}>
                       <span aria-hidden="true">{item.completed ? "✓" : "○"}</span>
-                      <span>{item.title}</span>
+                      <span>{[todoClockLabel(item), item.title].filter(Boolean).join(" · ")}</span>
                     </li>
                   ))}
                 </ul>

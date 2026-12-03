@@ -2,15 +2,12 @@
 
 use std::{
     collections::{BTreeMap, HashMap},
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc, Mutex, OnceLock,
-    },
+    sync::{Mutex, OnceLock},
 };
 
 use serde::Serialize;
 use tauri::{Emitter, WebviewWindow};
-use tokio::sync::Notify;
+use tokio_util::sync::CancellationToken;
 
 use super::client;
 
@@ -37,31 +34,25 @@ pub enum StreamEvent {
     Cancelled { request_id: String },
 }
 
-struct Active {
-    cancel: Arc<Notify>,
-    stopped: AtomicBool,
-}
+static ACTIVE: OnceLock<Mutex<HashMap<String, CancellationToken>>> = OnceLock::new();
 
-static ACTIVE: OnceLock<Mutex<HashMap<String, Arc<Active>>>> = OnceLock::new();
-
-fn registry() -> &'static Mutex<HashMap<String, Arc<Active>>> {
+fn registry() -> &'static Mutex<HashMap<String, CancellationToken>> {
     ACTIVE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-fn register(request_id: &str) -> Arc<Active> {
-    let active = Arc::new(Active { cancel: Arc::new(Notify::new()), stopped: AtomicBool::new(false) });
-    if let Ok(mut map) = registry().lock() {
-        map.insert(request_id.to_string(), active.clone());
-    }
-    active
+pub(super) fn register(request_id: &str) -> Result<CancellationToken, String> {
+    let mut map = registry().lock().map_err(|_| "模型请求状态不可用。".to_string())?;
+    if map.contains_key(request_id) { return Err("请求已在运行。".to_string()); }
+    let token = CancellationToken::new();
+    map.insert(request_id.to_owned(), token.clone());
+    Ok(token)
 }
 
 pub fn cancel(request_id: &str) -> bool {
     let Some(active) = registry().lock().ok().and_then(|map| map.get(request_id).cloned()) else {
         return false;
     };
-    active.stopped.store(true, Ordering::Release);
-    active.cancel.notify_waiters();
+    active.cancel();
     true
 }
 
@@ -77,9 +68,13 @@ fn emit(window: &WebviewWindow, event: &StreamEvent) {
     }
 }
 
-pub async fn run(window: WebviewWindow, request_id: String, url: reqwest::Url, secret: String, body: serde_json::Value) {
-    let active = register(&request_id);
-    let result = run_inner(&window, &request_id, url, &secret, &body, &active).await;
+pub async fn run(window: WebviewWindow, request_id: String, url: reqwest::Url, secret: Option<String>, body: serde_json::Value, token: CancellationToken) {
+    let result = tokio::select! {
+        biased;
+        _ = token.cancelled() => Ok(StreamEnd::Cancelled),
+        result = run_inner(&window, &request_id, url, secret.as_deref(), &body) => result,
+    };
+    unregister(&request_id);
     match result {
         Ok(StreamEnd::Cancelled) => emit(&window, &StreamEvent::Cancelled { request_id: request_id.clone() }),
         Ok(StreamEnd::Done { finish_reason, tool_calls, usage }) => emit(&window, &StreamEvent::Done {
@@ -87,7 +82,6 @@ pub async fn run(window: WebviewWindow, request_id: String, url: reqwest::Url, s
         }),
         Err(message) => emit(&window, &StreamEvent::Error { request_id: request_id.clone(), message }),
     }
-    unregister(&request_id);
 }
 
 enum StreamEnd {
@@ -105,16 +99,13 @@ async fn run_inner(
     window: &WebviewWindow,
     request_id: &str,
     url: reqwest::Url,
-    secret: &str,
+    secret: Option<&str>,
     body: &serde_json::Value,
-    active: &Active,
 ) -> Result<StreamEnd, String> {
     let http = client::client(std::time::Duration::from_secs(300))?;
-    let response = http
-        .post(url)
-        .bearer_auth(secret)
-        .json(body)
-        .send()
+    let request = http.post(url).json(body);
+    let request = if let Some(secret) = secret { request.bearer_auth(secret) } else { request };
+    let response = request.send()
         .await
         .map_err(|error| format!("无法连接模型服务：{error}"))?;
     let status = response.status();
@@ -131,13 +122,7 @@ async fn run_inner(
     let mut usage = None;
 
     loop {
-        if active.stopped.load(Ordering::Acquire) {
-            return Ok(StreamEnd::Cancelled);
-        }
-        tokio::select! {
-            _ = active.cancel.notified() => return Ok(StreamEnd::Cancelled),
-            chunk = response.chunk() => {
-                match chunk {
+                match response.chunk().await {
                     Ok(Some(bytes)) => {
                         buffer.extend_from_slice(&bytes);
                         while let Some(event) = next_event(&mut buffer) {
@@ -147,7 +132,7 @@ async fn run_inner(
                             }
                             let Ok(value) = serde_json::from_str::<serde_json::Value>(&data) else { continue };
                             if let Some(error) = value.get("error") {
-                                return Err(format!("模型返回错误：{error}"));
+                                return Err(format!("模型返回错误：{}", client::redact(&error.to_string(), secret, 500)));
                             }
                             if let Some(choice) = value.get("choices").and_then(|choices| choices.get(0)) {
                                 if let Some(delta) = choice.get("delta") {
@@ -177,12 +162,15 @@ async fn run_inner(
                                 usage = Some(next_usage.clone());
                             }
                         }
+                        if buffer.len() > 1_048_576 {
+                            return Err("模型返回了过长的流式事件。".to_string());
+                        }
+                        tokio::task::yield_now().await;
                     }
-                    Ok(None) => return Ok(StreamEnd::Done { finish_reason, tool_calls: finish_calls(calls), usage }),
+                    Ok(None) if finish_reason.is_some() => return Ok(StreamEnd::Done { finish_reason, tool_calls: finish_calls(calls), usage }),
+                    Ok(None) => return Err("模型连接在回复完成前关闭。".to_string()),
                     Err(error) => return Err(format!("模型连接中断：{error}")),
                 }
-            }
-        }
     }
 }
 
@@ -192,14 +180,19 @@ fn finish_calls(calls: BTreeMap<usize, ToolBuilder>) -> Vec<ToolCall> {
 
 /// Takes one SSE event (bytes through the blank line) from the front of the buffer.
 fn next_event(buffer: &mut Vec<u8>) -> Option<String> {
-    let (position, width) = if let Some(position) = buffer.windows(4).position(|window| window == b"\r\n\r\n") {
-        (position, 4)
-    } else {
-        let position = buffer.windows(2).position(|window| window == b"\n\n")?;
-        (position, 2)
-    };
-    let event = String::from_utf8_lossy(&buffer[..position]).to_string();
-    buffer.drain(..position + width);
+    let mut start = 0;
+    let mut boundary = None;
+    for (index, byte) in buffer.iter().enumerate() {
+        if *byte != b'\n' { continue; }
+        if start == index || (start + 1 == index && buffer[start] == b'\r') {
+            boundary = Some((start, index + 1));
+            break;
+        }
+        start = index + 1;
+    }
+    let (position, end) = boundary?;
+    let event = String::from_utf8_lossy(&buffer[..position]).trim_end_matches(['\r', '\n']).to_owned();
+    buffer.drain(..end);
     Some(event)
 }
 
@@ -229,5 +222,17 @@ mod tests {
     fn data_lines_join_and_comments_are_ignored() {
         assert_eq!(event_data("event: x\ndata: {\"a\":1}"), Some("{\"a\":1}".to_string()));
         assert_eq!(event_data(": ping"), None);
+    }
+
+    #[test]
+    fn mixed_events_and_split_utf8_stay_in_order() {
+        let mut buffer = b"data: one\n\ndata: two\r\n\r\ndata: ".to_vec();
+        buffer.extend_from_slice(&"中".as_bytes()[..1]);
+        assert_eq!(event_data(&next_event(&mut buffer).expect("first")).as_deref(), Some("one"));
+        assert_eq!(event_data(&next_event(&mut buffer).expect("second")).as_deref(), Some("two"));
+        assert_eq!(next_event(&mut buffer), None);
+        buffer.extend_from_slice(&"中".as_bytes()[1..]);
+        buffer.extend_from_slice(b"\r\n\n");
+        assert_eq!(event_data(&next_event(&mut buffer).expect("third")).as_deref(), Some("中"));
     }
 }

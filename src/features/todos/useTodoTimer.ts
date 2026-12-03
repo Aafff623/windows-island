@@ -13,7 +13,7 @@ export function useTodoTimer(todos: TodoItem[], activeIds: string[], primaryId: 
   const announced = useRef(new Set<string>());
   const timers = useMemo(() => enabled ? storedTimers.filter((timer) => activeIds.includes(timer.todoId))
     .map((round) => remindersEnabled ? round : withoutTodoReminder(round)) : [], [activeIds, enabled, remindersEnabled, storedTimers]);
-  const timer = timers.find((round) => round.todoId === primaryId) ?? timers[0] ?? null;
+  const timer = timers.find((round) => round.todoId === primaryId) ?? null;
 
   const chooseDuration = useCallback((id: string, minutes: number) => {
     if (!isTodoDuration(minutes)) return;

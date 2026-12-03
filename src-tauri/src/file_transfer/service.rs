@@ -28,7 +28,7 @@ fn client_info(alias: &str, fingerprint: &str) -> ClientInfo {
 pub(super) async fn start(service: Arc<Service>) {
     let (alias, port, cert, key, fingerprint) = {
         let Ok(state) = service.state.lock() else { return };
-        (state.settings.alias.clone(), state.settings.port, state.identity.cert_pem.clone(), state.identity.key_pem.clone(), state.identity.fingerprint.clone())
+        (state.active_alias.clone(), state.port, state.identity.cert_pem.clone(), state.identity.key_pem.clone(), state.identity.fingerprint.clone())
     };
     let tls = TlsConfig { cert: cert.clone(), private_key: key.clone() };
     let (server_tx, server_rx) = mpsc::channel(32);

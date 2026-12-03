@@ -1,4 +1,4 @@
-import { useId, useMemo, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "../../i18n";
 import { dayHeading, relativeDay } from "./calendar";
 import "./TodoDayDetail.css";
@@ -8,6 +8,7 @@ export function TodoDayDetail({
   date,
   today,
   note,
+  onNoteChange,
   calendarNote,
   summary,
   composer,
@@ -17,6 +18,7 @@ export function TodoDayDetail({
   today: string;
   /** The daily note for this date, shown under the task list. */
   note?: string;
+  onNoteChange?: (value: string) => void;
   calendarNote?: string;
   summary?: string;
   composer?: ReactNode;
@@ -24,6 +26,7 @@ export function TodoDayDetail({
 }) {
   const t = useTranslation();
   const titleId = useId();
+  const [editingNote, setEditingNote] = useState(false);
   const formats = useMemo(() => ({
     date: new Intl.DateTimeFormat(t.localeTag, { year: "numeric", month: "short", day: "numeric" }),
     weekday: new Intl.DateTimeFormat(t.localeTag, { weekday: "short" }),
@@ -61,7 +64,12 @@ export function TodoDayDetail({
       >
         {hasTodos ? children : <p className="todo-day-detail__empty">{t.notebook.noTodosOnDay}</p>}
       </div>
-      {note?.trim() ? <p className="todo-day-detail__note">{note}</p> : null}
+      {editingNote && onNoteChange ? <textarea className="todo-day-detail__note" value={note ?? ""}
+        aria-label={t.notebook.dailyNoteLabel} onChange={(event) => onNoteChange(event.currentTarget.value)} />
+        : note?.trim() ? <p className="todo-day-detail__note">{note}</p> : null}
+      {onNoteChange && <button type="button" className="todo-day-detail__note-toggle" aria-pressed={editingNote} onClick={() => setEditingNote((value) => !value)}>
+        {editingNote ? t.notebook.mdPreview : `${t.notebook.mdEdit} · ${t.notebook.dailyNoteLabel}`}
+      </button>}
     </section>
   );
 }

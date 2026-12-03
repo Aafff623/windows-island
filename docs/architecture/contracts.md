@@ -313,11 +313,14 @@ Antigravity 额度缓存升级为版本 2，在原字段外增加 `fiveHour`、`
 
 ## 2026-12-02 统一 LLM、提醒与文件传输
 
-- `fly-island-llm-providers`：`{ providers: [{ id, name, presetId, baseUrl, model, requiresKey }], defaultProviderId }`，不含密钥。API Key 保存在 Windows Credential Manager service `com.ainativeisland.app.llm`，account 为 provider id；读取失败时回退旧的 `com.ainativeisland.app.translation` 条目。
+- `fly-island-llm-providers`：`{ providers: [{ id, name, presetId, baseUrl, model, requiresKey }], defaultProviderId }`。API Key 保存在 Windows Credential Manager service `com.ainativeisland.app.llm`，account 为 provider id。当前条目缺失时兼容旧翻译条目，删除密钥同时清除该 ID 的兼容条目。空供应商列表属于有效配置。
 - `fly-island-ai-preferences`：`{ mode: "translate" | "chat" | "explain" | "butler", providerId, source, target }`。
-- LLM 命令：`has_llm_secret`、`save_llm_secret`、`delete_llm_secret`、`test_llm_provider`、`start_ai_stream`、`cancel_ai_stream`；事件 `ai-stream`，payload 为 `delta | done | error | cancelled`，带 `requestId`。
+- `fly-island-ai-prompts`：按 `translate`、`chat`、`explain` 保存自定义系统提示词。缺失或留空的模式使用内置提示词。
+- LLM 命令：`has_llm_secret`、`save_llm_secret`、`delete_llm_secret`、`test_llm_provider`、`start_ai_stream`、`cancel_ai_stream`。连接测试和流式请求接受可选的 `requiresKey`，默认使用凭据。事件 `ai-stream` 的 payload 为 `delta | done | error | cancelled`，带 `requestId`。
+- 日程：`TodoItem` 和 `ScheduledTodo` 接受可选的本地 `startTime`、`endTime`（`HH:mm`），同一天的截止时刻不得早于开始时刻。`fly-island-active-todos` 保存活跃项 ID，`fly-island-todo-timers` 保存各自的计时进度，原单项键仍保存主项以兼容旧数据。模板键为 `fly-island-note-templates`。调用 `open_markdown_note(content, title)` 返回临时 Markdown 副本的路径。
 - Todo 提醒命令：`sync_todo_reminders(revision, enabled, items)`、`get_todo_reminder_state`；事件 `todo-reminder-fired`，payload `{ id, title, dueAt, missed }`。`items` 为 `{ id, title, dueAt }`，只是前端 localStorage 的只读镜像。
-- 文件传输历史：`app_data_dir()/file-transfer/history.json` 保存最近 50 次发送/接收记录。接收完成后文件以 CF_HDROP 文件列表写入剪贴板，QcClip/资源管理器可直接粘贴；`reveal_file_transfer_path`、`open_file_transfer_receive_dir`、`copy_file_transfer_paths_to_clipboard` 提供历史与手动复制入口。
-- 文件传输命令：`get_file_transfer_state`、`enqueue_file_transfer_paths`、`remove_file_transfer_item`、`clear_file_transfer_queue`、`refresh_file_transfer_devices`、`send_file_transfer`、`cancel_file_transfer_send`、`answer_file_transfer_receive`、`set_file_transfer_settings`；事件 `file-transfer-changed` 携带完整快照。
-- 文件传输身份与设置：`app_data_dir()/file-transfer/identity.json`（证书、私钥、fingerprint）与 `settings.json`（alias、port、receiveDir）。默认接收目录为 Downloads/AI Native Island；默认端口 53317，占用时回退系统分配端口并在快照中报告实际端口。
-- LocalSend 协议与 TLS 由 `src-tauri/vendor/localsend-core`（官方 Apache-2.0）负责；本产品不新增公网 WebRTC、云盘中转或自定义传输协议。
+- `get_message_source_status`：返回六个桌面消息源的 `{ source, running }`；邮箱连接状态由 IMAP 服务提供。
+- 文件传输历史：`app_data_dir()/file-transfer/history.json` 保存最近 50 条记录，状态为 `completed | failed | cancelled`，文件列表只含实际传成的文件。已落盘文件以 CF_HDROP 文件列表写入剪贴板。`reveal_file_transfer_path`、`open_file_transfer_receive_dir`、`copy_file_transfer_paths_to_clipboard` 提供查看和手动复制。
+- 文件传输命令：`get_file_transfer_state`、`enqueue_file_transfer_paths`、`remove_file_transfer_item`、`clear_file_transfer_queue`、`refresh_file_transfer_devices`、`send_file_transfer`、`cancel_file_transfer_send`、`cancel_file_transfer_receive`、`answer_file_transfer_receive`、`set_file_transfer_settings`。事件 `file-transfer-changed` 携带完整快照，按 `revision` 判定新旧，接收进度为整批字节数。
+- 文件传输身份与设置：`app_data_dir()/file-transfer/identity.json`（证书、私钥、fingerprint）与 `settings.json`（alias、port、receiveDir）。默认接收目录为 Downloads/AI Native Island。快照的 `configuredPort` 是保存的端口，`port` 是监听端口。默认 53317，占用时由系统分配端口。设备名和端口重启后生效。
+- LocalSend 协议与 TLS 由 `src-tauri/vendor/localsend-core` 负责，Windows 安装包包含 Apache-2.0 许可。发送端为 HTTPS 对端校验证书指纹。接收端关闭网页分享，使用 Core 要求客户端证书的 HTTPS 模式。

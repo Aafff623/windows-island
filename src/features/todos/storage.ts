@@ -29,6 +29,20 @@ export const TODO_REMIND_MINUTES_STORAGE_KEY = "fly-island-todo-remind-minutes";
 export const TODO_DATE_STORAGE_KEY = "fly-island-current-date";
 export const TODO_ARCHIVE_STORAGE_KEY = "fly-island-archives";
 export const DAILY_NOTE_STORAGE_KEY = "fly-island-daily-note";
+export const TODOS_CHANGED_EVENT = "fly-island-todos-changed";
+
+/** Same-window tool mutations dispatch an event, while another WebView writes shared storage. */
+export function subscribeTodoStorage(key: string, reload: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === key || event.key === null) reload();
+  };
+  window.addEventListener(TODOS_CHANGED_EVENT, reload);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(TODOS_CHANGED_EVENT, reload);
+    window.removeEventListener("storage", onStorage);
+  };
+}
 // Settings for exporting archives; they stay in localStorage.
 export const TODO_SAVE_DIRECTORY_STORAGE_KEY = "fly-island-save-directory";
 export const TODO_SAVE_DIRECTORY_CHANGED_EVENT = "fly-island-todo-save-directory-changed";
@@ -42,7 +56,7 @@ export function loadScheduledTodos(): ScheduledTodo[] {
 }
 
 export function saveScheduledTodos(todos: ScheduledTodo[]) {
-  writeString(SCHEDULED_TODOS_STORAGE_KEY, JSON.stringify(todos));
+  return writeString(SCHEDULED_TODOS_STORAGE_KEY, JSON.stringify(todos));
 }
 
 export function loadTodos(): TodoItem[] {
@@ -149,7 +163,7 @@ export function hasStoredSaveDirectory() {
 }
 
 export function saveTodos(todos: TodoItem[]) {
-  writeString(TODOS_STORAGE_KEY, JSON.stringify(withoutUpdateTodo(todos)));
+  return writeString(TODOS_STORAGE_KEY, JSON.stringify(withoutUpdateTodo(todos)));
 }
 
 export function saveActiveTodoId(activeTodoId: string | null) {
@@ -162,7 +176,7 @@ export function saveActiveTodoId(activeTodoId: string | null) {
 }
 
 export function saveDailyNote(dailyNote: string) {
-  writeString(DAILY_NOTE_STORAGE_KEY, dailyNote);
+  return writeString(DAILY_NOTE_STORAGE_KEY, dailyNote);
 }
 
 export function saveCurrentTodoDate(date: string) {
@@ -170,7 +184,7 @@ export function saveCurrentTodoDate(date: string) {
 }
 
 export function saveTodoArchives(archives: TodoArchive[]) {
-  writeString(TODO_ARCHIVE_STORAGE_KEY, JSON.stringify(archives.map((archive) => ({ ...archive, todos: withoutUpdateTodo(archive.todos) }))));
+  return writeString(TODO_ARCHIVE_STORAGE_KEY, JSON.stringify(archives.map((archive) => ({ ...archive, todos: withoutUpdateTodo(archive.todos) }))));
 }
 
 export function loadLastSavedSignature() {

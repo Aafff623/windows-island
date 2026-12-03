@@ -1,11 +1,8 @@
 import { getLocalDateString } from "../../utils/date.ts";
-import { createTodoId, loadCurrentTodoDate, loadDailyNote, loadScheduledTodos, loadTodoArchives, loadTodos, saveDailyNote, saveScheduledTodos, saveTodoArchives, saveTodos } from "./storage.ts";
-import { normalizeEndDate, sortScheduledTodos } from "./schedule.ts";
+import { createTodoId, loadCurrentTodoDate, loadDailyNote, loadScheduledTodos, loadTodoArchives, loadTodos, saveDailyNote, saveScheduledTodos, saveTodoArchives, saveTodos, TODOS_CHANGED_EVENT } from "./storage.ts";
+import { isDateString, normalizeEndDate, normalizeTodoClock, sortScheduledTodos } from "./schedule.ts";
 import { normalizeReminderAt } from "./scheduledReminder.ts";
 import type { ScheduledTodo, TodoArchive, TodoItem } from "./types.ts";
-import { isDateString } from "./schedule.ts";
-
-export const TODOS_CHANGED_EVENT = "fly-island-todos-changed";
 
 export function notifyTodosChanged() {
   window.dispatchEvent(new Event(TODOS_CHANGED_EVENT));
@@ -40,6 +37,8 @@ export const TODO_TOOLS = [
           title: { type: "string" },
           date: { type: "string", description: "YYYY-MM-DD" },
           endDate: { type: "string", description: "YYYY-MM-DD, optional" },
+          startTime: { type: "string", description: "Local start time, HH:mm, optional" },
+          endTime: { type: "string", description: "Local due time, HH:mm, optional" },
           remindAt: { type: "string", description: "Local date and time, e.g. 2026-12-03T15:00" },
         },
       },
@@ -92,11 +91,14 @@ function argString(args: Args, key: string) {
 }
 
 function localDate(value: string) {
-  return isDateString(value) ? value : getLocalDateString();
+  if (!value) return getLocalDateString();
+  if (!isDateString(value)) throw new Error("date must be a valid YYYY-MM-DD");
+  return value;
 }
 
 function reminderTime(value: string): number | undefined {
   if (!value) return undefined;
+  if (!isDateString(value.slice(0, 10))) return undefined;
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) {
     const timestamp = new Date(value).getTime();
     return Number.isSafeInteger(timestamp) ? timestamp : undefined;
@@ -118,25 +120,33 @@ function listRange(args: Args) {
   const start = argString(args, "startDate") || undefined;
   const end = argString(args, "endDate") || undefined;
   const filter = argString(args, "completed");
-  const rows: { id: string; title: string; date: string; endDate?: string; completed: boolean; remindAt?: number; scheduled: boolean }[] = [];
-  for (const todo of loadTodos()) {
-    if (!inRange(today, todo.endDate, start, end)) continue;
-    if (filter === "done" && !todo.completed || filter === "open" && todo.completed) continue;
-    rows.push({ id: todo.id, title: todo.title, date: todo.startDate ?? today, ...(todo.endDate ? { endDate: todo.endDate } : {}), completed: todo.completed, ...(todo.remindAt ? { remindAt: todo.remindAt } : {}), scheduled: false });
+  if (start && !isDateString(start) || end && !isDateString(end) || start && end && start > end) {
+    return { ok: false, error: "invalid date range" };
   }
+  const rows = new Map<string, { id: string; title: string; date: string; endDate?: string; completed: boolean; remindAt?: number; scheduled: boolean }>();
+  const archives = loadTodoArchives();
   for (const todo of loadScheduledTodos()) {
     if (!inRange(todo.date, todo.endDate, start, end)) continue;
-    if (filter === "done") continue;
-    rows.push({ id: todo.id, title: todo.title, date: todo.date, ...(todo.endDate ? { endDate: todo.endDate } : {}), completed: false, ...(todo.remindAt ? { remindAt: todo.remindAt } : {}), scheduled: true });
+    rows.set(todo.id, { ...todo, completed: false, scheduled: true });
   }
-  for (const archive of loadTodoArchives()) {
-    for (const todo of archive.todos) {
-      if (!inRange(archive.date, todo.endDate, start, end)) continue;
-      if (filter === "done" && !todo.completed || filter === "open" && todo.completed) continue;
-      rows.push({ id: todo.id, title: todo.title, date: archive.date, ...(todo.endDate ? { endDate: todo.endDate } : {}), completed: todo.completed, ...(todo.remindAt ? { remindAt: todo.remindAt } : {}), scheduled: false });
+  const add = (todos: TodoItem[], day: string) => {
+    for (const todo of todos) {
+      if (todo.kind === "update") continue;
+      const date = todo.startDate ?? day;
+      if (!rows.has(todo.id) && !inRange(date, todo.endDate, start, end) && !inRange(day, undefined, start, end)) continue;
+      rows.set(todo.id, { ...todo, date, scheduled: false });
     }
+  };
+  for (const archive of [...archives].sort((a, b) => a.date.localeCompare(b.date))) {
+    if (archive.date !== today) add(archive.todos, archive.date);
   }
-  return rows.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+  add(loadTodos(), today);
+  const todos = [...rows.values()].filter((todo) => filter === "done" ? todo.completed : filter === "open" ? !todo.completed : true)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+  const notes = [...archives.filter((archive) => archive.date !== today), { date: today, dailyNote: loadDailyNote() }]
+    .filter(({ date, dailyNote }) => dailyNote.trim() && inRange(date, undefined, start, end))
+    .map(({ date, dailyNote }) => ({ date, content: dailyNote }));
+  return { ok: true, todos, notes };
 }
 
 function createTodo(args: Args) {
@@ -144,22 +154,32 @@ function createTodo(args: Args) {
   if (!title) return { ok: false, error: "title is required" };
   const today = loadCurrentTodoDate() || getLocalDateString();
   const date = localDate(argString(args, "date"));
-  const endDate = normalizeEndDate(date, argString(args, "endDate"));
-  const remindAt = reminderTime(argString(args, "remindAt"));
+  const rawEnd = argString(args, "endDate");
+  const endDate = normalizeEndDate(date, rawEnd);
+  const rawReminder = argString(args, "remindAt");
+  const remindAt = reminderTime(rawReminder);
+  if (rawEnd && !endDate) return { ok: false, error: "invalid end date" };
+  if (rawReminder && !remindAt) return { ok: false, error: "invalid reminder time" };
+  const startTime = argString(args, "startTime");
+  const endTime = argString(args, "endTime");
+  const clock = normalizeTodoClock({ startTime, endTime }, !endDate || endDate === date);
+  if ((startTime && !clock.startTime) || (endTime && !clock.endTime)) return { ok: false, error: "invalid start or due time" };
   const id = createTodoId();
   if (date > today) {
-    const todo: ScheduledTodo = { id, title, date, createdAt: Date.now(), ...(endDate ? { endDate } : {}), ...normalizeReminderAt(remindAt) };
-    saveScheduledTodos(sortScheduledTodos([...loadScheduledTodos(), todo]));
+    const todo: ScheduledTodo = { id, title, date, createdAt: Date.now(), ...(endDate ? { endDate } : {}), ...clock, ...normalizeReminderAt(remindAt) };
+    if (!saveScheduledTodos(sortScheduledTodos([...loadScheduledTodos(), todo]))) return { ok: false, error: "could not save the scheduled todo" };
   } else {
     const todo: TodoItem = {
       id, title, completed: false, createdAt: Date.now(),
-      ...(endDate ? { startDate: date, endDate } : {}),
+      startDate: date, ...(endDate ? { endDate } : {}),
+      ...((endDate ?? date) < today ? { delayed: true } : {}),
+      ...clock,
       ...normalizeReminderAt(remindAt),
     };
-    saveTodos([todo, ...loadTodos()]);
+    if (!saveTodos([todo, ...loadTodos()])) return { ok: false, error: "could not save the todo" };
   }
   notifyTodosChanged();
-  return { ok: true, id, title, date, endDate: endDate ?? null, remindAt: remindAt ?? null };
+  return { ok: true, id, title, date, endDate: endDate ?? null, ...clock, remindAt: remindAt ?? null };
 }
 
 function updateTodo(args: Args) {
@@ -168,26 +188,22 @@ function updateTodo(args: Args) {
   const completed = typeof args.completed === "boolean" ? args.completed : undefined;
   const newTitle = argString(args, "newTitle");
   const reminderRaw = argString(args, "remindAt");
-  const reminder = reminderRaw ? reminderTime(reminderRaw) : null;
-  let found = false;
-  const apply = <T extends TodoItem | ScheduledTodo>(todo: T): T => {
-    if ((id && todo.id !== id) || (!id && todo.title !== title)) return todo;
-    found = true;
-    return {
-      ...todo,
-      ...(newTitle ? { title: newTitle } : {}),
-      ...(completed !== undefined && "completed" in todo ? { completed } : {}),
-      ...(reminder === null ? {} : reminder ? { remindAt: reminder } : { remindAt: undefined }),
-    } as T;
-  };
-  const todos = loadTodos().map(apply);
-  const scheduled = loadScheduledTodos().map(apply);
-  if (found) {
-    saveTodos(todos);
-    saveScheduledTodos(sortScheduledTodos(scheduled));
-    notifyTodosChanged();
-  }
-  return found ? { ok: true, id: id || title } : { ok: false, error: "todo not found" };
+  const reminder = reminderTime(reminderRaw);
+  if (reminderRaw && reminder === undefined) return { ok: false, error: "invalid reminder time" };
+  const todos = loadTodos();
+  const scheduled = loadScheduledTodos();
+  const matching = [...todos, ...scheduled].filter((todo) =>
+    (id ? todo.id === id : todo.title === title) && (!("kind" in todo) || todo.kind !== "update"));
+  if (matching.length !== 1) return { ok: false, error: matching.length ? "more than one task matches, use an id" : "todo not found" };
+  const task = matching[0];
+  const changes = { ...(newTitle ? { title: newTitle } : {}), ...(typeof args.remindAt === "string" ? { remindAt: reminder } : {}) };
+  if (!("completed" in task) && completed !== undefined) return { ok: false, error: "a scheduled task can be completed after it starts" };
+  const saved = "completed" in task
+    ? saveTodos(todos.map((todo) => todo.id === task.id ? { ...todo, ...changes, completed: completed ?? todo.completed } : todo))
+    : saveScheduledTodos(sortScheduledTodos(scheduled.map((todo) => todo.id === task.id ? { ...todo, ...changes } : todo)));
+  if (!saved) return { ok: false, error: "could not update the todo" };
+  notifyTodosChanged();
+  return { ok: true, id: task.id };
 }
 
 function noteFor(date: string) {
@@ -197,16 +213,19 @@ function noteFor(date: string) {
 
 function saveNote(args: Args) {
   const date = localDate(argString(args, "date"));
-  const content = argString(args, "content");
+  if (typeof args.content !== "string") return { ok: false, error: "content is required" };
+  const content = args.content;
   if (date === (loadCurrentTodoDate() || getLocalDateString())) {
-    saveDailyNote(content);
+    if (!saveDailyNote(content)) return { ok: false, error: "could not save the daily note" };
   } else {
     const archives = loadTodoArchives();
     const existing = archives.find((archive) => archive.date === date);
     const next: TodoArchive = existing
       ? { ...existing, dailyNote: content, savedAt: Date.now() }
       : { date, todos: [], dailyNote: content, savedAt: Date.now(), savedToDisk: false };
-    saveTodoArchives([next, ...archives.filter((archive) => archive.date !== date)].sort((a, b) => b.date.localeCompare(a.date)));
+    if (!saveTodoArchives([next, ...archives.filter((archive) => archive.date !== date)].sort((a, b) => b.date.localeCompare(a.date)))) {
+      return { ok: false, error: "could not save the daily note" };
+    }
   }
   notifyTodosChanged();
   return { ok: true, date, content };
@@ -223,7 +242,7 @@ export function executeTodoTool(name: string, rawArguments: string) {
   }
   try {
     switch (name) {
-      case "list_todos": return { ok: true, todos: listRange(args) };
+      case "list_todos": return listRange(args);
       case "create_todo": return createTodo(args);
       case "update_todo": return updateTodo(args);
       case "get_daily_note": {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "../../i18n";
 import { collectCalendarTodos } from "./calendar";
 import { TodoCalendar } from "./TodoCalendar";
@@ -6,10 +6,10 @@ import { ScheduledTodoList } from "./ScheduledTodoList";
 import { TodoNotebookTasks } from "./TodoNotebookTasks";
 import { TodoLinearBoard } from "./TodoLinearBoard";
 import { MarkdownNoteEditor } from "./MarkdownNoteEditor";
-import { allTemplates, loadCustomTemplates, renderTemplate } from "./noteTemplates";
+import { allTemplates, loadCustomTemplates, NOTE_TEMPLATES_KEY, renderTemplate } from "./noteTemplates";
 import { openMarkdownNote } from "./api";
 import { TodoNotebookTopline } from "./TodoNotebookTopline";
-import type { ScheduledTodo, TodoArchive, TodoItem, TodoPageMode } from "./types";
+import type { ScheduledTodo, TodoArchive, TodoClock, TodoItem, TodoPageMode } from "./types";
 import type { TodoDuration, TodoDurations, TodoTimer } from "./timer";
 import { withoutUpdateTodo } from "./updateTodo";
 import "./TodoNotebook.css";
@@ -52,6 +52,7 @@ export function TodoNotebook({
   onShowDaily,
   onShowToday,
   onDailyNoteChange,
+  onCalendarNoteChange,
 }: {
   todos: TodoItem[];
   dailyNote: string;
@@ -79,12 +80,12 @@ export function TodoNotebook({
   scheduledTodos: ScheduledTodo[];
   onDraftChange: (value: string) => void;
   onDraftDateChange: (date: string | null) => void;
-  onAddTodo: (time?: string) => void;
+  onAddTodo: (time?: string, endDate?: string, clock?: TodoClock) => void;
   onShowUpcoming: () => void;
   onShowCalendar: () => void;
   onShowLinear: () => void;
   /** Adds to today's list, or schedules for a later day. */
-  onAddTodoForDay: (title: string, date: string, time?: string) => void;
+  onAddTodoForDay: (title: string, date: string, time?: string, endDate?: string, clock?: TodoClock) => void;
   onDeleteScheduledTodo: (id: string) => void;
   onToggleTodo: (id: string) => void;
   onUpdateTodo: (id: string, title: string) => void;
@@ -94,10 +95,19 @@ export function TodoNotebook({
   onShowDaily: () => void;
   onShowToday: () => void;
   onDailyNoteChange: (value: string) => void;
+  onCalendarNoteChange?: (date: string, note: string) => void;
 }) {
   const t = useTranslation();
   const [noteExpanded, setNoteExpanded] = useState(false);
-  const templates = useMemo(() => allTemplates(loadCustomTemplates()), []);
+  const [noteError, setNoteError] = useState("");
+  const [templates, setTemplates] = useState(() => allTemplates(loadCustomTemplates()));
+  useEffect(() => {
+    const refresh = (event: StorageEvent) => {
+      if (event.key === NOTE_TEMPLATES_KEY || event.key === null) setTemplates(allTemplates(loadCustomTemplates()));
+    };
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, []);
   const calendarTodos = useMemo(
     () => pageMode === "calendar" ? collectCalendarTodos({ archives, todos, currentDate, scheduledTodos }) : null,
     [archives, currentDate, pageMode, scheduledTodos, todos],
@@ -172,18 +182,23 @@ export function TodoNotebook({
             expanded={noteExpanded}
             onExpand={() => setNoteExpanded(true)}
             onCollapse={() => setNoteExpanded(false)}
-            onExternal={() => void openMarkdownNote(dailyNote, `${currentDate}-note`).catch((error: unknown) => console.error("Failed to open note", error))}
+            onExternal={() => {
+              setNoteError("");
+              void openMarkdownNote(dailyNote, `${currentDate}-note`).catch((error: unknown) => setNoteError(String(error)));
+            }}
           />
+          {noteError && <p role="alert">{noteError}</p>}
         </div>
       ) : pageMode === "upcoming" ? (
         <ScheduledTodoList todos={scheduledTodos} onDelete={onDeleteScheduledTodo} showReminders={scheduledReminders} />
       ) : pageMode === "linear" ? (
-        <TodoLinearBoard todos={todos} onToggle={onToggleTodo} onStart={(id) => onStartTodo(id)} />
+        <TodoLinearBoard todos={todos} activeTodoIds={activeTodoIds} onToggle={onToggleTodo} onStart={(id) => onStartTodo(id)} />
       ) : calendarTodos ? (
         <TodoCalendar
           today={currentDate}
           dayTodos={calendarTodos}
           notes={dayNotes}
+          onNoteChange={onCalendarNoteChange}
           scheduledReminders={scheduledReminders}
           onAddTodoForDay={onAddTodoForDay}
           onDeleteScheduled={onDeleteScheduledTodo}

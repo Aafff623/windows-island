@@ -6,7 +6,8 @@ import { Plus } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { TodoDatePicker } from "./TodoDatePicker";
 import { TodoListItem } from "./TodoListItem";
-import type { TodoItem } from "./types";
+import type { TodoClock, TodoItem } from "./types";
+import { TodoClockFields } from "./TodoClockFields";
 import type { TodoDuration, TodoDurations, TodoTimer } from "./timer";
 import { useTodoNotebookEditing } from "./useTodoNotebookEditing";
 import { useTodoListHeight } from "./useTodoListHeight";
@@ -59,7 +60,7 @@ export function TodoNotebookTasks({
   scrollStartRows: number;
   onDraftChange: (value: string) => void;
   onDraftDateChange: (date: string | null) => void;
-  onAddTodo: (time?: string, endDate?: string) => void;
+  onAddTodo: (time?: string, endDate?: string, clock?: TodoClock) => void;
   onToggleTodo: (id: string) => void;
   onUpdateTodo: (id: string, title: string) => void;
   onStartTodo: (id: string, duration?: TodoDuration, remindMinutes?: number) => void;
@@ -69,6 +70,7 @@ export function TodoNotebookTasks({
   const t = useTranslation();
   const [time, setTime] = useState("");
   const [endDate, setEndDate] = useState<string | null>(null);
+  const [clock, setClock] = useState<TodoClock>({});
   const [archiveOpen, setArchiveOpen] = useState(false);
   const listRef = useTodoListHeight(displayedTodos, onListHeightChange);
   const openBase = displayedTodos.filter((todo) => !todo.completed);
@@ -130,9 +132,10 @@ export function TodoNotebookTasks({
         className="todo-form todo-form--dated"
         onSubmit={(event) => {
           event.preventDefault();
-          onAddTodo(scheduledReminders ? time : undefined, endDate ?? undefined);
+          onAddTodo(scheduledReminders ? time : undefined, endDate ?? undefined, clock);
           setTime("");
           setEndDate(null);
+          setClock({});
         }}
       >
         <button type="submit" className="todo-form__submit" aria-label={t.notebook.addTodo}>
@@ -149,6 +152,7 @@ export function TodoNotebookTasks({
         {scheduledReminders && <input type="time" className="todo-reminder-time"
           aria-label={t.notebook.reminderTime} title={t.notebook.reminderTime}
           value={time} onChange={(event) => setTime(event.currentTarget.value)} />}
+        <TodoClockFields value={clock} onChange={setClock} sameDay={!endDate || endDate <= (draftDate ?? currentDate)} />
       </form>
       {scheduledReminders && reminderTitles.length > 0 && <div className="todo-reminder-banner" role="status">
         {t.notebook.reminderDue(reminderTitles.join(t.localeTag.startsWith("zh") || t.localeTag.startsWith("ja") ? "、" : ", "))}

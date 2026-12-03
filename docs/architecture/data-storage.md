@@ -143,5 +143,8 @@ Apple Music 媒体令牌保存在凭据 service `com.ainativeisland.app.apple-mu
 ## 2026-12-02 新增数据
 
 - `fly-island-llm-providers` 与 `fly-island-ai-preferences` 存在 WebView localStorage；LLM API Key 只在 Windows 凭据管理器，绝不进入 localStorage、配置备份或日志。
+- `fly-island-ai-prompts` 存放翻译、问答、概念解释的自定义系统提示词。
 - `app_data_dir()/file-transfer/identity.json` 保存 LocalSend 证书与私钥，`settings.json` 保存设备名、端口和接收目录。接收到的文件写入设置中的接收目录（默认 Downloads/AI Native Island），文件名按本机规则净化并避免覆盖同名文件。
+- `app_data_dir()/file-transfer/history.json` 保存最近 50 条传输结果。接收先写接收目录中的随机临时文件，通过大小和可用的校验和检查后再按原名保存。同名文件追加编号。
+- 待办时间、跨日范围和延期状态保存在日程的 localStorage 数据中。Markdown 导出继续保存任务标题和完成状态，文件同步会保留能够匹配的现有任务元数据。自定义笔记模板存入 `fly-island-note-templates`。外部编辑器打开系统临时目录的唯一 `.md` 副本，同一天可打开多份，外部编辑内容由编辑器保存。
 - 待办提醒不在 Rust 落盘：前端把未完成提醒镜像到内存，进程退出即消失；重启后由前端重新同步，已过期且未触发的提醒会补发一次。

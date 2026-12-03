@@ -26,6 +26,7 @@ export type TestProviderArgs = {
   baseUrl: string;
   model: string;
   apiKey?: string;
+  requiresKey?: boolean;
 };
 
 export function hasLlmSecret(providerId: string) {
@@ -51,6 +52,7 @@ export function startAiStream(args: {
   model: string;
   messages: ChatMessage[];
   options?: Record<string, unknown>;
+  requiresKey?: boolean;
 }) {
   return invoke<void>("start_ai_stream", args);
 }

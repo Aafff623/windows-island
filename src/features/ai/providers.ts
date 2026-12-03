@@ -69,9 +69,11 @@ export function normalizeLlmSettings(value: unknown): LlmSettings {
 }
 
 export function loadLlmSettings(): LlmSettings {
-  const stored = normalizeLlmSettings(readJson(LLM_SETTINGS_KEY));
-  if (stored.providers.length > 0) return stored;
-  return migrateTranslationSettings() ?? stored;
+  const raw = readJson(LLM_SETTINGS_KEY);
+  if (raw && typeof raw === "object" && "providers" in raw && Array.isArray(raw.providers)) return normalizeLlmSettings(raw);
+  const migrated = migrateTranslationSettings();
+  if (migrated) saveLlmSettings(migrated);
+  return migrated ?? EMPTY_LLM_SETTINGS;
 }
 
 export function saveLlmSettings(settings: LlmSettings) {
@@ -108,6 +110,7 @@ export function newProvider(preset: ProviderPreset, existing: readonly LlmProvid
 }
 
 export function providerFor(settings: LlmSettings, id?: string | null): LlmProvider | null {
-  return settings.providers.find((provider) => provider.id === (id ?? settings.defaultProviderId))
+  return settings.providers.find((provider) => provider.id === id)
+    ?? settings.providers.find((provider) => provider.id === settings.defaultProviderId)
     ?? settings.providers[0] ?? null;
 }

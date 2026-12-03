@@ -1,5 +1,5 @@
 import { getLocalDateString } from "../../utils/date.ts";
-import type { ScheduledTodo, TodoItem } from "./types";
+import type { ScheduledTodo, TodoClock, TodoItem } from "./types";
 import { normalizeReminderAt } from "./scheduledReminder.ts";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -37,11 +37,37 @@ export function normalizeEndDate(start: string, end: unknown): string | undefine
   return isDateString(end) && end >= start ? end : undefined;
 }
 
+export function normalizeTodoClock(clock: TodoClock | undefined, sameDay: boolean): TodoClock {
+  const pattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const startTime = typeof clock?.startTime === "string" && pattern.test(clock.startTime) ? clock.startTime : undefined;
+  const endTime = typeof clock?.endTime === "string" && pattern.test(clock.endTime) &&
+    (!sameDay || !startTime || clock.endTime >= startTime) ? clock.endTime : undefined;
+  return { ...(startTime ? { startTime } : {}), ...(endTime ? { endTime } : {}) };
+}
+
+export function todoClockLabel({ startTime, endTime }: TodoClock) {
+  if (startTime && endTime) return startTime === endTime ? startTime : `${startTime} – ${endTime}`;
+  return startTime ?? endTime ?? "";
+}
+
+/** Keep the same task and timer across day boundaries. Only overdue work is delayed. */
+export function rollOverTodos(todos: TodoItem[], nextDate: string, carry: boolean, activeIds: readonly string[]): TodoItem[] {
+  return todos.flatMap((todo) => {
+    if (todo.completed || todo.kind === "update") return [];
+    const inRange = todo.endDate !== undefined && todo.endDate >= nextDate;
+    if (!inRange && !carry && !activeIds.includes(todo.id)) return [];
+    const delayed = !inRange;
+    return [todo.delayed === delayed ? todo : { ...todo, delayed }];
+  });
+}
+
 /** Due scheduled todos as list items, earliest first at the top of the list. */
-export function toTodoItems(todos: ScheduledTodo[]): TodoItem[] {
-  return todos.map(({ id, title, date, endDate, createdAt, remindAt }) => ({
+export function toTodoItems(todos: ScheduledTodo[], today?: string): TodoItem[] {
+  return todos.map(({ id, title, date, endDate, createdAt, remindAt, startTime, endTime }) => ({
     id, title, completed: false,
-    ...(endDate ? { startDate: date, endDate } : {}),
+    startDate: date, ...(endDate ? { endDate } : {}),
+    ...normalizeTodoClock({ startTime, endTime }, !endDate || endDate === date),
+    ...(today && (endDate ?? date) < today ? { delayed: true } : {}),
     createdAt, ...normalizeReminderAt(remindAt),
   }));
 }
@@ -55,6 +81,7 @@ export function normalizeScheduledTodo(value: Partial<ScheduledTodo>): Scheduled
     title,
     date: value.date,
     ...(endDate ? { endDate } : {}),
+    ...normalizeTodoClock(value, !endDate || endDate === value.date),
     ...normalizeReminderAt(value.remindAt),
     createdAt: typeof value.createdAt === "number" ? value.createdAt : 0,
   };

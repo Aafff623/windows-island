@@ -29,6 +29,10 @@ localStorage.setItem(LOCALE_STORAGE_KEY, language === "en" ? "en" : "zh-CN");
 localStorage.setItem("fly-island-current-date", `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`);
 localStorage.setItem("fly-island-detached-settings", "false");
 localStorage.setItem("fly-island-qq-notification-access-requested", "true");
+localStorage.setItem("fly-island-llm-providers", JSON.stringify({
+  providers: [{ id: "demo", name: "Demo", presetId: "custom", baseUrl: "http://127.0.0.1", model: "Demo", requiresKey: false }],
+  defaultProviderId: "demo",
+}));
 // The demo has no About page to open, so the community group's red dots would never go away.
 localStorage.setItem("fly-island-community-invite-seen", "true");
 // A started task shows on the collapsed island ahead of the Agent task, so starting one is visible.

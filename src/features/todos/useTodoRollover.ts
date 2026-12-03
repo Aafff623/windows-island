@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from "react";
 import { getLocalDateString } from "../../utils/date";
 import { getTodoSignature } from "./markdown";
-import { clearLastSavedSignature, createTodoId, loadLastSavedSignature, saveLastSavedSignature } from "./storage";
+import { clearLastSavedSignature, loadLastSavedSignature, saveLastSavedSignature } from "./storage";
+import { rollOverTodos } from "./schedule";
 import type { TodoItem } from "./types";
 
 type TodoRolloverOptions = {
@@ -9,8 +10,8 @@ type TodoRolloverOptions = {
   todos: TodoItem[];
   dailyNote: string;
   carryOverIncompleteTodos: boolean;
-  /** An explicitly running or expired round stays available across midnight until handled. */
-  timerTodoIds?: string[];
+  /** Running tasks stay available across midnight until handled. */
+  activeTodoIds: string[];
   saveDirectory: string;
   fileSyncEnabled?: boolean;
   saveTodosToDisk: (date: string, todoList: TodoItem[], nextDailyNote: string) => Promise<unknown>;
@@ -28,63 +29,57 @@ export function useTodoRollover({
   todos,
   dailyNote,
   carryOverIncompleteTodos,
-  timerTodoIds = [],
+  activeTodoIds,
   saveDirectory,
   fileSyncEnabled = false,
   saveTodosToDisk,
   upsertArchive,
   onStartDay,
 }: TodoRolloverOptions) {
-  const didCheckDate = useRef(false);
+  const rolling = useRef(false);
+  const latest = useRef({ currentTodoDate, todos, dailyNote, activeTodoIds });
+  useEffect(() => {
+    latest.current = { currentTodoDate, todos, dailyNote, activeTodoIds };
+  }, [activeTodoIds, currentTodoDate, dailyNote, todos]);
 
   const rolloverToToday = useCallback(
     async (nextDate: string) => {
-      const signature = getTodoSignature(currentTodoDate, todos, dailyNote);
-      const lastSavedSignature = loadLastSavedSignature();
-      const carryOverCreatedAt = Date.now();
-      const carriedTodos = todos
-        .filter((todo) => !todo.completed && (carryOverIncompleteTodos || timerTodoIds.includes(todo.id)))
-        .map((todo, index) => ({
-          ...todo,
-          // A task that explicitly spans this day keeps its identity; an ordinary unfinished
-          // todo starts the new day as a fresh item, as it always has.
-          id: timerTodoIds.includes(todo.id) || (todo.endDate !== undefined && todo.endDate >= nextDate)
-            ? todo.id : createTodoId(),
-          completed: false,
-          delayed: true,
-          createdAt: carryOverCreatedAt + index,
-        }));
-
-      if (
-        fileSyncEnabled || ((todos.length > 0 || dailyNote.trim()) && signature !== lastSavedSignature)
-      ) {
-        if (saveDirectory.trim()) {
-          try {
-            const result = await saveTodosToDisk(currentTodoDate, todos, dailyNote);
-            // Finish a pending stable-file sample/title edit before archiving this day.
-            if (result && typeof result === "object" && "blocked" in result && result.blocked) {
+      if (rolling.current) return;
+      rolling.current = true;
+      try {
+        const signature = getTodoSignature(currentTodoDate, todos, dailyNote);
+        const lastSavedSignature = loadLastSavedSignature();
+        if (fileSyncEnabled || ((todos.length > 0 || dailyNote.trim()) && signature !== lastSavedSignature)) {
+          if (saveDirectory.trim()) {
+            try {
+              const result = await saveTodosToDisk(currentTodoDate, todos, dailyNote);
+              if (result && typeof result === "object" && "blocked" in result && result.blocked) {
+                upsertArchive(currentTodoDate, todos, dailyNote, false);
+              } else if (result && typeof result === "object" && "deferred" in result && result.deferred) return;
+            } catch (error) {
+              console.error("Failed to auto-save todo markdown", error);
               upsertArchive(currentTodoDate, todos, dailyNote, false);
-            } else if (result && typeof result === "object" && "deferred" in result && result.deferred) return;
-          } catch (error) {
-            console.error("Failed to auto-save todo markdown", error);
+            }
+          } else {
             upsertArchive(currentTodoDate, todos, dailyNote, false);
           }
-        } else {
-          upsertArchive(currentTodoDate, todos, dailyNote, false);
         }
-      }
 
-      onStartDay(nextDate, carriedTodos);
-
-      if (carriedTodos.length > 0) {
-        clearLastSavedSignature();
-      } else {
-        saveLastSavedSignature(getTodoSignature(nextDate, [], ""));
+        // An edit can land while the Markdown archive is being written.
+        if (latest.current.currentTodoDate !== currentTodoDate || latest.current.todos !== todos || latest.current.dailyNote !== dailyNote) return;
+        const carriedTodos = rollOverTodos(todos, nextDate, carryOverIncompleteTodos, latest.current.activeTodoIds);
+        onStartDay(nextDate, carriedTodos);
+        if (carriedTodos.length > 0) {
+          clearLastSavedSignature();
+        } else {
+          saveLastSavedSignature(getTodoSignature(nextDate, [], ""));
+        }
+      } finally {
+        rolling.current = false;
       }
     },
     [
       carryOverIncompleteTodos,
-      timerTodoIds,
       currentTodoDate,
       dailyNote,
       onStartDay,
@@ -97,19 +92,6 @@ export function useTodoRollover({
   );
 
   useEffect(() => {
-    if (didCheckDate.current) {
-      return;
-    }
-
-    didCheckDate.current = true;
-    const today = getLocalDateString();
-
-    if (currentTodoDate !== today) {
-      void rolloverToToday(today);
-    }
-  }, [currentTodoDate, rolloverToToday]);
-
-  useEffect(() => {
     const checkForNewDay = () => {
       const today = getLocalDateString();
 
@@ -118,6 +100,7 @@ export function useTodoRollover({
       }
     };
 
+    checkForNewDay();
     const interval = window.setInterval(checkForNewDay, 30_000);
     return () => window.clearInterval(interval);
   }, [currentTodoDate, rolloverToToday]);

@@ -53,6 +53,8 @@ export type FileShelfText = {
   receivedOf: (received: string, total: string) => string;
   deviceName: string;
   portLabel: string;
+  networkRestart: string;
+  cancelReceive: string;
   receiveDir: string;
   saveSettings: string;
   settingsSaved: string;
@@ -127,6 +129,8 @@ export const zhCN: FileShelfText = {
   receivedOf: (received, total) => `${received} / ${total}`,
   deviceName: "设备名称",
   portLabel: "接收端口",
+  networkRestart: "设备名和端口在重启应用后生效。",
+  cancelReceive: "取消接收",
   receiveDir: "接收目录",
   saveSettings: "保存设置",
   settingsSaved: "已保存，重启应用后端口和名称生效",
@@ -201,6 +205,8 @@ Remove this note from the shelf once you have read it; it will not come back.
   receivedOf: (received, total) => `${received} / ${total}`,
   deviceName: "Device name",
   portLabel: "Receive port",
+  networkRestart: "Restart the app to apply the device name and port.",
+  cancelReceive: "Cancel receiving",
   receiveDir: "Receive folder",
   saveSettings: "Save settings",
   settingsSaved: "Saved; restart the app to apply the port and name",

@@ -5,6 +5,9 @@ import { collectCalendarRange, dayDots, dayHeading, getMonthGrid, monthOf, shift
 import { TodoDayDetail } from "./TodoDayDetail";
 import { TodoDayRow } from "./TodoDayRow";
 import { TodoRangeDetail } from "./TodoRangeDetail";
+import { TodoClockFields } from "./TodoClockFields";
+import { todoClockLabel } from "./schedule";
+import type { TodoClock } from "./types";
 import "./TodoCalendar.css";
 import { useNativePlugins } from "../plugins/native";
 import { calendarMarkOn } from "./calendar-marks";
@@ -15,6 +18,7 @@ export function TodoCalendar({
   today,
   dayTodos,
   notes,
+  onNoteChange,
   scheduledReminders = false,
   onAddTodoForDay,
   onDeleteScheduled,
@@ -22,8 +26,9 @@ export function TodoCalendar({
   today: string;
   dayTodos: Map<string, CalendarTodo[]>;
   notes?: Map<string, string>;
+  onNoteChange?: (date: string, note: string) => void;
   scheduledReminders?: boolean;
-  onAddTodoForDay: (title: string, date: string, time?: string, endDate?: string) => void;
+  onAddTodoForDay: (title: string, date: string, time?: string, endDate?: string, clock?: TodoClock) => void;
   onDeleteScheduled: (id: string) => void;
 }) {
   const t = useTranslation();
@@ -33,6 +38,7 @@ export function TodoCalendar({
   const [draft, setDraft] = useState("");
   const [time, setTime] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [clock, setClock] = useState<TodoClock>({});
   const [rangeMode, setRangeMode] = useState(false);
   const [range, setRange] = useState<{ start: string; end: string } | null>(null);
   const grid = useMemo(() => getMonthGrid(month), [month]);
@@ -66,6 +72,7 @@ export function TodoCalendar({
     setDraft("");
     setTime("");
     setEndDate("");
+    setClock({});
   };
   const toggleRange = () => {
     setRangeMode((current) => {
@@ -79,15 +86,17 @@ export function TodoCalendar({
     setDraft("");
     setTime("");
     setEndDate("");
+    setClock({});
   };
   const add = () => {
     if (!draft.trim()) return;
-    onAddTodoForDay(draft, selected, scheduledReminders ? time : undefined, endDate || undefined);
+    onAddTodoForDay(draft, selected, scheduledReminders ? time : undefined, endDate || undefined, clock);
     setDraft("");
     setTime("");
     setEndDate("");
+    setClock({});
   };
-  const rangeDays = rangeMode && range ? collectCalendarRange(dayTodos, range.start, range.end) : [];
+  const rangeDays = rangeMode && range ? collectCalendarRange(dayTodos, range.start, range.end, notes) : [];
 
   return (
     <div className="todo-calendar">
@@ -134,6 +143,8 @@ export function TodoCalendar({
             const inRange = Boolean(rangeMode && range && date >= range.start && date <= range.end);
             const dayLabel = t.notebook.dayTodos(dayHeading(date, today, t.notebook), items.length);
             const dots = dayDots(items);
+            const hasNote = Boolean(notes?.get(date)?.trim());
+            const label = [dayLabel, hasNote ? t.notebook.dailyNoteLabel : "", mark?.spoken].filter(Boolean).join(t.notebook.calendarMarks.separator);
             const className = [
               "todo-calendar__day",
               outside ? "todo-calendar__day--outside" : "",
@@ -148,7 +159,7 @@ export function TodoCalendar({
                 type="button"
                 aria-pressed={date === selected}
                 aria-current={date === today ? "date" : undefined}
-                aria-label={mark?.spoken ? `${dayLabel}${t.notebook.calendarMarks.separator}${mark.spoken}` : dayLabel}
+                aria-label={label}
                 title={mark?.spoken || undefined}
                 data-date={date}
                 onClick={() => select(date)}
@@ -157,9 +168,10 @@ export function TodoCalendar({
                 {!outside && mark?.caption ? (
                   <span className="todo-calendar__caption-text" data-tone={mark.tone} aria-hidden="true">{mark.caption}</span>
                 ) : null}
-                {dots.length > 0 ? (
+                {dots.length > 0 || hasNote ? (
                   <span className="todo-calendar__dots" aria-hidden="true">
                     {dots.map((dot, index) => <span key={index} className={`todo-calendar__dot todo-calendar__dot--${dot}`} />)}
+                    {hasNote && <span className="todo-calendar__dot todo-calendar__dot--note" />}
                   </span>
                 ) : null}
               </button>
@@ -171,9 +183,11 @@ export function TodoCalendar({
         <TodoRangeDetail start={range.start} end={range.end} today={today} days={rangeDays} notes={notes} />
       ) : (
       <TodoDayDetail
+        key={selected}
         date={selected}
         today={today}
         note={notes?.get(selected)}
+        onNoteChange={onNoteChange ? (value) => onNoteChange(selected, value) : undefined}
         calendarNote={selectedMark?.detail}
         summary={selectedTodos.length > 0 ? t.notebook.doneOf(
           selectedTodos.filter((todo) => todo.completed).length, selectedTodos.length,
@@ -192,7 +206,7 @@ export function TodoCalendar({
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.nativeEvent.isComposing) {
                   event.preventDefault();
-                  add();
+                  event.currentTarget.form?.requestSubmit();
                 }
               }}
             />
@@ -202,6 +216,7 @@ export function TodoCalendar({
             <input type="date" className="todo-range-end" min={selected}
               aria-label={t.notebook.rangeTab} title={t.notebook.rangeHint}
               value={endDate} onChange={(event) => setEndDate(event.currentTarget.value)} />
+            <TodoClockFields value={clock} onChange={setClock} sameDay={!endDate || endDate <= selected} />
           </form>
         )}
       >
@@ -210,7 +225,7 @@ export function TodoCalendar({
           return (
             <TodoDayRow
               key={todo.id}
-              title={todo.title}
+              title={[todoClockLabel(todo), todo.title].filter(Boolean).join(" · ")}
               completed={todo.completed}
               scheduled={todo.scheduled}
               action={todo.scheduled ? (

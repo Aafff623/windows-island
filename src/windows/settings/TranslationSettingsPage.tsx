@@ -8,6 +8,7 @@ import { useTranslationSettings } from "../../features/translation/useTranslatio
 import { findShortcutOwner } from "./shortcutConflicts";
 import { SettingsGroup } from "../../components/settings/SettingsGroup";
 import { useSettingsShortcutOwners } from "./useSettingsShortcutOwners";
+import { AiPromptSettings } from "./AiPromptSettings";
 
 export function TranslationSettingsPage({
   settings,
@@ -44,6 +45,7 @@ export function TranslationSettingsPage({
           <TranslationShortcutRows settings={translationSettings} onSettingsChange={setTranslationSettings} takenBy={takenBy} />
         </SettingsGroup>
       )}
+      {settings.translationEnabled && <AiPromptSettings />}
     </>
   );
 }

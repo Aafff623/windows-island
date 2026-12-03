@@ -125,6 +125,12 @@ else {
     check(document.querySelector(".todo-view-switch__segment--active")?.textContent === "Notes", "The todo view switch is translated");
     await click(".todo-view-switch__segment[data-view='today']");
     check(document.querySelectorAll("[title]").length === 0, "No hover tooltips on the island");
+    await click(".island__agent-button");
+    await click(".island-agent-tabs button:last-child");
+    check(document.querySelector(".ai-panel__input")?.getAttribute("aria-label") === "AI butler"
+      && !document.querySelector(".agent-sessions"), "The Agent page opens the butler in its own view");
+    await click(".island-agent-tabs button:first-child");
+    check(document.querySelector(".agent-sessions"), "The Coding Agent session view is still reachable");
     await click("button.dot-button--messages[aria-label^='Messages']");
     check(document.querySelector(".qq-panel__empty")?.textContent?.includes("No messages"), "QQ panel uses English copy");
     await click(".message-sources button[aria-label='WeChat reminders']");

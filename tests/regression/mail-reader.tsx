@@ -45,6 +45,8 @@ mockIPC((command, payload) => {
   const args = (payload ?? {}) as Record<string, unknown>;
   calls.push({ command, args });
   switch (command) {
+    case "get_message_source_status": return ["wechat", "qq", "telegram", "dingtalk", "feishu", "wecom"]
+      .map((source) => ({ source, running: source === "wechat" || source === "qq" }));
     case "copy_mail_otp": if (copyFails) throw new Error("Clipboard is busy"); return;
     case "get_qq_mail_state": return snapshot.configured || snapshot.status !== "disconnected" ? [snapshot] : [];
     case "read_qq_mail": return readBehavior(String(args.messageId));
