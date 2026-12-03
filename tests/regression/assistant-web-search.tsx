@@ -70,8 +70,9 @@ async function run() {
   const composerBox = document.querySelector(".island-ai-page .ai-panel__composer")?.getBoundingClientRect()
     ?? document.querySelector(".ai-panel__composer")?.getBoundingClientRect();
   const panel = document.querySelector<HTMLElement>(".ai-panel")!;
-  check(Boolean(composerBox && composerBox.bottom <= fixture.getBoundingClientRect().bottom)
-    && panel.scrollWidth <= panel.clientWidth && composerBox && composerBox.height >= 140,
+  check(Boolean(composerBox && composerBox.bottom <= panel.getBoundingClientRect().bottom)
+    && panel.scrollWidth <= panel.clientWidth
+    && primary().getBoundingClientRect().bottom <= (composerBox?.bottom ?? 0),
   "the chat editor stays inside a 96px-radius island without horizontal overflow");
   const cards = Array.from(document.querySelectorAll<HTMLButtonElement>(".ai-panel__prompt-cards button"));
   check(cards.length === 3 && cards.every((card) => card.querySelector("strong") && card.querySelector("small")), "the empty chat offers three compact prompt cards");

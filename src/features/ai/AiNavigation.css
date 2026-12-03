@@ -17,14 +17,8 @@
   min-height: 0;
 }
 
-.island-ai-page .ai-panel__composer {
-  flex: 0 0 auto;
-  min-height: 144px;
-}
-
 .island-ai-page .ai-panel__input {
-  min-height: clamp(70px, 15cqi, 108px);
-  resize: none;
+  height: 62px;
 }
 
 .ai-panel__sections {
@@ -105,7 +99,6 @@
 .ai-panel__prompt-cards small { color: var(--text-3); font-size: calc(10px * var(--island-font-scale, 1)); }
 
 @container ai-panel (max-width: 470px) {
-  .island-ai-page .ai-panel__composer { min-height: 154px; }
   .ai-panel__prompt-cards { grid-template-columns: minmax(0, 1fr); }
   .ai-panel__prompt-cards small { display: none; }
   .ai-panel__sections { width: 100%; }

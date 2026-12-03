@@ -43,7 +43,7 @@
   top: 0;
   left: 50%;
   width: calc(560px * var(--island-expanded-scale));
-  height: calc(var(--expanded-island-height, 306px) * var(--island-expanded-scale));
+  height: calc(var(--island-panel-height) * var(--island-expanded-scale));
   border-radius: 0 0 var(--island-shape-radius) var(--island-shape-radius);
   corner-shape: var(--island-corner-shape, round);
   /* Short: a 46px blur ran past the bottom of the window under a tall page and was cut off there in

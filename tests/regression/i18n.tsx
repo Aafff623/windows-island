@@ -130,11 +130,28 @@ else {
     await click(".todo-view-switch__segment[data-view='today']");
     check(document.querySelectorAll("[title]").length === 0, "No hover tooltips on the island");
     await click(".island__agent-button");
-    await click(".island-agent-tabs button:last-child");
-    check(document.querySelector(".ai-panel__input")?.getAttribute("aria-label") === "AI message"
-      && !document.querySelector(".agent-sessions"), "The Agent page opens the butler in its own view");
-    await click(".island-agent-tabs button:first-child");
-    check(document.querySelector(".agent-sessions"), "The Coding Agent session view is still reachable");
+    check(document.querySelector(".agent-sessions") && !document.querySelector(".island-agent-tabs, .ai-panel"),
+      "The Agent page opens the session list directly, without an inner heading or butler tab");
+    await click(".dot-button--translation");
+    await click(".ai-panel__sections button:last-child");
+    const stage = document.querySelector<HTMLElement>(".stage")!;
+    stage.style.setProperty("--island-corner-radius-size", "96");
+    const expandedHeight = stage.style.getPropertyValue("--expanded-island-height");
+    stage.style.setProperty("--expanded-island-height", "110vh");
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 700)); });
+    const island = document.querySelector<HTMLElement>(".island--translation")!;
+    const composer = island.querySelector<HTMLElement>(".ai-panel__composer")!;
+    const actions = composer.querySelector<HTMLElement>(".ai-panel__actions")!;
+    const send = actions.querySelector<HTMLButtonElement>(".ai-panel__primary")!;
+    const sendBounds = send.getBoundingClientRect();
+    check(composer.querySelector("textarea")?.getAttribute("placeholder") === "AI butler"
+      && island.getBoundingClientRect().bottom <= window.innerHeight - 7
+      && actions.getBoundingClientRect().bottom < island.getBoundingClientRect().bottom
+      && send.contains(document.elementFromPoint(sendBounds.right - 6, sendBounds.bottom - 8))
+      && getComputedStyle(island.querySelector(".island__expanded")!).maskImage === "none",
+    "A 96px island and its action row fit even when the requested height exceeds the viewport");
+    stage.style.setProperty("--expanded-island-height", expandedHeight);
+    await click(".ai-panel__sections button:first-child");
     await click("button.dot-button--messages[aria-label^='Messages']");
     check(document.querySelector(".qq-panel__empty")?.textContent?.includes("No messages"), "QQ panel uses English copy");
     await click(".message-sources button[aria-label='WeChat reminders']");

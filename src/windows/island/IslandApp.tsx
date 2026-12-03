@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { visibleCollapsedSlots } from "../../features/appearance/collapsedLayout";
 // First: the message panels it loads bring CSS that must come before the page panels' and the shell's.
 import { quotaAlertText } from "../../features/agent-status/QuotaAlertPopup";
@@ -141,12 +141,9 @@ export function IslandApp() {
     openIslandPage,
     collapseIsland,
   });
-  const [agentView, setAgentView] = useState<"sessions" | "butler">("sessions");
-  const showAgentTabs = page === "agents" && !alertedSession && !agentApprovals.current;
-  const heightPage = showAgentTabs && agentView === "butler" ? "translation" : page;
   const pickerOpen = useIslandPickerOpen();
   const expandedIslandHeight = Math.max(pickerOpen && page === "todo" ? TODO_DATE_PICKER_EXPANDED_ISLAND_HEIGHT : 0, getExpandedIslandHeight({
-    page: heightPage,
+    page,
     todoPageMode,
     todos,
     todoListHeight,
@@ -160,7 +157,7 @@ export function IslandApp() {
     agentUsageLines: settings.agentShowUsage ? usageLineCount(agentUsages) : 0,
     agentAlertRowHeight: agentCardHeight,
     settingsContentHeight,
-  }) + (showAgentTabs ? 28 : 0));
+  }));
   const scheme = useDocumentTheme(settings);
   const colors = useMemo(() => resolveSchemeColors(settings, scheme), [settings, scheme]);
   const stageStyle = useMemo(
@@ -300,8 +297,6 @@ export function IslandApp() {
           alertedSession={alertedSession}
           agentApprovals={agentApprovals}
           agentUsages={agentUsages}
-          agentView={agentView}
-          onAgentView={setAgentView}
           notebookProps={notebookProps}
         />
       </IslandShell>

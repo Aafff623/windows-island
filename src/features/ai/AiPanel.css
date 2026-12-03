@@ -191,7 +191,7 @@
 }
 
 .ai-panel__workspace--conversation {
-  grid-template-rows: minmax(72px, 1fr) minmax(min-content, auto);
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 
 .ai-panel__composer,

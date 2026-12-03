@@ -48,20 +48,18 @@ export function AiPanel({
   isOpen,
   onOpenSettings,
   focusSignal = 0,
-  fixedMode,
 }: {
   variant: "island" | "window";
   isOpen: boolean;
   onOpenSettings: () => void;
   focusSignal?: number;
-  fixedMode?: AiModeId;
 }) {
   const t = useTranslation();
   const text = t.translator;
   const [llm] = useLlmSettings();
   const [prefs, setPrefs] = useState(loadAiPreferences);
   const provider = providerFor(llm, prefs.providerId);
-  const mode = modeById(fixedMode ?? prefs.mode);
+  const mode = modeById(prefs.mode);
   const [drafts, setDrafts] = useState<Partial<Record<AiModeId, string>>>({});
   const input = drafts[mode.id] ?? "";
   const setInput = useCallback((value: string) => {
@@ -298,14 +296,14 @@ export function AiPanel({
   return (
     <section className={`ai-panel ai-panel--${variant}`} aria-label={text.aiTitle}>
       <header className="ai-panel__toolbar">
-        {!fixedMode && <nav className="ai-panel__sections" aria-label={text.aiTitle}>
+        <nav className="ai-panel__sections" aria-label={text.aiTitle}>
           <button type="button" aria-pressed={mode.id === "chat"} onClick={() => switchMode("chat")}>
             <MessageCircle size={15} aria-hidden="true" />{text.aiChat}
           </button>
           <button type="button" aria-pressed={mode.id === "butler"} onClick={() => switchMode("butler")}>
             <Sparkles size={15} aria-hidden="true" />{text.butler}
           </button>
-        </nav>}
+        </nav>
         {provider && (
           <label className="ai-panel__provider" title={variant === "window" ? `${provider.name} · ${provider.model}` : undefined}>
             <Cpu size={14} aria-hidden="true" />
@@ -322,7 +320,7 @@ export function AiPanel({
           </button>
         )}
       </header>
-      {!fixedMode && mode.id === "chat" && chat.length === 0 && <div className="ai-panel__prompt-cards" aria-label={text.promptCards}>
+      {mode.id === "chat" && chat.length === 0 && <div className="ai-panel__prompt-cards" aria-label={text.promptCards}>
         <button type="button" onClick={() => applyPromptCard("请把下面内容翻译成：\n")}>
           <Languages size={17} aria-hidden="true" /><strong>{text.translate}</strong><small>{text.translateCardHint}</small>
         </button>
