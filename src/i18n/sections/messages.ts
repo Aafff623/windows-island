@@ -7,6 +7,7 @@ export type MessagesText = {
   qqNotifications: string;
   wechatReminders: string;
   newReminder: string;
+  clientNotRunning: string;
   yesterday: string;
   clearAll: string;
   markAllRead: string;
@@ -56,6 +57,7 @@ export const zhCN: MessagesText = {
   qqNotifications: "QQ 通知",
   wechatReminders: "微信提醒",
   newReminder: "有新提醒",
+  clientNotRunning: "应用未运行",
   yesterday: "昨天",
   clearAll: "全部已读并清空",
   markAllRead: "全部标为已读",
@@ -104,6 +106,7 @@ export const en: MessagesText = {
   qqNotifications: "QQ notifications",
   wechatReminders: "WeChat reminders",
   newReminder: "New reminder",
+  clientNotRunning: "App not running",
   yesterday: "Yesterday",
   clearAll: "Mark all read and clear",
   markAllRead: "Mark all read",

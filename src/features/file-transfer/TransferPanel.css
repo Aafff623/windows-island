@@ -1,20 +1,14 @@
 .file-transfer {
+  container: transfer / inline-size;
   display: flex;
   flex-direction: column;
   min-height: 0;
   height: 100%;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-color: var(--color-white-a18) transparent;
-  scrollbar-width: thin;
+  gap: var(--space-lg);
+  padding: var(--space-md) var(--space-xl);
 }
 
 .file-transfer__header,
-.file-transfer__title,
-.file-transfer__actions,
-.file-transfer__section-head,
 .file-transfer__file,
 .file-transfer__device,
 .file-transfer__progress-head,
@@ -26,27 +20,35 @@
 }
 
 .file-transfer__header {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
   justify-content: space-between;
+  gap: var(--space-xs) var(--space-md);
 }
 
-.file-transfer__title {
+.file-transfer__header-icons {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-xs);
   min-width: 0;
-  color: var(--text-1);
-  font-size: calc(13px * var(--island-font-scale, 1));
+  margin-inline-start: auto;
 }
 
 .file-transfer__port {
-  color: var(--text-3);
-  font-size: calc(10px * var(--island-font-scale, 1));
+  min-width: 0;
+  max-width: 10rem;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: calc(11px * var(--island-font-scale, 1));
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.file-transfer__actions {
-  flex: 0 0 auto;
 }
 
 .file-transfer__icon {
   display: inline-grid;
+  flex: 0 0 auto;
   place-items: center;
   width: 26px;
   height: 26px;
@@ -58,23 +60,26 @@
   cursor: pointer;
 }
 
-.file-transfer__icon:hover:not(:disabled) {
+.file-transfer__icon:hover:not(:disabled),
+.file-transfer__icon[aria-pressed="true"],
+.file-transfer__icon[aria-expanded="true"] {
   color: var(--text-1);
   background: var(--color-white-a08);
 }
 
 .file-transfer__icon:disabled,
 .file-transfer__primary:disabled,
-.file-transfer__secondary:disabled {
+.file-transfer__secondary:disabled,
+.file-transfer__link:disabled {
   opacity: 0.4;
   cursor: default;
 }
 
-.file-transfer__hint,
 .file-transfer__empty {
   margin: 0;
-  color: var(--text-3);
-  font-size: calc(11px * var(--island-font-scale, 1));
+  padding-block: var(--space-sm);
+  color: var(--text-2);
+  font-size: calc(12px * var(--island-font-scale, 1));
   line-height: 1.5;
 }
 
@@ -86,27 +91,6 @@
   border-radius: var(--corner-xs);
   font-size: calc(11px * var(--island-font-scale, 1));
   overflow-wrap: anywhere;
-}
-
-.file-transfer__section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2xs);
-}
-
-.file-transfer__section-head h3 {
-  margin: 0;
-  color: var(--text-2);
-  font-size: calc(10px * var(--island-font-scale, 1));
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.file-transfer__section-head span {
-  margin-inline-start: auto;
-  color: var(--text-3);
-  font-size: calc(10px * var(--island-font-scale, 1));
 }
 
 .file-transfer__files,
@@ -144,9 +128,13 @@
 }
 
 .file-transfer__device {
-  padding: 5px 6px;
-  background: var(--color-white-a04, rgba(255, 255, 255, 0.04));
+  padding: var(--space-sm) var(--space-xs);
   border-radius: var(--corner-xs);
+}
+
+.file-transfer__device:hover,
+.file-transfer__device:focus-within {
+  background: var(--color-white-a06);
 }
 
 .file-transfer__device-icon {
@@ -155,8 +143,8 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--text-2);
+  background: var(--color-white-a08);
   border-radius: var(--corner-xs);
 }
 
@@ -190,10 +178,10 @@
   flex: 0 0 auto;
   align-items: center;
   gap: 4px;
-  min-height: 26px;
-  padding: 0 10px;
+  min-height: 29px;
+  padding: var(--space-xs) var(--space-md);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--corner-xs);
   font-family: var(--font-ui);
   font-size: calc(11px * var(--island-font-scale, 1));
   font-weight: 600;
@@ -201,13 +189,21 @@
 }
 
 .file-transfer__primary {
-  color: var(--color-accent-ink, var(--text-1));
+  color: var(--color-inverse-ink);
   background: var(--color-accent);
 }
 
 .file-transfer__secondary {
-  color: var(--text-2);
+  color: var(--text-1);
   background: var(--color-white-a08);
+}
+
+.file-transfer__primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-accent), var(--text-1) 12%);
+}
+
+.file-transfer__secondary:hover:not(:disabled) {
+  background: var(--color-white-a12);
 }
 
 .file-transfer__progress,
@@ -222,6 +218,7 @@
 
 .file-transfer__progress-head,
 .file-transfer__receive-head {
+  flex-wrap: wrap;
   justify-content: space-between;
   color: var(--text-2);
   font-size: calc(11px * var(--island-font-scale, 1));
@@ -279,51 +276,25 @@
   .file-transfer__bar span { transition: none; }
 }
 
-.file-transfer__settings {
-  display: grid;
-  gap: var(--space-xs);
-  padding: var(--space-sm);
-  background: var(--color-white-a04, rgba(255, 255, 255, 0.04));
+.file-transfer__modes {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--color-white-a06);
   border-radius: var(--corner-sm);
 }
 
-.file-transfer__settings label {
-  display: grid;
-  grid-template-columns: 88px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-sm);
-  color: var(--text-3);
-  font-size: calc(11px * var(--island-font-scale, 1));
-}
-
-.file-transfer__settings input {
-  min-width: 0;
-  padding: 4px 6px;
-  color: var(--text-1);
-  background: var(--color-white-a06);
-  border: 1px solid var(--color-white-a08);
-  border-radius: var(--corner-xs);
-  font-family: var(--font-ui);
-  font-size: calc(12px * var(--island-font-scale, 1));
-}
-
-.file-transfer__settings button {
-  justify-self: end;
-}
-
-.file-transfer__modes {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin-inline-start: auto;
-}
-
 .file-transfer__mode {
-  padding: 3px 9px;
-  color: var(--text-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 27px;
+  padding-inline: var(--space-md);
+  color: var(--text-2);
   background: transparent;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--corner-xs);
   font-family: var(--font-ui);
   font-size: calc(11px * var(--island-font-scale, 1));
   font-weight: 600;
@@ -334,9 +305,9 @@
   background: var(--color-white-a08);
 }
 
-.file-transfer__mode--active {
-  color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+.file-transfer__mode[aria-pressed="true"] {
+  color: var(--text-1);
+  background: var(--color-white-a12);
 }
 
 .file-transfer__lan {
@@ -351,11 +322,13 @@
   scrollbar-width: thin;
 }
 
-.file-transfer__lan-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
+.file-transfer__lan > .lan-settings {
+  background: var(--color-white-a04);
+  border-radius: var(--corner-sm);
+}
+
+@container transfer (max-width: 390px) {
+  .file-transfer__port { display: none; }
 }
 
 /* The restored shelf panel brings its own edge and padding. */

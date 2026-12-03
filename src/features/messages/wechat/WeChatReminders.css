@@ -6,61 +6,6 @@
   padding: 0 2px;
 }
 
-.message-sources {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  min-width: 0;
-}
-
-.message-sources button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-sm);
-  min-width: 0;
-  min-height: 30px;
-  padding: 6px 9px;
-  color: var(--text-3);
-  background: transparent;
-  border: 0;
-  border-radius: var(--corner-md);
-  corner-shape: var(--corner-shape);
-  font-size: calc(12px * var(--island-font-scale, 1));
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 140ms ease, background 140ms ease;
-}
-
-.message-sources button:hover {
-  color: var(--text-1);
-}
-
-.message-sources button[aria-pressed="true"] {
-  color: var(--color-fg-strong);
-  background: rgba(var(--overlay-rgb), .07);
-}
-
-.message-sources button:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-
-.message-source-count {
-  color: var(--text-3);
-  font-size: calc(10px * var(--island-font-scale, 1));
-  line-height: 1.4;
-  font-variant-numeric: tabular-nums;
-}
-
-.message-source-dot {
-  width: 5px;
-  height: 5px;
-  flex: 0 0 auto;
-  border-radius: var(--radius-circle);
-  background: #a9e6ca;
-}
-
 /* WeChat's tab: one centred target that opens WeChat (WeChat gives no message content). */
 .wechat-launch {
   display: flex;
@@ -130,7 +75,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .message-sources button,
   .wechat-launch,
   .wechat-launch__icon {
     transition: none;

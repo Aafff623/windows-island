@@ -10,8 +10,13 @@
 - 设置 → 通用 → 展开与收起，在游戏模式旁放置“游戏模式下仍弹出通知”，默认关闭；开启后显示 2–30 秒的独立时长，默认 4 秒。quiet 状态下的通知可以从贴边短暂露出，覆盖普通通知的贴边露出偏好。只展示，不获取焦点，整块命中区保持原生点击穿透；到期撤去并沿用贴边回收。游戏模式本身的 quiet、焦点和顶沿策略由游戏模式模块负责。（用户要求；默认秒数为 Agent 实现决定）
 
 - **钉钉 / 飞书 / 企业微信（插件市场）**（用户要求 2026-11-18）：在设置 → 插件安装后，消息页多出对应标签（品牌磁贴图标 + 名称），页面与微信无预览时一致：有提醒时一张「钉钉 · 有新提醒」卡片，否则是大图标与「暂无新提醒 / 点击打开」；工具栏同样是「全部已读并清空」和接收开关。收起的岛上预览为「钉钉 · 收到一条新消息」，点一下回到钉钉。只根据任务栏闪动判断，不读消息内容；连续闪动 4 秒内算一条。设置 → 消息新增「办公消息」组，每个已安装的客户端一行开关。参照 xiaotang-daozai（MIT）的窗口识别与唤起方式：飞书关到托盘时再启动一次飞书由它自己显示，其余客户端照参考实现显示主窗口。（页面与文案为 Agent 设计）
-- **长按拖动标签排序**（用户要求 2026-11-18）：消息页的来源标签按住约 0.45 秒后左右拖动即可换位置，松手保存（`fly-island-message-source-order`）；拖动期间标签样式不变，只有顺序跟着变，松手那一下不切换标签。按住期间移动超过 6px 视为普通点击或滑动。关掉的来源保留原位置。有 6 个及以上标签时，面板窄于 470px 只显示图标。
+- **长按拖动标签排序**（用户要求 2026-11-18）：消息页的来源标签按住约 0.45 秒后左右拖动即可换位置，松手保存（`fly-island-message-source-order`）；拖动期间标签样式不变，只有顺序跟着变，松手那一下不切换标签。按住期间移动超过 6px 视为普通点击或滑动。来源的运行与提醒状态按既有优先级排序，同层遵循保存的顺序。
 
 - **TG（插件市场，#134，2026-11-26 移入插件）**。默认未安装；装好后设置 → 消息出现 Telegram 分组（排在内置分组之后），接收开关默认关，需用户打开并授予 Windows 通知读取权限。图标用 Telegram 官方标志。开启接收后，消息页显示 TG 品牌标签和图标，折叠预览与消息卡片都可打开对应对话。TG 确认打开对话后，同步移除岛上卡片和 Windows 通知。空列表时显示 TG 图标以及「点击打开 TG」按钮。
+
+## 七来源导航
+
+- 七个来源常驻导航条。选中项用底色与文字标识，已确认未运行的客户端和未连接的邮箱只降低图标色彩，提醒标记仍清楚可见。可计数的来源显示数字，仅能判断有无新提醒的来源显示圆点。
+- 常用岛屿宽度在每个图标下方显示来源名称。紧凑宽度显示当前来源名称及其他来源的品牌图标，极窄时操作按钮移到下一行。Tab 进入来源栏后，方向键切换来源，Home 和 End 到队列两端，再按 Tab 到当前来源的操作。辅助技术可读取完整来源名和状态。
 
 English: Adaptive notices are opt-in. They widen before wrapping, then scroll within user limits and the scaled native stage. Mail notices fetch the visible message body on demand, offer selectable text (Ctrl+C) and a separate open action, stay while the cursor is on them, and never mark the message read. Whether a message fits one line is measured on the laid-out bar, not only estimated. Game notices have their own opt-in and duration, display without taking focus, and keep native click-through enabled.

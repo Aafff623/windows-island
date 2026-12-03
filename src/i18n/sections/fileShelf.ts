@@ -48,6 +48,7 @@ export type FileShelfText = {
   transferError: string;
   serviceStarting: string;
   noQueue: string;
+  chooseFiles: string;
   queuedFiles: string;
   receivePending: string;
   receivedOf: (received: string, total: string) => string;
@@ -57,6 +58,7 @@ export type FileShelfText = {
   cancelReceive: string;
   receiveDir: string;
   saveSettings: string;
+  settingsLabel: string;
   settingsSaved: string;
   shelfMode: string;
   lanMode: string;
@@ -123,7 +125,8 @@ export const zhCN: FileShelfText = {
   totalSize: "总大小",
   transferError: "传输出错",
   serviceStarting: "正在启动局域网服务…",
-  noQueue: "把文件从资源管理器拖到岛上，或从下方接收文件",
+  noQueue: "选好文件后，点击设备旁的「发送」。",
+  chooseFiles: "选择文件",
   queuedFiles: "待发送文件",
   receivePending: "等待你确认",
   receivedOf: (received, total) => `${received} / ${total}`,
@@ -133,6 +136,7 @@ export const zhCN: FileShelfText = {
   cancelReceive: "取消接收",
   receiveDir: "接收目录",
   saveSettings: "保存设置",
+  settingsLabel: "局域网设置",
   settingsSaved: "已保存，重启应用后端口和名称生效",
   shelfMode: "文件中转",
   lanMode: "局域网设备",
@@ -199,7 +203,8 @@ Remove this note from the shelf once you have read it; it will not come back.
   totalSize: "Total size",
   transferError: "Transfer error",
   serviceStarting: "Starting the LAN service…",
-  noQueue: "Drag files from Explorer onto the island, or receive files below",
+  noQueue: "Choose files, then click Send next to a device.",
+  chooseFiles: "Choose files",
   queuedFiles: "Files to send",
   receivePending: "Waiting for you",
   receivedOf: (received, total) => `${received} / ${total}`,
@@ -209,6 +214,7 @@ Remove this note from the shelf once you have read it; it will not come back.
   cancelReceive: "Cancel receiving",
   receiveDir: "Receive folder",
   saveSettings: "Save settings",
+  settingsLabel: "LAN settings",
   settingsSaved: "Saved; restart the app to apply the port and name",
   shelfMode: "File shelf",
   lanMode: "LAN devices",

@@ -1,10 +1,10 @@
-import { useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { Check, GripVertical, Trash2 } from "lucide-react";
+import { useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { CalendarClock, Check, GripVertical, Trash2 } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { getTodoTitleLineCount } from "../../utils/text";
 import type { TodoItem } from "./types";
 import { isUpdateTodo } from "./updateTodo";
-import { todoClockLabel } from "./schedule";
+import { todoScheduleLabel } from "./schedule";
 import { UpdateTodoAction } from "./UpdateTodoAction";
 import { TodoTitleEditor } from "./TodoTitleEditor";
 import { TodoStartControl } from "./TodoStartControl";
@@ -57,6 +57,8 @@ export function TodoListItem({
   onDragStart: (event: ReactPointerEvent<HTMLButtonElement>, todoId: string) => void;
 }) {
   const t = useTranslation();
+  const dates = useMemo(() => new Intl.DateTimeFormat(t.localeTag, { month: "short", day: "numeric" }), [t.localeTag]);
+  const schedule = todoScheduleLabel(todo, dates, t.notebook.dateRange, todo.delayed);
   const titleLineCount = getTodoTitleLineCount(todo.title);
   const startButton = useRef<HTMLButtonElement>(null);
   const activeTimer = todoTimerEnabled && isActive ? timer : null;
@@ -109,7 +111,11 @@ export function TodoListItem({
           type="button"
           onClick={() => onStartEdit(todo)}
         >
-          {[todoClockLabel(todo), todo.title].filter(Boolean).join(" · ")}
+          <span>{todo.title}</span>
+          {schedule && <span className="todo-title__schedule">
+            <CalendarClock size={12} aria-hidden="true" />
+            {schedule}
+          </span>}
         </button>
       ) : (
         <span className="todo-title">{todo.title}</span>

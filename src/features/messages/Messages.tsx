@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { useTranslation } from "../../i18n";
 import { MailPanel, type MailController } from "./mail/MailPanel";
 import { QQNotificationPanel, type QQNotificationsController } from "./qq-notifications/QQNotifications";
@@ -40,35 +40,81 @@ export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegr
   const telegramCount = telegram?.snapshot.items.length ?? 0;
   const office = useOfficeImSnapshot();
   const running = useMessageSourceStatus();
-  const visible = [...LIVE_SOURCES];
-  const { order: baseOrder, handlers, consumeDragClick } = useSourceReorder(visible);
+  const { order: baseOrder, handlers, consumeDragClick } = useSourceReorder(LIVE_SOURCES);
+  const navigationRef = useRef<HTMLDivElement>(null);
+  const restoreSourceFocus = useRef(false);
+  const counts = { qq: qq.items.length, qqMail: qqMail.unreadTotal, telegram: telegramCount };
   const activity: Partial<Record<MessageSource, SourceActivity>> = {};
   for (const candidate of LIVE_SOURCES) {
     const pending = candidate === "wechat" ? wechatReminders.snapshot.pending
-      : candidate === "qq" ? qq.items.length > 0
-      : candidate === "qqMail" ? qqMail.unreadTotal > 0
-      : candidate === "telegram" ? telegramCount > 0
       : isOfficeSource(candidate) ? office[candidate].pending
-      : false;
+      : candidate !== "plugin" && counts[candidate] > 0;
     const online = candidate === "qqMail"
       ? qqMail.mailboxes.some((mailbox) => mailbox.enabled && mailbox.status === "connected")
       : running[candidate] === true;
     activity[candidate] = { running: online, pending };
   }
-  const order = queueMessageSources(baseOrder, activity).map((entry) => entry.source);
-  const navigate = (next: MessageView) => { if (!consumeDragClick()) onSourceChange(next); };
-  const tab = (candidate: MessageSource) => {
-    const common = { type: "button" as const, "data-message-source": candidate, "data-running": activity[candidate]?.running === true, "aria-pressed": source === candidate, onClick: () => navigate(candidate), ...handlers(candidate), className: activity[candidate]?.running === false ? "message-source--offline" : undefined };
-    if (candidate === "wechat") return <button {...common} aria-label={t.messages.wechatReminders}><MessageSourceIcon source="wechat" /><span className="message-source-label">{t.messages.wechat}</span>{wechatReminders.snapshot.pending && <span className="message-source-dot" aria-label={t.messages.newReminder} />}</button>;
-    if (candidate === "qq") return <button {...common} aria-label={t.messages.qqNotifications}><MessageSourceIcon source="qq" /><span className="message-source-label">QQ</span>{qq.items.length > 0 && <span className="message-source-count">{mailBadgeCount(qq.items.length)}</span>}</button>;
-    if (candidate === "qqMail") return <button {...common} aria-label={t.messages.qqMail}><MessageSourceIcon source="qqMail" /><span className="message-source-label">{t.messages.mail}</span>{qqMail.unreadTotal > 0 && <span className="message-source-count">{mailBadgeCount(qqMail.unreadTotal)}</span>}</button>;
-    if (candidate === "telegram") return <button {...common}><MessageSourceIcon source="telegram" /><span className="message-source-label">{t.messages.sourceLabels.telegram}</span>{telegramCount > 0 && <span className="message-source-count">{mailBadgeCount(telegramCount)}</span>}</button>;
-    if (isOfficeSource(candidate)) return <button {...common} aria-label={t.messages.office.reminders(t.messages.sourceLabels[candidate])}><MessageSourceIcon source={candidate} /><span className="message-source-label">{t.messages.sourceLabels[candidate]}</span>{office[candidate].pending && <span className="message-source-dot" aria-label={t.messages.newReminder} />}</button>;
-    return null;
+  const queue = queueMessageSources(baseOrder, activity);
+  const labels = {
+    ...t.messages.sourceLabels,
+    qq: t.messages.qqNotifications,
+    wechat: t.messages.wechatReminders,
+    qqMail: t.messages.qqMail,
+    dingtalk: t.messages.office.reminders(t.messages.sourceLabels.dingtalk),
+    feishu: t.messages.office.reminders(t.messages.sourceLabels.feishu),
+    wecom: t.messages.office.reminders(t.messages.sourceLabels.wecom),
   };
+
+  useLayoutEffect(() => {
+    if (!restoreSourceFocus.current) return;
+    restoreSourceFocus.current = false;
+    navigationRef.current?.querySelector<HTMLButtonElement>("[aria-pressed=true]")?.focus();
+  }, [source]);
+
+  const navigate = (next: MessageView) => {
+    if (next !== source) restoreSourceFocus.current = navigationRef.current?.contains(document.activeElement) === true;
+    onSourceChange(next);
+  };
+  const onNavigationKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const activeIndex = queue.findIndex((entry) => entry.source === source);
+    if (activeIndex < 0) return;
+    const lastIndex = queue.length - 1;
+    let nextIndex = activeIndex;
+    if (event.key === "ArrowRight") nextIndex = activeIndex === lastIndex ? 0 : activeIndex + 1;
+    else if (event.key === "ArrowLeft") nextIndex = activeIndex === 0 ? lastIndex : activeIndex - 1;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = lastIndex;
+    else return;
+    event.preventDefault();
+    if (nextIndex !== activeIndex) navigate(queue[nextIndex].source);
+  };
+
   const navigation = (
-    <div className="message-sources" role="group" aria-label={t.messages.sources} title={t.messages.reorderHint}>
-      {order.filter((candidate) => visible.includes(candidate)).map((candidate) => <Fragment key={candidate}>{tab(candidate)}</Fragment>)}
+    <div ref={navigationRef} className="message-sources" role="toolbar" aria-label={t.messages.sources}
+      aria-description={t.messages.reorderHint} onKeyDown={onNavigationKey}>
+      {queue.map(({ source: candidate, activity: { running: online, pending } }) => {
+        const current = source === candidate;
+        const count = candidate === "qq" || candidate === "qqMail" || candidate === "telegram" ? counts[candidate] : 0;
+        const offline = candidate === "qqMail" ? !online : running[candidate] === false;
+        const status = offline ? candidate === "qqMail" ? t.mail.status.disconnected : t.messages.clientNotRunning : undefined;
+        const reminder = count > 0 ? `${t.messages.newReminder} (${count.toLocaleString(t.localeTag)})` : pending ? t.messages.newReminder : undefined;
+        const description = [status, reminder].filter(Boolean).join(" · ");
+        return (
+          <button key={candidate} type="button" className="message-source"
+            data-message-source={candidate} data-running={online} data-offline={offline}
+            aria-label={labels[candidate]} aria-description={description || undefined} aria-pressed={current}
+            tabIndex={current ? 0 : -1} onClick={() => { if (!consumeDragClick()) navigate(candidate); }} {...handlers(candidate)}>
+            <span className="message-source-mark">
+              <MessageSourceIcon source={candidate} size={17} />
+              {pending && <span aria-hidden="true" className={count > 0 ? "message-source-count" : "message-source-dot"}>
+                {count > 0 ? mailBadgeCount(count) : null}
+              </span>}
+            </span>
+            <span className="message-source-label">{t.messages.sourceLabels[candidate]}</span>
+          </button>
+        );
+      })}
     </div>
   );
 

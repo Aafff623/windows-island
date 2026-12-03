@@ -1,5 +1,5 @@
 .qq-mail-panel { overflow: hidden; }
-.qq-mail-accounts { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; min-width: 0; padding: 0 4px; }
+.qq-mail-accounts { display: flex; align-items: center; gap: var(--space-xs); flex: 0 0 auto; min-width: 0; padding: 0 var(--space-xs) var(--space-sm); }
 .qq-mail-accounts__tabs { display: flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .qq-mail-setup .message-action { margin-top: 4px; }
 .qq-mail-account { display: flex; align-items: center; gap: 7px; min-height: 22px; flex: 0 1 auto; min-width: 0; max-width: 220px; padding: 4px 8px; color: inherit; font: inherit; border: 0; border-radius: var(--corner-sm); corner-shape: var(--corner-shape); background: transparent; cursor: pointer; transition: background 160ms; }
@@ -16,7 +16,8 @@
 .qq-mail-item .qq-panel__item-heading strong > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .qq-mail-item--unread .qq-panel__item-heading strong { color: var(--color-page-text); }
 .qq-mail-item p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.qq-mail-unread-dot { width: 5px; height: 5px; flex: 0 0 auto; border-radius: var(--radius-circle); background: #a9e6ca; }
+.qq-mail-item .qq-panel__item-heading time { color: var(--text-2); font-size: calc(11px * var(--island-font-scale, 1)); font-variant-numeric: tabular-nums; }
+.qq-mail-unread-dot { width: 5px; height: 5px; flex: 0 0 auto; border-radius: var(--radius-circle); background: var(--message-reminder-color); }
 .qq-mail-badge { animation: qq-mail-appear 180ms ease-out; }
 .qq-mail-spinning { animation: qq-mail-spin 1s linear infinite; }
 .qq-mail-back { border: 0; background: transparent; padding-left: 2px; }
@@ -25,7 +26,7 @@
 .qq-mail-reader { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 8px 8px 16px; scrollbar-width: thin; scrollbar-color: var(--color-white-a16) transparent; overscroll-behavior: contain; animation: qq-mail-appear 180ms ease-out; }
 .qq-mail-reader:focus { outline: none; }
 .qq-mail-reader__subject { margin: 2px 0 10px; color: var(--color-page-text); font-size: 18px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
-.qq-mail-reader__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 12px; margin-bottom: 22px; color: var(--text-3); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.qq-mail-reader__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-xs) var(--space-xl); margin-bottom: var(--space-2xl); padding-bottom: var(--space-xl); border-bottom: 1px solid var(--color-white-a08); color: var(--text-2); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
 .qq-mail-reader__meta > span { flex: 1; min-width: 0; }
 .qq-mail-reader__meta time { flex: 0 0 auto; }
 /* #83：主题和发件人也能选中复制，和正文一样 */
@@ -46,8 +47,8 @@
 .qq-mail-body > :first-child { margin-top: 0; }
 .qq-mail-body p { margin: 0 0 1em; }
 .qq-mail-body h1, .qq-mail-body h2, .qq-mail-body h3, .qq-mail-body h4 { font-size: 16px; line-height: 1.6; }
-.qq-mail-body a { color: #a9dfff; text-decoration: underline; text-underline-offset: 3px; }
-.qq-mail-body a:hover { color: #d6f0ff; }
+.qq-mail-body a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; }
+.qq-mail-body a:hover { color: color-mix(in srgb, var(--color-accent) 74%, var(--color-fg-strong)); }
 .qq-mail-body a:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 3px; }
 .qq-mail-body blockquote { margin: 12px 0; padding: 4px 12px; color: var(--text-3); border-left: 2px solid rgba(var(--overlay-rgb), .15); }
 .qq-mail-body pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; background: rgba(var(--overlay-rgb), .04); border-radius: var(--corner-md); corner-shape: var(--corner-shape); }

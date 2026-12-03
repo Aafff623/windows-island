@@ -142,6 +142,11 @@ try {
   check($(".md-note__input") !== null && segment("daily").getAttribute("aria-selected") === "true" && segment("daily").textContent === "笔记", "切到笔记");
   check($(".todo-date-picker") === null && $(".todo-page-toggle--count") === null, "笔记页不显示只属于待办的控件");
   check(pillMatches("daily"), "高亮块滑到笔记");
+  await click($(".md-note__view"));
+  check($(".md-note__preview") && !$(".md-toolbar") && $(".md-note__template"), "预览保留模板入口并给正文留出格式工具栏的位置");
+  await click(button("放大笔记"));
+  check($(".md-note--expanded") && button("收起"), "笔记预览可在岛内放大");
+  await click(button("收起"));
 
   // Calendar.
   await click(segment("calendar"));
@@ -231,6 +236,15 @@ try {
   fixture.style.setProperty("--island-font-scale", "1.2");
   check(sideBySide() && fits() && grid.scrollHeight <= grid.clientHeight + 1 && detail().scrollWidth <= detail().clientWidth + 1,
     "窄面板在最大字号下仍显示六周，日历和待办不会横向溢出");
+  const rangeToggle = button("范围")!;
+  await click(rangeToggle);
+  check(rangeToggle.getAttribute("aria-pressed") === "true" && $(".todo-range-detail"), "窄面板可切换日期范围");
+  await click(rangeToggle);
+  const scheduleTrigger = $<HTMLElement>(".todo-calendar__add summary")!;
+  await click(scheduleTrigger);
+  check($(".todo-calendar__add details[open] input[type=date]")?.getBoundingClientRect().width, "窄面板的待办仍可设置结束日期");
+  await act(async () => { scheduleTrigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+  check(!$(".todo-calendar__add details[open]") && document.activeElement === scheduleTrigger, "Escape 关闭日程设置并返回入口");
   fixture.style.removeProperty("width");
   fixture.style.removeProperty("--island-font-scale");
   if (!goToday.disabled) await click(goToday);

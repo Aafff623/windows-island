@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
+import { holdIslandPicker } from "../../lib/islandPicker";
 import {
   answerFileTransferReceive, cancelFileTransferReceive, cancelFileTransferSend, clearFileTransferQueue, copyFileTransferPaths, EMPTY_TRANSFER,
-  getFileTransferState, listenFileTransferChanged, refreshFileTransferDevices, removeFileTransferItem,
+  enqueueFileTransferPaths, getFileTransferState, listenFileTransferChanged, refreshFileTransferDevices, removeFileTransferItem,
   openFileTransferReceiveDir, revealFileTransferPath, sendFileTransfer, setFileTransferSettings, type FileTransferSnapshot,
 } from "./api";
 
@@ -31,16 +33,31 @@ export function useFileTransfer() {
     return () => { disposed = true; unlisten?.(); };
   }, [accept]);
 
-  const run = useCallback(async (action: () => Promise<FileTransferSnapshot>) => {
+  const run = useCallback(async (action: () => Promise<FileTransferSnapshot | null>) => {
     setBusy(true);
     setError("");
-    try { accept(await action()); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+    try {
+      accept(await action());
+      return true;
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+      return false;
+    }
     finally { setBusy(false); }
   }, [accept]);
 
   return {
     snapshot, busy, error,
+    pickFiles: () => run(async () => {
+      const release = holdIslandPicker();
+      try {
+        const paths = await open({ multiple: true, directory: false });
+        return paths?.length ? await enqueueFileTransferPaths(paths) : null;
+      } finally {
+        release();
+      }
+    }),
+    enqueue: (paths: string[]) => run(() => enqueueFileTransferPaths(paths)),
     refresh: () => run(refreshFileTransferDevices),
     remove: (id: string) => run(() => removeFileTransferItem(id)),
     clear: () => run(clearFileTransferQueue),

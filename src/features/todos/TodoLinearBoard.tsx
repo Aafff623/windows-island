@@ -1,32 +1,28 @@
-import { Check, Clock3, Play, Square } from "lucide-react";
+import { useMemo } from "react";
+import { CalendarClock, Check, Play, Square } from "lucide-react";
 import { useTranslation } from "../../i18n";
-import { todoClockLabel } from "./schedule";
+import { todoScheduleLabel } from "./schedule";
+import { TodoCountdown } from "./TodoCountdown";
+import { isTodoTimerEndingSoon, type TodoTimer } from "./timer";
 import type { TodoItem } from "./types";
 import "./TodoLinearBoard.css";
-
-function formatRange(todo: TodoItem, range: (start: string, end: string) => string) {
-  if (!todo.startDate) return todoClockLabel(todo);
-  if (todo.startTime || todo.endTime) {
-    const start = [todo.startDate, todo.startTime].filter(Boolean).join(" ");
-    const end = [todo.endDate ?? todo.startDate, todo.endTime].filter(Boolean).join(" ");
-    return range(start, end);
-  }
-  return range(todo.startDate, todo.endDate ?? todo.startDate);
-}
 
 /** A compact Linear-style board: In progress, Delayed and Archive columns. */
 export function TodoLinearBoard({
   todos,
   activeTodoIds = [],
+  timers = [],
   onToggle,
   onStart,
 }: {
   todos: TodoItem[];
   activeTodoIds?: string[];
+  timers?: TodoTimer[];
   onToggle: (id: string) => void;
   onStart: (id: string) => void;
 }) {
   const t = useTranslation();
+  const dates = useMemo(() => new Intl.DateTimeFormat(t.localeTag, { month: "short", day: "numeric" }), [t.localeTag]);
   const tasks = todos.filter((todo) => todo.kind !== "update");
   const columns = [
     { id: "progress", label: t.notebook.inProgress, items: tasks.filter((todo) => !todo.completed && !todo.delayed) },
@@ -35,7 +31,7 @@ export function TodoLinearBoard({
   ];
 
   return (
-    <div className="todo-linear" role="list" aria-label={t.notebook.linearTab}>
+    <div className="todo-linear" role="region" aria-label={t.notebook.linearTab} tabIndex={0}>
       {columns.map((column) => (
         <section key={column.id} className={`todo-linear__column todo-linear__column--${column.id}`} aria-label={column.label}>
           <header className="todo-linear__head">
@@ -44,25 +40,30 @@ export function TodoLinearBoard({
             <span>{column.items.length}</span>
           </header>
           <div className="todo-linear__cards">
-            {column.items.length === 0 ? <p className="todo-linear__empty">—</p> : column.items.map((todo) => (
-              <article key={todo.id} className="todo-linear__card" data-todo-id={todo.id}>
-                <div className="todo-linear__card-head">
+            {column.items.length === 0 ? <p className="todo-linear__empty">{t.todo.empty}</p> : column.items.map((todo) => {
+              const active = !todo.completed && activeTodoIds.includes(todo.id);
+              const timer = active ? timers.find((round) => round.todoId === todo.id) : undefined;
+              const schedule = todoScheduleLabel(todo, dates, t.notebook.dateRange, true);
+              return (
+                <article key={todo.id} className="todo-linear__card" data-todo-id={todo.id} data-active={active}>
                   <button type="button" className={todo.completed ? "todo-linear__check todo-linear__check--done" : "todo-linear__check"}
+                    aria-pressed={todo.completed}
                     aria-label={t.todo.actionOnTask(todo.completed ? t.todo.markIncomplete : t.todo.complete, todo.title)}
                     onClick={() => onToggle(todo.id)}>
                     {todo.completed && <Check size={11} />}
                   </button>
                   <span className="todo-linear__title">{todo.title}</span>
-                </div>
-                <div className="todo-linear__meta">
-                  {formatRange(todo, t.notebook.dateRange) && <span><Clock3 size={10} />{formatRange(todo, t.notebook.dateRange)}</span>}
-                  {!todo.completed && <button type="button" className="todo-linear__start" aria-pressed={activeTodoIds.includes(todo.id)}
-                    aria-label={t.todo.actionOnTask(activeTodoIds.includes(todo.id) ? t.todo.stop : t.todo.start, todo.title)} onClick={() => onStart(todo.id)}>
-                    {activeTodoIds.includes(todo.id) ? <Square size={11} /> : <Play size={11} />}
+                  {!todo.completed && <button type="button" className="todo-linear__start" aria-pressed={active}
+                    aria-label={t.todo.actionOnTask(active ? t.todo.stop : t.todo.start, todo.title)} onClick={() => onStart(todo.id)}>
+                    {active ? <Square size={11} /> : <Play size={11} />}
                   </button>}
-                </div>
-              </article>
-            ))}
+                  {(schedule || timer) && <div className="todo-linear__meta">
+                    {schedule && <span><CalendarClock size={11} aria-hidden="true" />{schedule}</span>}
+                    {timer && <TodoCountdown endsAt={timer.endsAt} warning={isTodoTimerEndingSoon(timer)} />}
+                  </div>}
+                </article>
+              );
+            })}
           </div>
         </section>
       ))}

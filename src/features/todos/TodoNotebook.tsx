@@ -163,36 +163,41 @@ export function TodoNotebook({
       )}
 
       {pageMode === "daily" ? (
-        <div className="daily-note-page">
-          <select className="daily-note-page__template" aria-label={t.notebook.mdTemplate} value="" onChange={(event) => {
-            const template = templates.find((item) => item.id === event.currentTarget.value);
-            event.currentTarget.value = "";
-            if (!template) return;
-            if (dailyNote.trim() && !window.confirm(t.notebook.templateOverwrite)) return;
-            onDailyNoteChange(renderTemplate(template, currentDate));
-          }}>
-            <option value="" disabled>{t.notebook.mdTemplate}</option>
-            {templates.map((template) => <option key={template.id} value={template.id}>{template.builtin
-              ? template.id === "daily" ? t.notebook.templateDaily : template.id === "meeting" ? t.notebook.templateMeeting : t.notebook.templateReview
-              : template.name}</option>)}
-          </select>
-          <MarkdownNoteEditor
-            value={dailyNote}
-            onChange={onDailyNoteChange}
-            expanded={noteExpanded}
-            onExpand={() => setNoteExpanded(true)}
-            onCollapse={() => setNoteExpanded(false)}
-            onExternal={() => {
-              setNoteError("");
-              void openMarkdownNote(dailyNote, `${currentDate}-note`).catch((error: unknown) => setNoteError(String(error)));
-            }}
-          />
-          {noteError && <p role="alert">{noteError}</p>}
-        </div>
+        <MarkdownNoteEditor
+          value={dailyNote}
+          onChange={onDailyNoteChange}
+          expanded={noteExpanded}
+          onExpand={() => setNoteExpanded(true)}
+          onCollapse={() => setNoteExpanded(false)}
+          onExternal={() => {
+            setNoteError("");
+            void openMarkdownNote(dailyNote, `${currentDate}-note`).catch((error: unknown) => setNoteError(String(error)));
+          }}
+          externalError={noteError}
+          templateControl={(
+            <select className="md-note__template" aria-label={t.notebook.mdTemplate} value="" onChange={(event) => {
+              const template = templates.find((item) => item.id === event.currentTarget.value);
+              if (!template) return;
+              if (dailyNote.trim() && !window.confirm(t.notebook.templateOverwrite)) return;
+              onDailyNoteChange(renderTemplate(template, currentDate));
+            }}>
+              <option value="" disabled>{t.notebook.mdTemplate}</option>
+              {templates.map((template) => <option key={template.id} value={template.id}>{template.builtin
+                ? template.id === "daily" ? t.notebook.templateDaily : template.id === "meeting" ? t.notebook.templateMeeting : t.notebook.templateReview
+                : template.name}</option>)}
+            </select>
+          )}
+        />
       ) : pageMode === "upcoming" ? (
         <ScheduledTodoList todos={scheduledTodos} onDelete={onDeleteScheduledTodo} showReminders={scheduledReminders} />
       ) : pageMode === "linear" ? (
-        <TodoLinearBoard todos={todos} activeTodoIds={activeTodoIds} onToggle={onToggleTodo} onStart={(id) => onStartTodo(id)} />
+        <TodoLinearBoard
+          todos={todos}
+          activeTodoIds={activeTodoIds ?? (activeTodoId ? [activeTodoId] : [])}
+          timers={todoTimerEnabled ? timers ?? (timer ? [timer] : []) : []}
+          onToggle={onToggleTodo}
+          onStart={onStartTodo}
+        />
       ) : calendarTodos ? (
         <TodoCalendar
           today={currentDate}

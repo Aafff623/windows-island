@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { SettingsGroup } from "../../components/settings/SettingsGroup";
 import { SettingsInput } from "../../components/settings/SettingsInput";
 import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton";
@@ -14,6 +14,9 @@ export function NoteTemplateSettings() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [content, setContent] = useState("");
+  const nameId = useId();
+  const contentId = useId();
+  const nameInput = useRef<HTMLInputElement>(null);
 
   const persist = (next: NoteTemplate[]) => {
     setTemplates(next);
@@ -30,7 +33,7 @@ export function NoteTemplateSettings() {
   };
 
   return (
-    <SettingsGroup title={t.notebook.mdTemplate} footer={t.notebook.mdExternal}>
+    <SettingsGroup title={t.notebook.mdTemplate}>
       {templates.map((template) => (
         <SettingsRow
           key={template.id}
@@ -38,23 +41,33 @@ export function NoteTemplateSettings() {
           description={template.content.split("\n").find((line) => line.trim())?.slice(0, 80)}
           control={
             <>
-              <SettingsLinkButton onClick={() => { setEditingId(template.id); setName(template.name); setContent(template.content); }}>{t.translator.edit}</SettingsLinkButton>
-              <SettingsLinkButton tone="danger" onClick={() => persist(templates.filter((item) => item.id !== template.id))}>{t.translator.deleteProvider}</SettingsLinkButton>
+              <SettingsLinkButton onClick={() => {
+                setEditingId(template.id);
+                setName(template.name);
+                setContent(template.content);
+                nameInput.current?.focus();
+              }}>{t.translator.edit}</SettingsLinkButton>
+              <SettingsLinkButton tone="danger" onClick={() => {
+                persist(templates.filter((item) => item.id !== template.id));
+                if (editingId === template.id) reset();
+              }}>{t.translator.deleteProvider}</SettingsLinkButton>
             </>
           }
         />
       ))}
-      <SettingsRow title={t.translator.name}>
-        <SettingsInput value={name} placeholder={t.notebook.templateDaily} onChange={(event) => setName(event.currentTarget.value)} />
-      </SettingsRow>
-      <SettingsRow title={t.notebook.dailyNoteLabel}>
-        <textarea className="note-template-settings__content" value={content} placeholder={t.notebook.dailyPlaceholder}
-          onChange={(event) => setContent(event.currentTarget.value)} rows={4} />
-      </SettingsRow>
-      <div className="note-template-settings__actions">
-        {editingId && <SettingsLinkButton onClick={reset}>{t.translator.cancel}</SettingsLinkButton>}
-        <SettingsLinkButton disabled={!name.trim() || !content.trim()} onClick={save}>{t.translator.save}</SettingsLinkButton>
-      </div>
+      <form className="note-template-settings__editor" onSubmit={(event) => { event.preventDefault(); save(); }}>
+        <SettingsRow title={t.translator.name} labelFor={nameId}>
+          <SettingsInput id={nameId} ref={nameInput} value={name} placeholder={t.notebook.templateDaily} onChange={(event) => setName(event.currentTarget.value)} />
+        </SettingsRow>
+        <SettingsRow title={t.notebook.dailyNoteLabel} labelFor={contentId}>
+          <textarea id={contentId} className="note-template-settings__content" value={content} placeholder={t.notebook.dailyPlaceholder}
+            onChange={(event) => setContent(event.currentTarget.value)} rows={4} />
+        </SettingsRow>
+        <div className="note-template-settings__actions">
+          {editingId && <SettingsLinkButton onClick={reset}>{t.translator.cancel}</SettingsLinkButton>}
+          <button className="note-template-settings__save" type="submit" disabled={!name.trim() || !content.trim()}>{t.translator.save}</button>
+        </div>
+      </form>
     </SettingsGroup>
   );
 }

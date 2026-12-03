@@ -50,6 +50,23 @@ export function todoClockLabel({ startTime, endTime }: TodoClock) {
   return startTime ?? endTime ?? "";
 }
 
+export function todoScheduleLabel(
+  todo: TodoItem,
+  dates: Intl.DateTimeFormat,
+  range: (start: string, end: string) => string,
+  showStartDate = false,
+) {
+  const clock = todoClockLabel(todo);
+  if (!todo.startDate) return clock;
+  const day = (value: string) => dates.format(new Date(`${value}T00:00:00`));
+  if (!todo.endDate || todo.startDate === todo.endDate) {
+    return showStartDate ? [day(todo.startDate), clock].filter(Boolean).join(" · ") : clock;
+  }
+  const start = [day(todo.startDate), todo.startTime].filter(Boolean).join(" ");
+  const end = [day(todo.endDate), todo.endTime].filter(Boolean).join(" ");
+  return range(start, end);
+}
+
 /** Keep the same task and timer across day boundaries. Only overdue work is delayed. */
 export function rollOverTodos(todos: TodoItem[], nextDate: string, carry: boolean, activeIds: readonly string[]): TodoItem[] {
   return todos.flatMap((todo) => {

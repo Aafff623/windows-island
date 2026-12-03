@@ -1,3 +1,8 @@
+.note-template-settings__editor {
+  min-width: 0;
+  padding-bottom: var(--space-xs);
+}
+
 .note-template-settings__content {
   width: 100%;
   min-height: 80px;
@@ -5,7 +10,7 @@
   color: var(--text-1);
   background: var(--color-white-a06);
   border: 1px solid var(--color-white-a08);
-  border-radius: var(--corner-xs);
+  border-radius: var(--corner-sm);
   font-family: var(--font-mono, monospace);
   font-size: calc(11px * var(--island-font-scale, 1));
   line-height: 1.5;
@@ -17,4 +22,27 @@
   justify-content: flex-end;
   gap: var(--space-sm);
   padding: var(--space-xs) var(--space-md);
+}
+
+.note-template-settings__save {
+  min-height: 28px;
+  padding-inline: var(--space-md);
+  color: var(--color-inverse-ink);
+  background: var(--color-inverse);
+  border: 0;
+  border-radius: var(--corner-sm);
+  font: inherit;
+  cursor: pointer;
+}
+
+.note-template-settings__save:disabled {
+  color: var(--text-placeholder);
+  background: var(--color-white-a06);
+  cursor: default;
+}
+
+.note-template-settings__content:focus-visible,
+.note-template-settings__save:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
 }

@@ -8,11 +8,28 @@
 .todo-clock-fields summary {
   display: grid;
   place-items: center;
+  min-width: 26px;
+  min-height: 26px;
   padding: var(--space-xs);
+  border-radius: var(--corner-xs);
   cursor: pointer;
 }
 
 .todo-clock-fields summary::-webkit-details-marker { display: none; }
+
+.todo-clock-fields summary:hover,
+.todo-clock-fields[open] summary {
+  color: var(--text-1);
+  background: var(--color-white-a08);
+}
+
+.todo-clock-fields[data-configured="true"] summary { color: var(--color-accent); }
+
+.todo-clock-fields summary:focus-visible,
+.todo-clock-fields input:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
 
 .todo-clock-fields div {
   position: absolute;
@@ -23,10 +40,11 @@
   gap: var(--space-sm) var(--space-md);
   width: max-content;
   max-width: min(200px, 80vw);
-  padding: var(--space-sm);
-  border: 1px solid var(--color-white-a08);
-  border-radius: var(--corner-xs);
-  background: var(--island-background-color, #2f2f37);
+  padding: var(--space-md);
+  border: 1px solid var(--color-white-a10);
+  border-radius: var(--corner-md);
+  background: var(--color-popover);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-black) 24%, transparent);
 }
 
 .todo-clock-fields label {
@@ -37,6 +55,11 @@
 }
 
 .todo-clock-fields label input {
-  width: auto;
-  font-size: inherit;
+  width: 108px;
+  min-height: 26px;
+  padding-inline: var(--space-xs);
+  background: var(--color-white-a06);
+  border-radius: var(--corner-xs);
+  color-scheme: var(--color-scheme);
+  font-variant-numeric: tabular-nums;
 }

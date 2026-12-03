@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BellRing } from "lucide-react";
 import { OfficeImSettingsGroup } from "./OfficeImSettingsGroup";
 import { NotificationCaptureSettings } from "../../features/notification-capture/NotificationCaptureSettings";
 import { TelegramSettingsGroup } from "./TelegramSettingsGroup";
@@ -15,6 +16,7 @@ import { MailConnectForm } from "../../features/messages/mail/MailConnectForm";
 import { MAX_MAIL_ACCOUNTS } from "../../features/messages/mail/mailAccounts";
 import { loadMailAccounts } from "../../features/messages/mail/storage";
 import { useMailAccounts } from "../../features/messages/mail/useMailAccounts";
+import { MessageSourceIcon } from "../../features/messages/MessageSourceIcon";
 import type { QQNotificationsController } from "../../features/messages/qq-notifications/QQNotifications";
 import type { WeChatRemindersController } from "../../features/messages/wechat/WeChatReminders";
 import { useTranslation } from "../../i18n";
@@ -44,7 +46,7 @@ export function MessagesSettingsPage({
 
   return (
     <>
-      <SettingsGroup title={labels.previewTitle}>
+      <SettingsGroup title={labels.previewTitle} icon={<BellRing size={16} strokeWidth={1.6} />}>
         <SettingsSliderRow title={labels.previewSeconds} value={settings.messagePreviewSeconds}
           min={MESSAGE_PREVIEW_SECONDS.min} max={MESSAGE_PREVIEW_SECONDS.max} step={MESSAGE_PREVIEW_SECONDS.step}
           format={(value) => `${value} ${t.settings.expand.secondsUnit}`}
@@ -52,9 +54,8 @@ export function MessagesSettingsPage({
           onChange={(messagePreviewSeconds) => onSettingsChange({ ...settings, messagePreviewSeconds })} />
         <NoticeRows settings={settings} onSettingsChange={onSettingsChange} />
       </SettingsGroup>
-      <QQGroup controller={qqNotifications} title={labels.qqTitle} hint={labels.qqHint} />
       <NotificationCaptureSettings />
-      <SettingsGroup title={labels.wechatTitle} footer={<Problem error={actionError || wechat.error} hint={wechatHint} />}>
+      <SettingsGroup title={labels.wechatTitle} icon={<MessageSourceIcon source="wechat" />} footer={<Problem error={actionError || wechat.error} hint={wechatHint} />}>
         <SettingsToggleRow
           title={t.wechat.receive}
           checked={wechat.enabled}
@@ -79,6 +80,7 @@ export function MessagesSettingsPage({
           />
         )}
       </SettingsGroup>
+      <QQGroup controller={qqNotifications} title={labels.qqTitle} hint={labels.qqHint} />
       <MailGroups settings={settings} onSettingsChange={onSettingsChange} />
       <TelegramSettingsGroup />
       <OfficeImSettingsGroup id="dingtalk" />
@@ -126,7 +128,7 @@ function QQGroup({ controller, title, hint }: { controller: QQNotificationsContr
   const error = actionError || snapshot.error || (needsAccess ? t.qq.status[snapshot.status] : null);
 
   return (
-    <SettingsGroup title={title} footer={<Problem error={error} hint={hint} />}>
+    <SettingsGroup title={title} icon={<MessageSourceIcon source="qq" />} footer={<Problem error={error} hint={hint} />}>
       <SettingsToggleRow title={t.qq.receive} checked={snapshot.enabled} onChange={(enabled) => void setEnabled(enabled)} />
 
       {needsAccess && (
@@ -157,7 +159,7 @@ function MailGroups({ settings, onSettingsChange }: { settings: IslandSettings; 
 
   return (
     <>
-      <SettingsGroup title={t.settings.categories.mail} footer={settings.mailEnabled ? <Problem error={actionError} hint={t.mail.accountsHint} /> : undefined}>
+      <SettingsGroup title={t.settings.categories.mail} icon={<MessageSourceIcon source="qqMail" />} footer={settings.mailEnabled ? <Problem error={actionError} hint={t.mail.accountsHint} /> : undefined}>
         <SettingsToggleRow
           title={t.settings.modules.mail}
           description={t.settings.modules.hint}

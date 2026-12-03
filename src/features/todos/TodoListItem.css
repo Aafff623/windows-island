@@ -21,8 +21,8 @@
 }
 
 .todo-item--active {
-  background: var(--color-white-a08);
-  border-bottom-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--color-accent) 32%, transparent);
 }
 
 .todo-item--reorderable {
@@ -109,6 +109,18 @@
 .todo-title--editable {
   cursor: text;
 }
+
+.todo-title__schedule {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: calc(11px * var(--island-font-scale, 1));
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-title__schedule svg { flex: 0 0 auto; }
 
 .todo-item--done .todo-title {
   color: var(--text-3);

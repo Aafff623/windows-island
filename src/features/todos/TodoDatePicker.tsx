@@ -11,6 +11,7 @@ export function TodoDatePicker({
   value,
   today,
   disabled,
+  label: fieldLabel,
   placeholder,
   onChange,
 }: {
@@ -18,6 +19,7 @@ export function TodoDatePicker({
   value: string | null;
   today: string;
   disabled: boolean;
+  label?: string;
   /** Shown instead of "today" when no date is chosen, for an optional end date. */
   placeholder?: string;
   onChange: (date: string | null) => void;
@@ -71,7 +73,7 @@ export function TodoDatePicker({
         className={`todo-date-picker__button${isLater ? " todo-date-picker__button--later" : ""}`}
         type="button"
         disabled={disabled}
-        aria-label={`${t.notebook.pickDate}: ${label}`}
+        aria-label={`${fieldLabel ?? t.notebook.pickDate}: ${label}`}
         aria-haspopup="dialog"
         aria-expanded={showing}
         aria-controls={showing ? id : undefined}

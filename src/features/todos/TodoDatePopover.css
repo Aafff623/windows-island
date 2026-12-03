@@ -3,7 +3,7 @@
   z-index: 30;
   top: calc(100% + var(--space-sm));
   right: 0;
-  width: 248px;
+  width: min(248px, 100cqi);
   padding: var(--space-sm);
   color: var(--text-1);
   background: var(--color-popover);
@@ -15,6 +15,7 @@
   font-size: calc(12px * var(--island-font-scale, 1));
   animation: todoDatePopoverIn 140ms ease-out;
   transform-origin: top right;
+  translate: var(--todo-date-popover-shift, 0px) 0;
 }
 
 .todo-date-popover button {

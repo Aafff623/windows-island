@@ -9,7 +9,6 @@ import { useDocumentTheme, useStoredTheme } from "../../features/appearance/useD
 import { openSettingsWindow } from "../settings/api";
 import "./TranslationWindow.css";
 
-/** The AI quick window: one shell, one panel, three modes. */
 export function TranslationWindow() {
   const t = useTranslation();
   const [settings] = useTranslationSettings();
@@ -63,10 +62,10 @@ export function TranslationWindow() {
             <button type="button" aria-label={t.translator.closeLabel} onClick={close}><X size={18} /></button>
           </div>
         </header>
-        <div className="translation-window__content ai-window__content">
+        <div className="translation-window__content">
           <AiPanel variant="window" isOpen focusSignal={focusSignal} onOpenSettings={() => openSettingsWindow("llm")} />
         </div>
-        {shortcutError && <p className="translation-window__error translation-window__shortcut-error" role="alert">{shortcutError}</p>}
+        {shortcutError && <p className="translation-window__shortcut-error" role="alert">{shortcutError}</p>}
         <div className="translation-window__resize translation-window__resize--east" onPointerDown={(event) => startResize(event, "East")} aria-hidden="true" />
         <div className="translation-window__resize translation-window__resize--south" onPointerDown={(event) => startResize(event, "South")} aria-hidden="true" />
         <div className="translation-window__resize translation-window__resize--corner" onPointerDown={(event) => startResize(event, "SouthEast")} aria-hidden="true"><Grip size={12} /></div>

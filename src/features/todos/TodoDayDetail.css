@@ -87,7 +87,9 @@
 
 .todo-day-detail__note {
   margin: 0;
+  max-height: 84px;
   padding: var(--space-xs) var(--space-md);
+  overflow: auto;
   color: var(--text-2);
   font-size: calc(12px * var(--island-font-scale, 1));
   line-height: 1.5;
@@ -99,7 +101,7 @@
 textarea.todo-day-detail__note {
   width: 100%;
   min-height: 4em;
-  resize: vertical;
+  resize: none;
   background: var(--color-white-a06);
 }
 
@@ -109,4 +111,17 @@ textarea.todo-day-detail__note {
   color: var(--text-2);
   background: transparent;
   border: 0;
+  border-radius: var(--corner-xs);
+  cursor: pointer;
+}
+
+.todo-day-detail__note-toggle:hover,
+.todo-day-detail__note-toggle[aria-pressed="true"] {
+  color: var(--text-1);
+  background: var(--color-white-a08);
+}
+
+.todo-day-detail :is(textarea, button):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
 }

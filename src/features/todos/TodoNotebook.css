@@ -1,9 +1,10 @@
 .todo-notebook {
   --todo-scheduled-color: color-mix(in srgb, #6a4fd0 calc(var(--is-light) * 100%), #c4b5fd);
+  container: todo-notebook / inline-size;
   position: relative;
   height: 100%;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
   gap: var(--space-md);
   overflow: hidden;
   padding: 12px 0;
@@ -11,9 +12,12 @@
   background: transparent;
 }
 
-.todo-notebook--daily,
-.todo-notebook--calendar {
+.todo-notebook:not(.todo-notebook--today) {
   grid-template-rows: auto minmax(0, 1fr);
+}
+
+.todo-notebook--today:not(:has(.todo-reminder-banner)) {
+  grid-template-rows: auto auto minmax(0, 1fr);
 }
 
 .todo-notebook__topline {
@@ -52,7 +56,7 @@
 
 .todo-notebook__progress progress {
   appearance: none;
-  width: 84px;
+  width: clamp(32px, 12cqi, 80px);
   height: 5px;
   overflow: hidden;
   border: 0;
@@ -104,49 +108,89 @@
 }
 
 .todo-form {
-  min-height: 32px;
+  min-height: 36px;
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
   align-items: center;
   gap: var(--space-md);
-  padding: 0 10px;
+  padding: 0 var(--space-xs) 0 var(--space-md);
   color: var(--text-3);
   background: var(--color-white-a06);
   border: 1px solid var(--color-white-a08);
-  border-radius: var(--corner-xs);
+  border-radius: var(--corner-md);
   corner-shape: var(--corner-shape);
 }
 
 .todo-form--dated {
-  grid-template-columns: 20px minmax(0, 1fr) auto auto auto;
+  grid-template-columns: minmax(0, 1fr) auto 28px;
+  gap: var(--space-xs);
 }
 
-.todo-form--dated:has(> .todo-reminder-time) {
-  grid-template-columns: 20px minmax(0, 1fr) auto auto auto auto;
+.todo-form__schedule,
+.todo-form__date-range {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
 }
+
+.todo-form__date-range {
+  gap: 1px;
+  color: var(--text-3);
+}
+
+.todo-form__date-range > svg { flex: 0 0 auto; }
 
 .todo-form__submit {
   display: grid;
   place-items: center;
-  padding: 2px;
-  color: inherit;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--color-inverse-ink);
   border: 0;
-  background: transparent;
+  border-radius: var(--corner-sm);
+  background: var(--color-inverse);
   cursor: pointer;
 }
 
-.todo-form input.todo-reminder-time,
-.todo-calendar__add input.todo-reminder-time {
+.todo-form__submit:disabled {
+  color: var(--text-placeholder);
+  background: var(--color-white-a06);
+  cursor: default;
+}
+
+.todo-form__submit:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-inverse) 86%, var(--color-accent));
+}
+
+.todo-form__submit:focus-visible,
+.todo-form input.todo-reminder-time:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.todo-form input.todo-reminder-time {
   width: auto;
   max-width: 124px;
   flex: 0 1 auto;
-  font-size: 12px;
+  min-height: 26px;
+  padding-inline: var(--space-xs);
+  color: var(--text-2);
+  background: var(--color-white-a06);
+  border-radius: var(--corner-xs);
+  font-size: calc(11px * var(--island-font-scale, 1));
+  font-variant-numeric: tabular-nums;
+  color-scheme: var(--color-scheme);
 }
 
 .todo-reminder-banner {
-  color: var(--text-1);
+  padding: var(--space-xs) var(--space-md);
+  color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  border-radius: var(--corner-sm);
   overflow-wrap: anywhere;
-  font-size: 12px;
+  font-size: calc(12px * var(--island-font-scale, 1));
 }
 
 .todo-form input {
@@ -174,6 +218,31 @@
 
 .todo-form:focus-within {
   border-color: var(--color-focus-ring-soft);
+}
+
+@container todo-notebook (max-width: 420px) {
+  .todo-notebook__topline,
+  .todo-notebook__title-group {
+    gap: var(--space-xs);
+  }
+
+  .todo-form--dated {
+    grid-template-columns: minmax(0, 1fr) 28px;
+    padding-block: var(--space-xs);
+  }
+
+  .todo-form__title {
+    align-self: stretch;
+  }
+
+  .todo-form--dated > .todo-form__submit {
+    grid-area: 1 / 2;
+  }
+
+  .todo-form--dated .todo-form__schedule {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
 }
 
 .todo-list {

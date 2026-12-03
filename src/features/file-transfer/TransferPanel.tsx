@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Check, FolderInput, FolderOpen, History, Laptop, LoaderCircle, Monitor, Phone, RefreshCw, Send, Settings2, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, FilePlus2, FolderInput, FolderOpen, History, Laptop, Monitor, Network, Phone, RefreshCw, Send, Settings2, Trash2, X } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { formatBytes } from "../../utils/bytes";
 import { FileShelfPanel } from "../file-shelf/FileShelfPanel";
 import type { FileShelfController } from "../file-shelf/useFileShelf";
 import { useFileTransfer } from "./useFileTransfer";
-import { enqueueFileTransferPaths, getFileTransferThumbnail } from "./api";
+import { getFileTransferThumbnail } from "./api";
+import { LanSettings } from "./LanSettings";
 import "./TransferPanel.css";
 import "./TransferLanPanel.css";
 
@@ -41,25 +42,21 @@ export function TransferPanel({
   return (
     <section className="file-transfer" aria-label={t.title}>
       <header className="file-transfer__header">
+        <div className="file-transfer__modes" role="group" aria-label={t.title}>
+          <button type="button" aria-pressed={mode === "shelf"} className="file-transfer__mode" onClick={() => setMode("shelf")}><FolderInput size={14} aria-hidden="true" />{t.shelfMode}</button>
+          <button type="button" aria-pressed={mode === "lan"} className="file-transfer__mode" onClick={() => setMode("lan")}><Network size={14} aria-hidden="true" />{t.lanMode}</button>
+        </div>
         {mode === "lan" && (
           <div className="file-transfer__header-icons">
-            <button type="button" className="file-transfer__icon" aria-pressed={showHistory} onClick={() => setShowHistory((open) => !open)} aria-label={t.history} title={t.history}>
+            {transfer.snapshot.running && <span className="file-transfer__port" title={`${transfer.snapshot.alias} · ${transfer.snapshot.port}`}>{transfer.snapshot.alias} · {transfer.snapshot.port}</span>}
+            <button type="button" className="file-transfer__icon" aria-pressed={showHistory} onClick={() => { setShowHistory((open) => !open); setShowSettings(false); }} aria-label={t.history} title={t.history}>
               <History size={15} />
             </button>
-            <button type="button" className="file-transfer__icon" aria-pressed={showSettings} onClick={() => setShowSettings((open) => !open)} aria-label={t.saveSettings} title={t.saveSettings}>
+            <button type="button" className="file-transfer__icon" aria-expanded={showSettings} onClick={() => { setShowSettings((open) => !open); setShowHistory(false); }} aria-label={t.settingsLabel} title={t.settingsLabel}>
               <Settings2 size={15} />
             </button>
           </div>
         )}
-        <div className="file-transfer__title">
-          <FolderInput size={16} strokeWidth={1.6} aria-hidden="true" />
-          <strong>{t.title}</strong>
-          {mode === "lan" && <span className="file-transfer__port">{transfer.snapshot.running ? `${transfer.snapshot.alias} · ${transfer.snapshot.port}` : ""}</span>}
-        </div>
-        <div className="file-transfer__modes" role="tablist" aria-label={t.title}>
-          <button type="button" role="tab" aria-selected={mode === "shelf"} className={mode === "shelf" ? "file-transfer__mode file-transfer__mode--active" : "file-transfer__mode"} onClick={() => setMode("shelf")}>{t.shelfMode}</button>
-          <button type="button" role="tab" aria-selected={mode === "lan"} className={mode === "lan" ? "file-transfer__mode file-transfer__mode--active" : "file-transfer__mode"} onClick={() => setMode("lan")}>{t.lanMode}</button>
-        </div>
       </header>
       {mode === "shelf" ? (
         <FileShelfPanel shelf={shelf} isDropTarget={isDropTarget} revealOnDoubleClick={revealOnDoubleClick} />
@@ -108,17 +105,15 @@ function LanTransfer({
   onShowHistory: (show: boolean) => void;
 }) {
   const t = useTranslation().fileShelf;
-  const { snapshot, busy, error, refresh, remove, clear, send, cancel, cancelReceive, answer, reveal, openReceiveDir, copyReceived } = transfer;
+  const { snapshot, busy, error, pickFiles, enqueue, refresh, remove, clear, send, cancel, cancelReceive, answer, reveal, openReceiveDir, copyReceived } = transfer;
   const sending = snapshot.send && (snapshot.send.state === "waiting" || snapshot.send.state === "sending");
   const lastReceive = snapshot.lastTransfer?.direction === "receive" ? snapshot.lastTransfer : null;
   const queueTotal = snapshot.queue.reduce((sum, file) => sum + file.size, 0);
   const shelfFiles = shelf.items.filter((item) => !item.isDir);
-  const importShelf = () => void enqueueFileTransferPaths(shelfFiles.map((item) => item.path)).then(() => refresh());
+  const queueLocked = busy || Boolean(sending);
 
   return (
     <div className="file-transfer__lan">
-      {showSettings && <LanSettings transfer={transfer} />}
-
       {snapshot.error && <p className="file-transfer__error" role="alert">{snapshot.error}</p>}
       {error && <p className="file-transfer__error" role="alert">{error}</p>}
 
@@ -163,7 +158,7 @@ function LanTransfer({
         </section>
       )}
 
-      {!showHistory && lastReceive && !snapshot.receive && (
+      {!showHistory && !showSettings && lastReceive && !snapshot.receive && (
         <section className="file-transfer__success" aria-live="polite">
           <div className="file-transfer__success-head">
             <strong>{lastReceive.outcome === "completed" ? t.receivedDone : lastReceive.outcome === "cancelled" ? t.cancelled : t.failed} · {lastReceive.peer}</strong>
@@ -182,7 +177,7 @@ function LanTransfer({
         </section>
       )}
 
-      {showHistory ? (
+      {showSettings ? <LanSettings transfer={transfer} /> : showHistory ? (
         <TransferHistory
           history={snapshot.history}
           reveal={reveal}
@@ -194,41 +189,39 @@ function LanTransfer({
         <section className="file-transfer__queue-panel" aria-label={t.queuedFiles}>
           <header className="file-transfer__panel-head">
             <h3>{t.queuedFiles}</h3>
-            <span>{snapshot.queue.length > 0 ? `${t.fileCount(snapshot.queue.length)} · ${formatBytes(queueTotal)}` : ""}</span>
             {snapshot.queue.length > 0 && (
-              <button type="button" className="file-transfer__icon" disabled={busy || Boolean(sending)} onClick={() => void clear()} aria-label={t.clear} title={t.clear}>
+              <button type="button" className="file-transfer__icon" disabled={queueLocked} onClick={() => void clear()} aria-label={t.clear} title={t.clear}>
                 <Trash2 size={14} />
               </button>
             )}
           </header>
-          <div className={snapshot.queue.length > 2 ? "file-transfer__queue-area file-transfer__queue-area--scroll" : "file-transfer__queue-area"}>
-            {snapshot.queue.length === 0 ? (
-              <div className="file-transfer__queue-empty">
-                <p>{t.noQueue}</p>
-                {shelfFiles.length > 0 && (
-                  <button type="button" className="file-transfer__secondary" disabled={busy} onClick={importShelf}>{t.useShelfFiles}</button>
-                )}
-              </div>
-            ) : (
-              <>
-                {shelfFiles.length > 0 && (
-                  <button type="button" className="file-transfer__link file-transfer__import" disabled={busy} onClick={importShelf}>{t.useShelfFiles}</button>
-                )}
-                <ul className="file-transfer__queue-grid">
-                  {snapshot.queue.map((file) => (
-                    <li key={file.id} className="file-transfer__queue-card">
-                      <QueueThumbnail file={file} />
-                      <span className="file-transfer__queue-name" title={file.path}>{file.name}</span>
-                      <span className="file-transfer__queue-size">{formatBytes(file.size)}</span>
-                      <button type="button" className="file-transfer__queue-remove" disabled={Boolean(sending)} onClick={() => void remove(file.id)} aria-label={t.removeItem} title={t.removeItem}>
-                        <X size={12} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </>
+          <div className="file-transfer__queue-actions">
+            <button type="button" className={snapshot.queue.length === 0 ? "file-transfer__primary" : "file-transfer__secondary"} disabled={queueLocked} onClick={() => void pickFiles()}>
+              <FilePlus2 size={14} aria-hidden="true" />{t.chooseFiles}
+            </button>
+            {shelfFiles.length > 0 && (
+              <button type="button" className="file-transfer__link" disabled={queueLocked} onClick={() => void enqueue(shelfFiles.map((item) => item.path))}>{t.useShelfFiles}</button>
             )}
           </div>
+          <div className="file-transfer__queue-area">
+            {snapshot.queue.length === 0 ? (
+              <p className="file-transfer__empty">{t.noQueue}</p>
+            ) : (
+              <ul className="file-transfer__queue-grid">
+                {snapshot.queue.map((file) => (
+                  <li key={file.id} className="file-transfer__queue-card">
+                    <QueueThumbnail file={file} />
+                    <span className="file-transfer__queue-name" title={file.path}>{file.name}</span>
+                    <span className="file-transfer__queue-size">{formatBytes(file.size)}</span>
+                    <button type="button" className="file-transfer__icon" disabled={queueLocked} onClick={() => void remove(file.id)} aria-label={`${t.removeItem}: ${file.name}`} title={t.removeItem}>
+                      <X size={12} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {snapshot.queue.length > 0 && <p className="file-transfer__queue-summary">{t.fileCount(snapshot.queue.length)} · {formatBytes(queueTotal)}</p>}
         </section>
 
         <section className="file-transfer__device-panel" aria-label={t.nearby}>
@@ -249,9 +242,9 @@ function LanTransfer({
                       <strong>{device.alias}</strong>
                       <small>{device.model || device.host} · {device.protocol.toUpperCase()}</small>
                     </span>
-                    <button type="button" className="file-transfer__primary" disabled={busy || Boolean(sending) || snapshot.queue.length === 0}
+                    <button type="button" className="file-transfer__primary" disabled={queueLocked || !device.available || snapshot.queue.length === 0}
                       onClick={() => void send(device.fingerprint)} aria-label={`${t.send} → ${device.alias}`}>
-                      {busy && sending ? <LoaderCircle size={14} className="file-transfer__spin" /> : <Send size={14} />}
+                      <Send size={14} aria-hidden="true" />
                       {t.send}
                     </button>
                   </li>
@@ -263,26 +256,6 @@ function LanTransfer({
       </div>
       )}
     </div>
-  );
-}
-
-function LanSettings({ transfer }: { transfer: ReturnType<typeof useFileTransfer> }) {
-  const t = useTranslation().fileShelf;
-  const { snapshot, busy, saveSettings } = transfer;
-  const [alias, setAlias] = useState(snapshot.alias);
-  const [port, setPort] = useState(String(snapshot.configuredPort));
-  const [receiveDir, setReceiveDir] = useState(snapshot.receiveDir);
-  return (
-    <form className="file-transfer__settings" onSubmit={(event) => {
-      event.preventDefault();
-      void saveSettings(alias.trim(), Number(port), receiveDir.trim());
-    }}>
-      <label><span>{t.deviceName}</span><input value={alias} onChange={(event) => setAlias(event.currentTarget.value)} /></label>
-      <label><span>{t.portLabel}</span><input type="number" min={0} max={65535} required value={port} onChange={(event) => setPort(event.currentTarget.value)} /></label>
-      <label><span>{t.receiveDir}</span><input value={receiveDir} onChange={(event) => setReceiveDir(event.currentTarget.value)} /></label>
-      <button type="submit" className="file-transfer__primary" disabled={busy}>{t.saveSettings}</button>
-      <small>{t.networkRestart}</small>
-    </form>
   );
 }
 
@@ -301,8 +274,8 @@ function TransferHistory({
   return (
     <section className="file-transfer__history" aria-label={t.history}>
       <header className="file-transfer__panel-head">
+        <button type="button" className="file-transfer__icon file-transfer__back" onClick={back} aria-label={t.backToTransfer} title={t.backToTransfer}><ArrowLeft size={15} /></button>
         <h3>{t.history}</h3>
-        <button type="button" className="file-transfer__link" onClick={back}>{t.backToTransfer}</button>
         <button type="button" className="file-transfer__icon" onClick={() => void openReceiveDir()} aria-label={t.openReceiveDir} title={t.openReceiveDir}>
           <FolderOpen size={14} />
         </button>

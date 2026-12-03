@@ -29,6 +29,27 @@ export function TodoDatePopover({ id, value, today, onSelect, onClose }: {
   const toDate = (date: string) => new Date(`${date}T00:00:00`);
 
   useLayoutEffect(() => {
+    const element = popup.current;
+    const anchor = element?.parentElement;
+    const notebook = anchor?.closest<HTMLElement>(".todo-notebook");
+    if (!element || !anchor || !notebook) return;
+    const align = () => {
+      const panel = notebook.getBoundingClientRect();
+      const trigger = anchor.getBoundingClientRect();
+      const scale = panel.width / notebook.offsetWidth;
+      if (!scale) return;
+      const intendedLeft = trigger.right - element.offsetWidth * scale;
+      const shift = Math.max(0, panel.left - intendedLeft) / scale;
+      element.style.setProperty("--todo-date-popover-shift", `${shift}px`);
+    };
+    const observer = new ResizeObserver(align);
+    observer.observe(notebook);
+    observer.observe(anchor);
+    align();
+    return () => observer.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
     if (!focusRequested.current) return;
     popup.current?.querySelector<HTMLButtonElement>(`[data-date="${focused}"]`)?.focus({ preventScroll: true });
     focusRequested.current = false;

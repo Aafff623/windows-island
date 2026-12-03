@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useTodoDrag } from "./useTodoDrag";
 import { useTodoReorderMotion } from "./useTodoReorderMotion";
-import { Plus } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { TodoDatePicker } from "./TodoDatePicker";
 import { TodoListItem } from "./TodoListItem";
@@ -132,39 +131,46 @@ export function TodoNotebookTasks({
         className="todo-form todo-form--dated"
         onSubmit={(event) => {
           event.preventDefault();
+          if (!draft.trim()) return;
           onAddTodo(scheduledReminders ? time : undefined, endDate ?? undefined, clock);
           setTime("");
           setEndDate(null);
           setClock({});
         }}
       >
-        <button type="submit" className="todo-form__submit" aria-label={t.notebook.addTodo}>
-          <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
-        </button>
         <input
+          className="todo-form__title"
           value={draft}
           placeholder={inputPlaceholder}
           aria-label={t.notebook.addTaskHint}
           onChange={(event) => onDraftChange(event.currentTarget.value)}
         />
-        <TodoDatePicker value={draftDate} today={currentDate} disabled={false} onChange={onDraftDateChange} />
-        <TodoDatePicker value={endDate} today={draftDate ?? currentDate} disabled={false} placeholder={t.notebook.endDate} onChange={setEndDate} />
-        {scheduledReminders && <input type="time" className="todo-reminder-time"
-          aria-label={t.notebook.reminderTime} title={t.notebook.reminderTime}
-          value={time} onChange={(event) => setTime(event.currentTarget.value)} />}
-        <TodoClockFields value={clock} onChange={setClock} sameDay={!endDate || endDate <= (draftDate ?? currentDate)} />
+        <div className="todo-form__schedule">
+          <div className="todo-form__date-range">
+            <TodoDatePicker value={draftDate} today={currentDate} disabled={false} label={t.notebook.startDate} onChange={onDraftDateChange} />
+            <ArrowRight size={11} aria-hidden="true" />
+            <TodoDatePicker value={endDate} today={draftDate ?? currentDate} disabled={false} label={t.notebook.endDate} placeholder={t.notebook.endDate} onChange={setEndDate} />
+          </div>
+          <TodoClockFields value={clock} onChange={setClock} sameDay={!endDate || endDate <= (draftDate ?? currentDate)} />
+          {scheduledReminders && <input type="time" className="todo-reminder-time"
+            aria-label={t.notebook.reminderTime}
+            value={time} onChange={(event) => setTime(event.currentTarget.value)} />}
+        </div>
+        <button type="submit" className="todo-form__submit" aria-label={t.notebook.addTodo} disabled={!draft.trim()}>
+          <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
+        </button>
       </form>
       {scheduledReminders && reminderTitles.length > 0 && <div className="todo-reminder-banner" role="status">
         {t.notebook.reminderDue(reminderTitles.join(t.localeTag.startsWith("zh") || t.localeTag.startsWith("ja") ? "、" : ", "))}
       </div>}
       <div ref={listRef} className={listClassName}>
         {delayedTodos.length > 0 && (
-          <section className="todo-section" aria-label={t.notebook.delayed}>
+          <section className="todo-section todo-section--delayed" aria-label={t.notebook.delayed}>
             <header className="todo-section__head"><h3>{t.notebook.delayed}</h3><span>{delayedTodos.length}</span></header>
             <div role="list">{delayedTodos.map((todo) => item(todo))}</div>
           </section>
         )}
-        <section className="todo-section" aria-label={t.notebook.inProgress}>
+        <section className="todo-section todo-section--progress" aria-label={t.notebook.inProgress}>
           <header className="todo-section__head"><h3>{t.notebook.inProgress}</h3><span>{progressTodos.length}</span></header>
           {progressTodos.length === 0 && delayedTodos.length === 0 ? <div className="todo-empty">{t.todo.empty}</div> : (
             <div role="list">{progressTodos.map((todo) => item(todo))}</div>
@@ -174,7 +180,7 @@ export function TodoNotebookTasks({
           <section className="todo-section todo-section--archive" aria-label={t.notebook.archive}>
             <button className="todo-section__head todo-section__toggle" type="button" aria-expanded={archiveOpen} onClick={() => setArchiveOpen((open) => !open)}>
               {archiveOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-              <h3>{t.notebook.archive}</h3><span>{archivedTodos.length}</span>
+              <span className="todo-section__label">{t.notebook.archive}</span><span>{archivedTodos.length}</span>
             </button>
             {archiveOpen && <div role="list">{archivedTodos.map((todo) => item(todo, false))}</div>}
           </section>

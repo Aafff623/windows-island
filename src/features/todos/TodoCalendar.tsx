@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, CornerUpLeft, Plus, Trash2 } from "lucide-react";
+import { CalendarCheck, CalendarRange, Check, ChevronLeft, ChevronRight, CornerUpLeft, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslation } from "../../i18n";
 import { collectCalendarRange, dayDots, dayHeading, getMonthGrid, monthOf, shiftMonth, type CalendarTodo } from "./calendar";
 import { TodoDayDetail } from "./TodoDayDetail";
@@ -110,16 +110,19 @@ export function TodoCalendar({
             disabled={month === monthOf(today) && selected === today}
             onClick={() => select(today)}
           >
-            {t.notebook.dateToday}
+            <CalendarCheck size={14} aria-hidden="true" />
+            <span>{t.notebook.dateToday}</span>
           </button>
           <button
             className="todo-calendar__range-toggle"
             type="button"
             aria-pressed={rangeMode}
+            aria-label={t.notebook.rangeTab}
             title={t.notebook.rangeHint}
             onClick={toggleRange}
           >
-            {t.notebook.rangeTab}
+            <CalendarRange size={14} aria-hidden="true" />
+            <span>{t.notebook.rangeTab}</span>
           </button>
           <div className="todo-calendar__arrows">
             <button type="button" aria-label={t.notebook.previousMonth} onClick={() => setMonth(shiftMonth(month, -1))}>
@@ -194,9 +197,6 @@ export function TodoCalendar({
         ) : undefined}
         composer={canAdd && (
           <form className="todo-calendar__add" onSubmit={(event) => { event.preventDefault(); add(); }}>
-            <button type="submit" className="todo-form__submit" aria-label={t.notebook.addTodo}>
-              <Plus size={13} strokeWidth={2.4} aria-hidden="true" />
-            </button>
             <input
               value={draft}
               placeholder={t.notebook.addTodo}
@@ -210,13 +210,20 @@ export function TodoCalendar({
                 }
               }}
             />
-            {scheduledReminders && <input type="time" className="todo-reminder-time"
-              aria-label={t.notebook.reminderTime} title={t.notebook.reminderTime}
-              value={time} onChange={(event) => setTime(event.currentTarget.value)} />}
-            <input type="date" className="todo-range-end" min={selected}
-              aria-label={t.notebook.rangeTab} title={t.notebook.rangeHint}
-              value={endDate} onChange={(event) => setEndDate(event.currentTarget.value)} />
-            <TodoClockFields value={clock} onChange={setClock} sameDay={!endDate || endDate <= selected} />
+            <TodoClockFields value={clock} onChange={setClock} sameDay={!endDate || endDate <= selected}
+              hasDateValues={Boolean(endDate || time)}
+              dateFields={<>
+                <label>{t.notebook.endDate}
+                  <input type="date" min={selected} value={endDate} onChange={(event) => setEndDate(event.currentTarget.value)} />
+                </label>
+                {scheduledReminders && <label>{t.notebook.reminderTime}
+                  <input type="time" value={time} onChange={(event) => setTime(event.currentTarget.value)} />
+                </label>}
+              </>}
+            />
+            <button type="submit" className="todo-form__submit" aria-label={t.notebook.addTodo} disabled={!draft.trim()}>
+              <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+            </button>
           </form>
         )}
       >

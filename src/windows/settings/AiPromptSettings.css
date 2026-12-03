@@ -1,19 +1,54 @@
 .ai-prompt-settings {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-xs) var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
+  min-width: 0;
+  gap: var(--space-md);
+  padding: var(--space-xl) var(--space-2xl);
+}
+
+.ai-prompt-settings__modes,
+.ai-prompt-settings__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.ai-prompt-settings__actions {
+  justify-content: flex-end;
+}
+
+.ai-prompt-settings__modes button {
+  min-height: 30px;
+  padding: var(--space-xs) var(--space-lg);
+  color: var(--text-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--corner-md);
+  font: inherit;
+  font-size: calc(12px * var(--island-font-scale, 1));
+  cursor: pointer;
+}
+
+.ai-prompt-settings__modes button:hover,
+.ai-prompt-settings__modes button[aria-pressed="true"] {
+  color: var(--text-1);
+  background: var(--color-white-a10);
 }
 
 .ai-prompt-settings textarea {
-  grid-column: 1 / -1;
-  width: 100%;
+  min-width: 0;
   resize: vertical;
-  padding: var(--space-sm);
+  padding: var(--space-lg);
   color: var(--text-1);
-  font: inherit;
+  font-family: var(--font-ui);
+  font-size: calc(13px * var(--island-font-scale, 1));
+  line-height: 1.55;
   background: var(--color-white-a06);
   border: 1px solid var(--color-white-a08);
-  border-radius: var(--corner-xs);
+  border-radius: var(--corner-lg);
+}
+
+.ai-prompt-settings__modes button:focus-visible,
+.ai-prompt-settings textarea:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
 }

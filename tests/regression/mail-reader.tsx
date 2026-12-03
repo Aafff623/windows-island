@@ -77,7 +77,7 @@ function Fixture() {
   const wechatReminders = useWeChatReminders(false);
   [view, setView] = useState<MessageView>(["reader", "html", "loading", "error", "auth", "mail", "disconnected"].includes(state) ? "qqMail" : ["wechat", "wechatError", "wechatPreview"].includes(state) ? "wechat" : "qq");
   const height = messagePanelHeight(view, mail.wantsTallPanel);
-  return <section className="message-fixture" style={{ height }}><header className="fixture-heading">fly-island<span>消息</span></header><div className="message-panel"><MessagesPanel source={view} enabledSources={{ qq: true, wechat: true, qqMail: true }} onSourceChange={next => { mail.closeReader(); setView(next); }} onOpenMailSettings={() => calls.push({ command: "open_mail_settings", args: {} })} qqMail={mail} qqNotifications={qqNotifications} wechatReminders={wechatReminders} /></div></section>;
+  return <section className="message-fixture" data-tone={params.get("tone") === "light" ? "light" : "dark"} style={{ height }}><header className="fixture-heading">fly-island<span>消息</span></header><div className="message-panel"><MessagesPanel source={view} enabledSources={{ qq: true, wechat: true, qqMail: true }} onSourceChange={next => { mail.closeReader(); setView(next); }} onOpenMailSettings={() => calls.push({ command: "open_mail_settings", args: {} })} qqMail={mail} qqNotifications={qqNotifications} wechatReminders={wechatReminders} /></div></section>;
 }
 
 const root = createRoot(document.getElementById("fixture")!);
@@ -117,6 +117,19 @@ try {
   if (params.get("run") === "1") {
     check(view! === "qq" && document.querySelectorAll('.message-sources button').length === 7
       && document.querySelector('.message-sources')?.textContent?.replace(/\d/g, "").startsWith("微信QQ邮箱"), "七个消息来源始终显示，微信、QQ、邮箱仍在前三位");
+    const sourceTab = (source: MessageView) => document.querySelector<HTMLButtonElement>(`[data-message-source="${source}"]`)!;
+    const fullSourceLabel = sourceTab("wecom").querySelector<HTMLElement>(".message-source-label")!;
+    check(fullSourceLabel.scrollWidth <= fullSourceLabel.clientWidth && !sourceTab("wecom").hasAttribute("title"),
+      "默认面板宽度完整显示企业微信名称");
+    check(sourceTab("qq").tabIndex === 0 && sourceTab("qq").getAttribute("aria-pressed") === "true"
+      && sourceTab("wechat").tabIndex === -1 && sourceTab("wechat").querySelector(".message-source-dot")
+      && sourceTab("dingtalk").getAttribute("aria-description") === "应用未运行"
+      && sourceTab("dingtalk").querySelector("img"), "选中、未运行与新提醒分别提供可辨识的状态");
+    sourceTab("qq").focus();
+    await act(async () => { sourceTab("qq").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })); });
+    check(view! === "qqMail" && document.activeElement === sourceTab("qqMail"), "方向键切到邮箱并把焦点留在来源栏");
+    await act(async () => { sourceTab("qqMail").dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true })); });
+    check(view! === "wechat" && document.activeElement === sourceTab("wechat"), "Home 切到队首并保留焦点");
     check(!document.querySelector('.wechat-reminder-card, .message-overview') && !document.querySelector('button[aria-label="消息总览"]'), "微信没有被抽成独立卡片或总览");
     check(document.querySelector<HTMLElement>('.message-fixture')?.style.height === "350px", "列表恢复截图中的固定面板高度");
     await click("微信提醒");
@@ -161,6 +174,10 @@ try {
     cardName.textContent = "Long contact name 联系人名字".repeat(12);
     cardBody.textContent = "LongBodyWithoutSpaces".repeat(80);
     fixture.style.width = "340px";
+    const sourceStrip = document.querySelector<HTMLElement>(".message-sources")!;
+    check(sourceStrip.scrollWidth <= sourceStrip.clientWidth
+      && getComputedStyle(sourceTab("wechat").querySelector(".message-source-label")!).display !== "none"
+      && getComputedStyle(sourceTab("qq").querySelector(".message-source-label")!).display === "none", "窄面板保留七个入口和选中的来源名称");
     for (const scale of [0.85, 1, 1.2]) {
       fixture.style.transform = `scale(${scale})`;
       const surface = preview!.querySelector<HTMLElement>('.message-card__surface')!;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeftRight, Check, Clipboard, Copy, LoaderCircle, Send, Square, Trash2 } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, Cpu, Languages, Lightbulb, MessageCircle, Sparkles } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { readTranslationClipboard } from "../translation/api";
 import { getLocalDateString } from "../../utils/date";
@@ -10,7 +10,10 @@ import { loadAiPrompts } from "./prompts";
 import { loadAiPreferences, saveAiPreferences } from "./preferences";
 import { providerFor } from "./providers";
 import { useLlmSettings } from "./useLlmSettings";
+import { AiWorkspace } from "./AiWorkspace";
 import "./AiPanel.css";
+
+const MODE_ICONS = { translate: Languages, chat: MessageCircle, explain: Lightbulb, butler: Sparkles };
 
 const LANGUAGES = [
   { code: "auto", label: "自动识别 / Auto" },
@@ -56,7 +59,11 @@ export function AiPanel({
   const [prefs, setPrefs] = useState(loadAiPreferences);
   const provider = providerFor(llm, prefs.providerId);
   const mode = modeById(fixedMode ?? prefs.mode);
-  const [input, setInput] = useState("");
+  const [drafts, setDrafts] = useState<Partial<Record<AiModeId, string>>>({});
+  const input = drafts[mode.id] ?? "";
+  const setInput = useCallback((value: string) => {
+    setDrafts((current) => ({ ...current, [mode.id]: value }));
+  }, [mode.id]);
   const [outputs, setOutputs] = useState<Record<"translate" | "explain", string>>({ translate: "", explain: "" });
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [butler, setButler] = useState<ChatMessage[]>([]);
@@ -68,6 +75,7 @@ export function AiPanel({
   const [didCopy, setDidCopy] = useState(false);
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const chatAttempt = useRef<{ content: string; history: ChatMessage[] } | null>(null);
   const requestRef = useRef<string | null>(null);
   const activeMode = useRef<AiModeId>("translate");
   const butlerRef = useRef<ChatMessage[]>([]);
@@ -80,6 +88,10 @@ export function AiPanel({
   const output = mode.id === "chat" || mode.id === "butler" ? "" : outputs[mode.id];
   const messages = mode.id === "butler" ? butler : chat;
   const visibleMessages = useMemo(() => messages.filter((message) => message.role === "user" || message.role === "assistant"), [messages]);
+  const translation = splitTranslation(outputs.translate);
+  const copyText = mode.supportsConversation
+    ? [...visibleMessages].reverse().find((message) => message.role === "assistant" && message.content)?.content ?? ""
+    : mode.id === "translate" ? translation.translation : output;
 
   useEffect(() => {
     saveAiPreferences(prefs);
@@ -115,6 +127,7 @@ export function AiPanel({
         }
       } else {
         requestRef.current = null;
+        if (key === "chat" && payload.type !== "error") chatAttempt.current = null;
         if (payload.type === "done" && key === "butler" && payload.toolCalls.length > 0) {
           butlerDoneRef.current(payload.toolCalls);
           return;
@@ -138,20 +151,27 @@ export function AiPanel({
   const stop = useCallback(() => {
     if (requestRef.current) void cancelAiStream(requestRef.current).catch(() => undefined);
     requestRef.current = null;
+    chatAttempt.current = null;
     setBusy(false);
   }, []);
 
   const clear = useCallback(() => {
     stop();
     setInput("");
-    setOutputs({ translate: "", explain: "" });
-    setChat([]);
-    setButler([]);
-    butlerRef.current = [];
-    roundRef.current = 0;
+    if (mode.id === "chat") {
+      setChat([]);
+    } else if (mode.id === "butler") {
+      setButler([]);
+      butlerRef.current = [];
+      roundRef.current = 0;
+    } else {
+      const modeId = mode.id;
+      setOutputs((current) => ({ ...current, [modeId]: "" }));
+    }
     setError("");
     setAnalysisOpen(false);
-  }, [stop]);
+    setDidCopy(false);
+  }, [mode.id, setInput, stop]);
 
   const launchButler = useCallback((history: ChatMessage[]) => {
     const prov = latest.current.provider;
@@ -195,8 +215,9 @@ export function AiPanel({
   }, [launchButler]);
   butlerDoneRef.current = (calls) => { void handleButlerTools(calls); };
 
-  const send = useCallback(async () => {
-    const content = input.trim();
+  const send = useCallback(async (retryChat = false) => {
+    const previousChat = retryChat ? chatAttempt.current : null;
+    const content = (previousChat?.content ?? input).trim();
     if (!content || busy || !listening) return;
     if (!provider) { setError(text.noProvider); return; }
     if (provider.requiresKey && !hasKey) { setError(text.configureProvider); return; }
@@ -221,7 +242,8 @@ export function AiPanel({
     const system: ChatMessage = { role: "system", content: loadAiPrompts()[mode.id] ?? mode.systemPrompt };
     if (mode.id === "chat") {
       const user: ChatMessage = { role: "user", content };
-      const history = [...withoutEmptyAnswer(latest.current.chat), user];
+      const history = previousChat?.history ?? [...withoutEmptyAnswer(latest.current.chat), user];
+      chatAttempt.current = { content, history };
       setChat([...history, { role: "assistant", content: "" }]);
       requestMessages = [system, ...history];
     } else if (mode.id === "translate") {
@@ -232,7 +254,7 @@ export function AiPanel({
       if (outputs.explain) setOutputs((current) => ({ ...current, explain: "" }));
       requestMessages = [system, { role: "user", content }];
     }
-    setInput("");
+    if (mode.id === "chat") setInput("");
     try {
       await startAiStream({
         requestId: id, providerId: provider.id, baseUrl: provider.baseUrl, model: provider.model,
@@ -245,40 +267,25 @@ export function AiPanel({
       setBusy(false);
       setError(reason instanceof Error ? reason.message : String(reason));
     }
-  }, [busy, hasKey, input, launchButler, listening, mode, outputs.explain, outputs.translate, prefs.source, prefs.target, provider, text]);
+  }, [busy, hasKey, input, launchButler, listening, mode, outputs.explain, outputs.translate, prefs.source, prefs.target, provider, setInput, text]);
 
   const copy = useCallback(async () => {
-    const source = mode.id === "chat"
-      ? [...latest.current.chat].reverse().find((message) => message.role === "assistant")?.content ?? ""
-      : mode.id === "butler" ? [...latest.current.butler].reverse().find((message) => message.role === "assistant")?.content ?? ""
-      : mode.id === "translate" ? splitTranslation(outputs.translate).translation : outputs.explain;
-    if (!source.trim()) return;
+    if (!copyText.trim()) return;
     try {
-      await navigator.clipboard.writeText(source);
+      await navigator.clipboard.writeText(copyText);
       setDidCopy(true);
       window.setTimeout(() => setDidCopy(false), 1400);
     } catch (reason) {
       setError(String(reason));
     }
-  }, [mode.id, outputs.explain, outputs.translate]);
+  }, [copyText]);
 
   const paste = useCallback(async () => {
     try {
       const value = await readTranslationClipboard();
       if (value) { setInput(value); setError(""); }
     } catch (reason) { setError(String(reason)); }
-  }, []);
-
-  useEffect(() => {
-    if (variant !== "window") return;
-    const onTab = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Tab" || event.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
-      event.preventDefault();
-      void paste();
-    };
-    window.addEventListener("keydown", onTab, true);
-    return () => window.removeEventListener("keydown", onTab, true);
-  }, [paste, variant]);
+  }, [setInput]);
 
   const switchMode = (next: AiModeId) => {
     if (next === mode.id) return;
@@ -286,111 +293,63 @@ export function AiPanel({
     setPrefs((current) => ({ ...current, mode: next }));
     setError("");
     setAnalysisOpen(false);
+    setDidCopy(false);
   };
   const setLanguage = (key: "source" | "target", value: string) => setPrefs((current) => ({ ...current, [key]: value }));
   const swapLanguages = () => {
     if (prefs.source === "auto") return;
     setPrefs((current) => ({ ...current, source: current.target, target: current.source }));
   };
-  const translation = splitTranslation(outputs.translate);
+  const needsSetup = !provider || (provider.requiresKey && !hasKey);
 
   return (
     <section className={`ai-panel ai-panel--${variant}`} aria-label={text.aiTitle}>
-      <div className="ai-panel__modes" role={fixedMode ? undefined : "tablist"} aria-label={fixedMode ? undefined : text.aiTitle}>
-        {!fixedMode && AI_MODES.map((item) => (
-          <button key={item.id} type="button" role="tab" aria-selected={mode.id === item.id}
-            className={mode.id === item.id ? "ai-panel__mode ai-panel__mode--active" : "ai-panel__mode"}
-            onClick={() => switchMode(item.id)}>
-            {item.id === "translate" ? text.translate : item.id === "chat" ? text.chat : item.id === "butler" ? text.butler : text.explain}
-          </button>
-        ))}
-        <span className="ai-panel__provider">
-          {llm.providers.length > 0 ? (
-            <select aria-label={text.provider} value={provider?.id ?? ""} disabled={busy}
+      <header className="ai-panel__toolbar">
+        {!fixedMode && (
+          <div className="ai-panel__modes" role="group" aria-label={text.aiTitle}>
+            {AI_MODES.map((item) => {
+              const Icon = MODE_ICONS[item.id];
+              return (
+                <button key={item.id} type="button" aria-pressed={mode.id === item.id}
+                  className="ai-panel__mode" onClick={() => switchMode(item.id)}>
+                  <Icon size={14} aria-hidden="true" />{text[item.labelKey]}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {provider && (
+          <label className="ai-panel__provider" title={variant === "window" ? `${provider.name} · ${provider.model}` : undefined}>
+            <Cpu size={14} aria-hidden="true" />
+            <select aria-label={text.provider} value={provider.id} disabled={busy}
               onChange={(event) => setPrefs((current) => ({ ...current, providerId: event.target.value }))}>
               {llm.providers.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.model}</option>)}
             </select>
-          ) : <button type="button" className="ai-panel__setup" onClick={onOpenSettings}>{text.configureProvider}</button>}
-        </span>
-      </div>
-
-      {mode.showLanguagePair && (
-        <div className="ai-panel__languages">
-          <select aria-label={text.source} value={prefs.source} onChange={(event) => setLanguage("source", event.target.value)}>
-            {LANGUAGES.map((language) => <option key={language.code} value={language.code}>{language.label}</option>)}
-          </select>
-          <button type="button" aria-label={text.direction} disabled={prefs.source === "auto"} onClick={swapLanguages}><ArrowLeftRight size={14} /></button>
-          <select aria-label={text.direction} value={prefs.target} onChange={(event) => setLanguage("target", event.target.value)}>
-            {LANGUAGES.filter((language) => language.code !== "auto").map((language) => <option key={language.code} value={language.code}>{language.label}</option>)}
-          </select>
-        </div>
-      )}
-
-      <div className="ai-panel__body">
-        <textarea ref={inputRef} className="ai-panel__input" value={input}
-          aria-label={mode.id === "translate" ? text.source : text[mode.id]}
-          placeholder={mode.id === "translate" ? text.panelPlaceholder : text[mode.id]}
-          onChange={(event) => { setInput(event.target.value); setError(""); setDidCopy(false); }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
-          }} />
-        <div className="ai-panel__actions">
-          <button type="button" className="ai-panel__icon" onClick={() => void paste()} aria-label={text.paste} disabled={busy}><Clipboard size={14} /></button>
-          <button type="button" className="ai-panel__icon" onClick={clear} aria-label={text.clearChat} disabled={!input && !output && messages.length === 0}><Trash2 size={14} /></button>
-          <button type="button" className="ai-panel__icon" onClick={() => void copy()} aria-label={didCopy ? text.copied : text.copy} disabled={busy && !output}>
-            {didCopy ? <Check size={14} /> : <Copy size={14} />}
-          </button>
-          {busy ? (
-            <button type="button" className="ai-panel__primary ai-panel__primary--stop" onClick={stop}><Square size={13} />{text.stop}</button>
-          ) : (
-            <button type="button" className="ai-panel__primary" onClick={() => void send()} disabled={!input.trim() || !listening}>
-              {mode.id === "translate" ? text.translate : mode.id === "explain" ? text.explainAction : text.send}
-              <Send size={14} />
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="ai-panel__result" aria-live="polite" aria-busy={busy}>
-        {mode.id === "chat" || mode.id === "butler" ? (
-          visibleMessages.length === 0 ? <span className="ai-panel__empty">{busy && <LoaderCircle className="ai-panel__spinner" size={14} />}{mode.id === "butler" ? text.butler : text.chat}</span> : (
-            <div className="ai-panel__chat">
-              {visibleMessages.map((message, index) => message.role === "user" ? (
-                <p key={index} className="ai-panel__question">{message.content}</p>
-              ) : (
-                <p key={index} className="ai-panel__answer">{message.content || (busy && index === visibleMessages.length - 1 && <LoaderCircle className="ai-panel__spinner" size={14} />)}</p>
-              ))}
-            </div>
-          )
-        ) : (
-          <>
-            {mode.id === "translate" ? (
-              <>
-                <div className={translation.translation ? "ai-panel__translation ai-panel__translation--filled" : "ai-panel__translation"}>
-                  {translation.translation || <span className="ai-panel__empty">{busy && <LoaderCircle className="ai-panel__spinner" size={14} />}{busy ? text.loading : text.emptyResult}</span>}
-                </div>
-                {translation.analysis && (
-                  <div className="ai-panel__analysis">
-                    <button type="button" aria-expanded={analysisOpen} onClick={() => setAnalysisOpen((open) => !open)}>{text.analysis}</button>
-                    {analysisOpen && <p>{translation.analysis}</p>}
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className={outputs.explain ? "ai-panel__translation ai-panel__translation--filled" : "ai-panel__translation"}>
-                {outputs.explain || <span className="ai-panel__empty">{busy && <LoaderCircle className="ai-panel__spinner" size={14} />}{busy ? text.loading : text.emptyResult}</span>}
-              </div>
-            )}
-          </>
+            <ChevronDown size={12} aria-hidden="true" />
+          </label>
         )}
-      </div>
-
-      <div className="ai-panel__footer">
-        {error ? <span className="ai-panel__error" role="alert">{error}</span>
-          : !provider ? <button type="button" className="ai-panel__setup" onClick={onOpenSettings}>{text.noProvider}</button>
-          : provider.requiresKey && !hasKey ? <button type="button" className="ai-panel__setup" onClick={onOpenSettings}>{text.configureProvider}</button>
-          : <span className="ai-panel__hint">{provider.name} · {provider.model}</span>}
-      </div>
+      </header>
+      <AiWorkspace mode={mode} variant={variant} input={input} inputRef={inputRef}
+        busy={busy} listening={listening} error={error}
+        messages={visibleMessages} output={mode.id === "translate" ? translation.translation : output}
+        analysis={translation.analysis} analysisOpen={analysisOpen} onToggleAnalysis={() => setAnalysisOpen((open) => !open)}
+        onInput={(value) => { setInput(value); setError(""); setDidCopy(false); }}
+        onPaste={() => void paste()} onClear={clear} onCopy={() => void copy()} didCopy={didCopy} canCopy={Boolean(copyText.trim())}
+        canRetryChat={Boolean(error && !input.trim() && mode.id === "chat" && chatAttempt.current)}
+        onSend={(retry) => void send(retry)} onStop={stop} canClear={Boolean(input || output || messages.length)}
+        setupLabel={needsSetup ? provider ? text.noKey : text.noProvider : undefined} onOpenSettings={onOpenSettings}
+        languagePair={mode.showLanguagePair ? (
+          <div className="ai-panel__languages">
+            <select aria-label={text.source} value={prefs.source} onChange={(event) => setLanguage("source", event.target.value)}>
+              {LANGUAGES.map((language) => <option key={language.code} value={language.code}>{language.code === "auto" ? text.auto : language.label}</option>)}
+            </select>
+            <button type="button" aria-label={text.direction} title={variant === "window" ? text.direction : undefined} disabled={prefs.source === "auto"} onClick={swapLanguages}><ArrowLeftRight size={14} /></button>
+            <select aria-label={text.direction} value={prefs.target} onChange={(event) => setLanguage("target", event.target.value)}>
+              {LANGUAGES.filter((language) => language.code !== "auto").map((language) => <option key={language.code} value={language.code}>{language.label}</option>)}
+            </select>
+          </div>
+        ) : undefined}
+      />
     </section>
   );
 }

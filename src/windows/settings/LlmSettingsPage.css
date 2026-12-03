@@ -6,47 +6,172 @@
 
 .llm-settings__empty {
   margin: 0;
-  padding: var(--space-md);
+  padding: var(--space-2xl);
   color: var(--text-2);
+  font-size: calc(13px * var(--island-font-scale, 1));
+  line-height: 1.45;
+}
+
+.llm-settings__provider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-xs);
+  padding: var(--space-xl) var(--space-2xl);
+}
+
+.llm-settings__identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-lg);
+}
+
+.llm-settings__mark {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  color: var(--text-2);
+  background: var(--color-white-a06);
+  border: 1px solid var(--color-white-a08);
+  border-radius: var(--corner-md);
+}
+
+.llm-settings__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  color: var(--text-1);
+  font-size: calc(14px * var(--island-font-scale, 1));
+  overflow-wrap: anywhere;
+}
+
+.llm-settings__badge {
+  padding: 1px 6px;
+  color: var(--text-2);
+  background: var(--color-white-a08);
+  border-radius: var(--radius-pill);
+  font-size: calc(11px * var(--island-font-scale, 1));
+  font-weight: 600;
+}
+
+.llm-settings__model,
+.llm-settings__endpoint {
+  margin: 3px 0 0;
+  color: var(--text-2);
+  font-family: var(--font-mono, monospace);
   font-size: calc(12px * var(--island-font-scale, 1));
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.llm-settings__endpoint {
+  color: var(--text-3);
+  font-size: calc(11px * var(--island-font-scale, 1));
 }
 
 .llm-settings__actions,
-.llm-settings__add,
 .llm-settings__draft-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-sm);
+  gap: var(--space-xs) var(--space-sm);
 }
 
-.llm-settings__add {
-  padding: var(--space-sm) var(--space-md);
+.llm-settings__credentials {
+  background: var(--color-white-a04);
+  border-radius: var(--corner-md);
 }
 
-.llm-settings__badge {
-  padding: 1px 6px;
-  color: var(--color-accent);
-  font-size: calc(10px * var(--island-font-scale, 1));
-  font-weight: 600;
-  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
-  border-radius: var(--radius-pill);
+.llm-settings__credentials summary {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  gap: var(--space-md);
+  padding-inline: var(--space-lg);
+  color: var(--text-2);
+  border-radius: inherit;
+  font-size: calc(12px * var(--island-font-scale, 1));
+  cursor: pointer;
+  list-style: none;
+}
+
+.llm-settings__credentials summary:hover {
+  background: var(--color-white-a04);
+}
+
+.llm-settings__credentials summary::-webkit-details-marker {
+  display: none;
+}
+
+.llm-settings__credentials summary small {
+  margin-inline-start: auto;
+  color: var(--text-3);
+  font-size: inherit;
+  text-align: end;
+}
+
+.llm-settings__credentials summary svg {
+  flex: 0 0 auto;
+}
+
+.llm-settings__credentials[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.llm-settings__credential-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--space-2xl) var(--space-md);
 }
 
 .llm-settings__test {
   margin: 0;
-  padding: 0 var(--space-md) var(--space-sm);
-  color: var(--color-danger, #e5534b);
-  font-size: calc(11px * var(--island-font-scale, 1));
+  padding: var(--space-md) var(--space-2xl);
+  color: var(--text-2);
+  background: var(--color-white-a04);
+  border-radius: var(--corner-md);
+  font-size: calc(12px * var(--island-font-scale, 1));
   overflow-wrap: anywhere;
 }
 
-.llm-settings__test--ok {
-  color: var(--color-success, #57ab5a);
+.llm-settings__test[data-result="ok"] {
+  border-inline-start: 2px solid var(--color-success);
+}
+
+.llm-settings__test[data-result="error"] {
+  border-inline-start: 2px solid var(--color-danger);
+  color: var(--color-error-text);
 }
 
 .llm-settings__draft-actions {
-  padding: var(--space-sm) var(--space-md);
-  border-top: 1px solid var(--color-white-a08);
+  padding: var(--space-lg) var(--space-2xl);
+}
+
+.llm-settings__draft-actions > .settings-link-button:first-child {
+  margin-inline-end: auto;
+}
+
+.llm-settings__save {
+  min-height: 32px;
+  padding: 0 var(--space-xl);
+  color: var(--color-inverse-ink);
+  background: var(--color-inverse);
+  border: 0;
+  border-radius: var(--corner-md);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.llm-settings__save:hover {
+  filter: brightness(0.9);
+}
+
+.llm-settings__save:focus-visible,
+.llm-settings__credentials summary:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
 }

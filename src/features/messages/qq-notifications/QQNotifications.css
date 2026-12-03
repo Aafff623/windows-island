@@ -44,6 +44,8 @@
 }
 
 .qq-panel {
+  --message-reminder-color: color-mix(in srgb, var(--color-success) 62%, var(--color-inverse));
+
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -170,7 +172,7 @@
 
 .message-status[data-state="connected"],
 .message-status[data-state="listening"] {
-  background: #a9e6ca;
+  background: var(--message-reminder-color, var(--color-success));
 }
 
 .message-status[data-state="waiting"],

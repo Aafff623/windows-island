@@ -9,8 +9,8 @@ import type { ChatMessage } from "../../src/features/ai/api";
 
 // The quick translation window in each colour scheme: ?theme=dark|light|system (the island
 // settings' colorScheme). With ?test=1 it checks the window follows the scheme and stays readable.
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const query = new URLSearchParams(location.search);
+if (query.has("test")) Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const theme = query.get("theme") ?? "dark";
 localStorage.setItem("fly-island-settings", JSON.stringify({ colorScheme: theme }));
 localStorage.setItem("fly-island-llm-providers", JSON.stringify({
@@ -36,10 +36,11 @@ const { loadSettings } = await import("../../src/features/appearance/storage");
 applyDocumentTheme(loadSettings());
 
 const root = createRoot(document.getElementById("root")!);
-await act(async () => root.render(<I18nProvider><TranslationWindow /></I18nProvider>));
-await act(async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
+const render = () => root.render(<I18nProvider><TranslationWindow /></I18nProvider>);
 
 if (query.has("test")) {
+  await act(async () => render());
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
   const messages: string[] = [];
   const check = (ok: unknown, label: string) => { messages.push(`${ok ? "PASS" : "FAIL"} ${label}`); };
   const luminance = (color: string) => {
@@ -59,13 +60,27 @@ if (query.has("test")) {
   check(document.documentElement.dataset.theme === expected, `窗口按配色写入 data-theme=${expected}`);
   check(expected === "light" ? surface > 0.8 : surface < 0.05, `窗口底色跟随配色（亮度 ${surface.toFixed(2)}）`);
   check(contrast >= 7, `文字和底色的对比度足够（${contrast.toFixed(1)}:1）`);
+  const stage = document.querySelector<HTMLElement>(".translation-stage")!;
+  const composer = document.querySelector<HTMLElement>(".ai-panel__composer")!;
+  const result = document.querySelector<HTMLElement>(".ai-panel__result")!;
+  stage.style.width = "480px";
+  stage.style.height = "380px";
+  check(result.offsetTop > composer.offsetTop && result.offsetLeft === composer.offsetLeft, "窄翻译窗上下排列");
+  check(composer.scrollWidth <= composer.clientWidth, "最小窗口的原文控件无横向溢出");
+  stage.style.width = "820px";
+  check(result.offsetTop === composer.offsetTop && result.offsetLeft > composer.offsetLeft, "宽翻译窗并排显示原文和译文");
+  stage.style.removeProperty("width");
+  stage.style.removeProperty("height");
   await act(async () => document.querySelectorAll<HTMLButtonElement>(".ai-panel__mode")[3].click());
   const input = document.querySelector<HTMLTextAreaElement>(".ai-panel__input")!;
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, "Show today's note");
+  const type = (value: string) => act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, value);
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  await act(async () => document.querySelector<HTMLButtonElement>(".ai-panel__primary")!.click());
+  const submit = () => act(async () => document.querySelector<HTMLButtonElement>(".ai-panel__primary")!.click());
+  await type("Show today's note");
+  check(composer.offsetTop > result.offsetTop, "管家输入区排在对话下方");
+  await submit();
   const first = requests[0]?.requestId;
   check(first, "免密钥供应商可以发起管家对话");
   if (first) {
@@ -89,16 +104,29 @@ if (query.has("test")) {
       await act(async () => document.querySelectorAll<HTMLButtonElement>(".ai-panel__mode")[0].click());
       check(!document.querySelector(".ai-panel__translation")?.textContent?.includes("Checking"), "管家正文不会混进翻译");
       localStorage.setItem("fly-island-ai-prompts", JSON.stringify({ translate: "Use a brief glossary." }));
-      await act(async () => {
-        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, "Translate this");
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      });
-      await act(async () => document.querySelector<HTMLButtonElement>(".ai-panel__primary")!.click());
+      await type("Translate this");
+      await submit();
       check(requests[2]?.messages[0]?.content === "Use a brief glossary.", "翻译请求使用已保存的专属提示词");
+      check(input.value === "Translate this", "翻译开始后保留原文供对照");
     }
   }
+  await act(async () => document.querySelectorAll<HTMLButtonElement>(".ai-panel__mode")[1].click());
+  check(!input.value, "问答草稿与翻译原文分开");
+  await type("Retry my question");
+  await submit();
+  const failedChat = requests[requests.length - 1];
+  await act(async () => {
+    await emit("ai-stream", { type: "error", requestId: failedChat.requestId, seq: 1, message: "Test failure" });
+  });
+  check(document.querySelector(".ai-panel__composer [role='alert']")?.textContent === "Test failure", "失败显示在送出操作旁边");
+  await submit();
+  const retriedChat = requests[requests.length - 1];
+  check(retriedChat.requestId !== failedChat.requestId && retriedChat.messages.filter((message) => message.role === "user").length === 1,
+    "重试问答请求只包含一条原问题");
   const results = document.getElementById("results")!;
   const failed = messages.some((line) => line.startsWith("FAIL"));
   results.textContent = `${messages.join("\n")}\n${failed ? "FAILED" : "ALL PASS"}`;
   document.documentElement.dataset.testResult = failed ? "failed" : "passed";
+} else {
+  render();
 }

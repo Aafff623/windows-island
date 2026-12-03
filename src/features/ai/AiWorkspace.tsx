@@ -1,0 +1,154 @@
+import { useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
+import { Check, ChevronDown, Clipboard, Copy, LoaderCircle, Send, Square, Trash2 } from "lucide-react";
+import { useTranslation } from "../../i18n";
+import type { ChatMessage } from "./api";
+import type { AiMode } from "./modes";
+
+type WorkspaceProps = {
+  mode: AiMode;
+  variant: "island" | "window";
+  input: string;
+  inputRef: RefObject<HTMLTextAreaElement | null>;
+  busy: boolean;
+  listening: boolean;
+  error: string;
+  messages: ChatMessage[];
+  output: string;
+  analysis: string;
+  analysisOpen: boolean;
+  onToggleAnalysis: () => void;
+  onInput: (value: string) => void;
+  onPaste: () => void;
+  onClear: () => void;
+  onCopy: () => void;
+  didCopy: boolean;
+  canCopy: boolean;
+  canRetryChat: boolean;
+  onSend: (retry: boolean) => void;
+  onStop: () => void;
+  canClear: boolean;
+  setupLabel?: string;
+  onOpenSettings: () => void;
+  languagePair?: ReactNode;
+};
+
+export function AiWorkspace({
+  mode, variant, input, inputRef, busy, listening, error, messages, output, analysis, analysisOpen,
+  onToggleAnalysis, onInput, onPaste, onClear, onCopy, didCopy, canCopy, canRetryChat, onSend, onStop,
+  canClear, setupLabel, onOpenSettings, languagePair,
+}: WorkspaceProps) {
+  const t = useTranslation();
+  const text = t.translator;
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const followOutput = useRef(true);
+  const usedTabPaste = useRef(false);
+  const outputHeading = useId();
+  const translation = mode.outputKind === "translation";
+  const conversation = mode.supportsConversation;
+  const submitLabel = translation ? text.translate : mode.id === "explain" ? text.explainAction : text.send;
+  const copyLabel = didCopy ? text.copied : translation ? text.copy : t.clipboard.copy;
+  const clearLabel = translation ? text.clearSource : text.clearChat;
+  const submit = () => {
+    followOutput.current = true;
+    onSend(canRetryChat);
+  };
+  const copyButton = (
+    <button type="button" className="ai-panel__icon" onClick={onCopy}
+      title={variant === "window" ? copyLabel : undefined} aria-label={copyLabel} disabled={!canCopy}>
+      {didCopy ? <Check size={15} /> : <Copy size={15} />}
+    </button>
+  );
+
+  useLayoutEffect(() => {
+    const viewport = resultsRef.current;
+    if (viewport && conversation && followOutput.current) viewport.scrollTop = viewport.scrollHeight;
+  }, [conversation, messages]);
+
+  const source = (
+    <div className="ai-panel__composer" key="composer">
+      {translation && <div className="ai-panel__pane-title"><strong>{text.source}</strong>{languagePair}</div>}
+      <textarea ref={inputRef} className="ai-panel__input" value={input} rows={2}
+        aria-label={translation ? text.source : text[mode.labelKey]}
+        placeholder={translation ? text.panelPlaceholder : mode.id === "chat" ? text.ask : text[mode.labelKey]}
+        onFocus={() => { usedTabPaste.current = false; }}
+        onChange={(event) => onInput(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            if (!setupLabel) submit();
+          }
+          if (variant === "window" && translation && event.key === "Tab" && !event.shiftKey
+            && !event.altKey && !event.ctrlKey && !event.metaKey && !usedTabPaste.current && !input && !busy) {
+            event.preventDefault();
+            usedTabPaste.current = true;
+            onPaste();
+          }
+        }} />
+      {error && <p className="ai-panel__error" role="alert">{error}</p>}
+      {setupLabel && <div className="ai-panel__setup">
+        <span>{setupLabel}</span>
+        <button type="button" onClick={onOpenSettings}>{text.configureProvider}</button>
+      </div>}
+      <div className="ai-panel__actions">
+        <button type="button" className="ai-panel__icon" onClick={onPaste} title={variant === "window" ? text.paste : undefined} aria-label={text.paste} disabled={busy}><Clipboard size={15} /></button>
+        <button type="button" className="ai-panel__icon" onClick={onClear} title={variant === "window" ? clearLabel : undefined} aria-label={clearLabel} disabled={!canClear}><Trash2 size={15} /></button>
+        {conversation && copyButton}
+        {busy ? (
+          <button type="button" className="ai-panel__primary ai-panel__primary--stop" onClick={onStop}><Square size={13} />{text.stop}</button>
+        ) : (
+          <button type="button" className="ai-panel__primary" onClick={submit}
+            disabled={(!input.trim() && !canRetryChat) || !listening || Boolean(setupLabel)}>
+            {canRetryChat ? t.common.retry : submitLabel}<Send size={13} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
+  const result = (
+    <section className={`ai-panel__result${conversation && messages.length === 0 ? " ai-panel__result--unstarted" : ""}`} key="result"
+      aria-labelledby={conversation ? undefined : outputHeading} aria-label={conversation ? text[mode.labelKey] : undefined}>
+      {!conversation && <header className="ai-panel__pane-title">
+        <strong id={outputHeading}>{translation ? text.result : text.answer}</strong>
+        {copyButton}
+      </header>}
+      <div ref={resultsRef} className="ai-panel__result-content" aria-live="polite" aria-busy={busy}
+        onScroll={(event) => {
+          const viewport = event.currentTarget;
+          followOutput.current = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 32;
+        }}>
+        {conversation ? (
+          <div className="ai-panel__chat">
+            {messages.map((message, index) => {
+              if (message.role === "user") return <p key={index} className="ai-panel__question">{message.content}</p>;
+              if (message.content) return <p key={index} className="ai-panel__answer">{message.content}</p>;
+              if (busy && index === messages.length - 1) return <LoaderCircle key={index} className="ai-panel__spinner" size={15} aria-hidden="true" />;
+              return null;
+            })}
+          </div>
+        ) : (
+          <>
+            {output ? <div className="ai-panel__translation">{output}</div>
+              : <div className="ai-panel__empty">
+                {busy && <LoaderCircle className="ai-panel__spinner" size={15} aria-hidden="true" />}
+                {translation ? busy ? text.loading : text.emptyResult : null}
+              </div>}
+            {translation && analysis && (
+              <div className="ai-panel__analysis">
+                <button type="button" aria-expanded={analysisOpen} onClick={onToggleAnalysis}><ChevronDown size={14} aria-hidden="true" />{text.analysis}</button>
+                {analysisOpen && <p>{analysis}</p>}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+
+  return (
+    <div className={`ai-panel__workspace${conversation ? " ai-panel__workspace--conversation" : ""}${translation ? " ai-panel__workspace--translate" : ""}`}>
+      {conversation ? [result, source] : [source, result]}
+    </div>
+  );
+}
