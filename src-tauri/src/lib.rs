@@ -24,6 +24,7 @@ mod translation;
 mod tray;
 mod office_im;
 mod wechat_reminders;
+mod web_search;
 mod win32;
 
 use tauri::WindowEvent;
@@ -152,6 +153,7 @@ pub fn run() {
             todo_reminders;
             file_transfer;
             llm;
+            web_search;
             island;
             system;
             agent_status;

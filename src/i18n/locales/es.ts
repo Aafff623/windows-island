@@ -1,4 +1,5 @@
 import type { Translations } from "../types";
+import { es as webSearch } from "../sections/settings/webSearch.ts";
 
 const es: Translations = {
   localeLabel: "Español",
@@ -1322,6 +1323,7 @@ const es: Translations = {
       clipboard: "Portapapeles y archivos",
       translation: "Traducción",
       llm: "Proveedores LLM",
+      webSearch: "API de búsqueda web",
       transfer: 'Transferencia de archivos',
       shelf: "estante de archivos",
       agents: "Sesiones de IA",
@@ -2200,6 +2202,7 @@ const es: Translations = {
       loading: "Preparando ajustes...",
       page: "Página",
     },
+    webSearch,
   },
 };
 

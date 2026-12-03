@@ -317,6 +317,12 @@ Antigravity 额度缓存升级为版本 2，在原字段外增加 `fiveHour`、`
 - `fly-island-ai-preferences`：`{ mode: "translate" | "chat" | "explain" | "butler", providerId, source, target }`。
 - `fly-island-ai-prompts`：按 `translate`、`chat`、`explain` 保存自定义系统提示词。缺失或留空的模式使用内置提示词。
 - LLM 命令：`has_llm_secret`、`save_llm_secret`、`delete_llm_secret`、`list_llm_models`、`test_llm_provider`、`start_ai_stream`、`cancel_ai_stream`。模型列表命令接受 `providerId`、`baseUrl`、可选的 `apiKey` 和 `requiresKey`，返回同一 API 根地址下的模型 ID 数组。模型列表、连接测试和流式请求的 `requiresKey` 省略时默认使用凭据，显式 `false` 时不发送认证。事件 `ai-stream` 的 payload 为 `delta | done | error | cancelled`，带 `requestId`。
+
+## 网页搜索
+
+- `fly-island-web-search` 保存 `{ enabled, order, enabledSources, deepseekProviderId }`。来源 ID 为 `deepseek | tavily | brave | firecrawl`。`deepseekProviderId` 为 `null` 时自动选官方配置，为 `standalone` 时只用独立密钥，其他值指定 LLM 配置 ID。
+- `has_web_search_key`、`save_web_search_key`、`delete_web_search_key` 管理各来源凭据。`run_web_search` 接收 `{ args: { requestId, query, sources } }` 并返回 `{ provider, results: [{ title, url, snippet }] }`。来源可带 `deepseekProviderId`、`deepseekBaseUrl`、`deepseekFallback`。`cancel_web_search` 接收 `{ requestId }`。
+- `ai-stream` 的 `done` 可返回 `reasoningContent`。这段内容用于兼容工具调用续接，与可展示正文分开。
 - 日程：`TodoItem` 和 `ScheduledTodo` 接受可选的本地 `startTime`、`endTime`（`HH:mm`），同一天的截止时刻不得早于开始时刻。`fly-island-active-todos` 保存活跃项 ID，`fly-island-todo-timers` 保存各自的计时进度，原单项键仍保存主项以兼容旧数据。模板键为 `fly-island-note-templates`。调用 `open_markdown_note(content, title)` 返回临时 Markdown 副本的路径。
 - Todo 提醒命令：`sync_todo_reminders(revision, enabled, items)`、`get_todo_reminder_state`；事件 `todo-reminder-fired`，payload `{ id, title, dueAt, missed }`。`items` 为 `{ id, title, dueAt }`，只是前端 localStorage 的只读镜像。
 - `get_message_source_status`：返回六个桌面消息源的 `{ source, running }`；邮箱连接状态由 IMAP 服务提供。

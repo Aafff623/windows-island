@@ -6,12 +6,15 @@ use std::{
 };
 
 use serde::Serialize;
+use serde_json::Value;
 use tauri::{Emitter, WebviewWindow};
 use tokio_util::sync::CancellationToken;
 
 use super::client;
 
 pub const AI_STREAM_EVENT: &str = "ai-stream";
+const MAX_STREAM_EVENT_BYTES: usize = 1_048_576;
+const MAX_REASONING_BYTES: usize = 2 * MAX_STREAM_EVENT_BYTES;
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -27,7 +30,14 @@ pub enum StreamEvent {
     #[serde(rename_all = "camelCase")]
     Delta { request_id: String, seq: u64, channel: &'static str, text: String },
     #[serde(rename_all = "camelCase")]
-    Done { request_id: String, finish_reason: Option<String>, tool_calls: Vec<ToolCall>, usage: Option<serde_json::Value> },
+    Done {
+        request_id: String,
+        finish_reason: Option<String>,
+        tool_calls: Vec<ToolCall>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        reasoning_content: Option<String>,
+        usage: Option<Value>,
+    },
     #[serde(rename_all = "camelCase")]
     Error { request_id: String, message: String },
     #[serde(rename_all = "camelCase")]
@@ -77,16 +87,43 @@ pub async fn run(window: WebviewWindow, request_id: String, url: reqwest::Url, s
     unregister(&request_id);
     match result {
         Ok(StreamEnd::Cancelled) => emit(&window, &StreamEvent::Cancelled { request_id: request_id.clone() }),
-        Ok(StreamEnd::Done { finish_reason, tool_calls, usage }) => emit(&window, &StreamEvent::Done {
-            request_id: request_id.clone(), finish_reason, tool_calls, usage,
-        }),
+        Ok(StreamEnd::Done(completion)) => emit(&window, &completion.into_event(request_id)),
         Err(message) => emit(&window, &StreamEvent::Error { request_id: request_id.clone(), message }),
     }
 }
 
 enum StreamEnd {
     Cancelled,
-    Done { finish_reason: Option<String>, tool_calls: Vec<ToolCall>, usage: Option<serde_json::Value> },
+    Done(Completion),
+}
+
+#[derive(Default)]
+struct Completion {
+    finish_reason: Option<String>,
+    calls: BTreeMap<usize, ToolBuilder>,
+    reasoning_content: Option<String>,
+    usage: Option<Value>,
+}
+
+impl Completion {
+    fn append_reasoning(&mut self, text: &str) -> Result<(), String> {
+        let reasoning = self.reasoning_content.get_or_insert_with(String::new);
+        if text.len() > MAX_REASONING_BYTES.saturating_sub(reasoning.len()) {
+            return Err("模型返回了过长的思考内容，无法完整续接工具调用。".to_string());
+        }
+        reasoning.push_str(text);
+        Ok(())
+    }
+
+    fn into_event(self, request_id: String) -> StreamEvent {
+        StreamEvent::Done {
+            request_id,
+            finish_reason: self.finish_reason,
+            tool_calls: finish_calls(self.calls),
+            reasoning_content: self.reasoning_content,
+            usage: self.usage,
+        }
+    }
 }
 
 struct ToolBuilder {
@@ -100,7 +137,7 @@ async fn run_inner(
     request_id: &str,
     url: reqwest::Url,
     secret: Option<&str>,
-    body: &serde_json::Value,
+    body: &Value,
 ) -> Result<StreamEnd, String> {
     let http = client::client(std::time::Duration::from_secs(300))?;
     let request = http.post(url).json(body);
@@ -117,9 +154,7 @@ async fn run_inner(
     let mut response = response;
     let mut buffer: Vec<u8> = Vec::new();
     let mut seq = 0_u64;
-    let mut calls: BTreeMap<usize, ToolBuilder> = BTreeMap::new();
-    let mut finish_reason = None;
-    let mut usage = None;
+    let mut completion = Completion::default();
 
     loop {
                 match response.chunk().await {
@@ -128,9 +163,9 @@ async fn run_inner(
                         while let Some(event) = next_event(&mut buffer) {
                             let Some(data) = event_data(&event) else { continue };
                             if data.trim() == "[DONE]" {
-                                return Ok(StreamEnd::Done { finish_reason, tool_calls: finish_calls(calls), usage });
+                                return Ok(StreamEnd::Done(completion));
                             }
-                            let Ok(value) = serde_json::from_str::<serde_json::Value>(&data) else { continue };
+                            let Ok(value) = serde_json::from_str::<Value>(&data) else { continue };
                             if let Some(error) = value.get("error") {
                                 return Err(format!("模型返回错误：{}", client::redact(&error.to_string(), secret, 500)));
                             }
@@ -140,14 +175,17 @@ async fn run_inner(
                                         seq += 1;
                                         emit(window, &StreamEvent::Delta { request_id: request_id.to_string(), seq, channel: "content", text: text.to_string() });
                                     }
-                                    if let Some(text) = delta.get("reasoning_content").and_then(|value| value.as_str()).filter(|text| !text.is_empty()) {
-                                        seq += 1;
-                                        emit(window, &StreamEvent::Delta { request_id: request_id.to_string(), seq, channel: "reasoning", text: text.to_string() });
+                                    if let Some(text) = delta.get("reasoning_content").and_then(Value::as_str) {
+                                        completion.append_reasoning(text)?;
+                                        if !text.is_empty() {
+                                            seq += 1;
+                                            emit(window, &StreamEvent::Delta { request_id: request_id.to_string(), seq, channel: "reasoning", text: text.to_string() });
+                                        }
                                     }
                                     if let Some(tool_calls) = delta.get("tool_calls").and_then(|value| value.as_array()) {
                                         for (fallback, call) in tool_calls.iter().enumerate() {
                                             let index = call.get("index").and_then(|value| value.as_u64()).map_or(fallback, |value| value as usize);
-                                            let entry = calls.entry(index).or_insert_with(|| ToolBuilder { id: String::new(), name: String::new(), arguments: String::new() });
+                                            let entry = completion.calls.entry(index).or_insert_with(|| ToolBuilder { id: String::new(), name: String::new(), arguments: String::new() });
                                             if let Some(id) = call.get("id").and_then(|value| value.as_str()) { entry.id.push_str(id); }
                                             if let Some(name) = call.get("function").and_then(|f| f.get("name")).and_then(|value| value.as_str()) { entry.name.push_str(name); }
                                             if let Some(arguments) = call.get("function").and_then(|f| f.get("arguments")).and_then(|value| value.as_str()) { entry.arguments.push_str(arguments); }
@@ -155,19 +193,19 @@ async fn run_inner(
                                     }
                                 }
                                 if let Some(reason) = choice.get("finish_reason").and_then(|value| value.as_str()) {
-                                    finish_reason = Some(reason.to_string());
+                                    completion.finish_reason = Some(reason.to_string());
                                 }
                             }
                             if let Some(next_usage) = value.get("usage") {
-                                usage = Some(next_usage.clone());
+                                completion.usage = Some(next_usage.clone());
                             }
                         }
-                        if buffer.len() > 1_048_576 {
+                        if buffer.len() > MAX_STREAM_EVENT_BYTES {
                             return Err("模型返回了过长的流式事件。".to_string());
                         }
                         tokio::task::yield_now().await;
                     }
-                    Ok(None) if finish_reason.is_some() => return Ok(StreamEnd::Done { finish_reason, tool_calls: finish_calls(calls), usage }),
+                    Ok(None) if completion.finish_reason.is_some() => return Ok(StreamEnd::Done(completion)),
                     Ok(None) => return Err("模型连接在回复完成前关闭。".to_string()),
                     Err(error) => return Err(format!("模型连接中断：{error}")),
                 }
@@ -234,5 +272,26 @@ mod tests {
         buffer.extend_from_slice(&"中".as_bytes()[1..]);
         buffer.extend_from_slice(b"\r\n\n");
         assert_eq!(event_data(&next_event(&mut buffer).expect("third")).as_deref(), Some("中"));
+    }
+
+    #[test]
+    fn completion_preserves_reasoning_separately_and_only_when_provided() {
+        let no_reasoning = serde_json::to_value(Completion::default().into_event("one".into()))
+            .expect("ordinary completion");
+        assert!(no_reasoning.get("reasoningContent").is_none());
+
+        let mut thinking = Completion::default();
+        thinking.append_reasoning("先查网页").expect("first fragment");
+        thinking.append_reasoning("，再回答").expect("second fragment");
+        assert!(thinking.append_reasoning(&"x".repeat(MAX_REASONING_BYTES)).is_err());
+        let event = serde_json::to_value(thinking.into_event("two".into())).expect("thinking completion");
+        assert_eq!(event["reasoningContent"], "先查网页，再回答");
+        assert!(event.get("text").is_none());
+
+        let mut empty_reasoning = Completion::default();
+        empty_reasoning.append_reasoning("").expect("explicit empty fragment");
+        let event = serde_json::to_value(empty_reasoning.into_event("three".into()))
+            .expect("explicit empty reasoning");
+        assert_eq!(event["reasoningContent"], "");
     }
 }

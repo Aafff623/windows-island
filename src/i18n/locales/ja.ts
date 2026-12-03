@@ -1,4 +1,5 @@
 import type { Translations } from "../types";
+import { ja as webSearch } from "../sections/settings/webSearch.ts";
 
 const ja: Translations = {
   localeLabel: "日本語",
@@ -1322,6 +1323,7 @@ const ja: Translations = {
       clipboard: "クリップボードとファイル",
       translation: "翻訳",
       llm: "LLMプロバイダー",
+      webSearch: "ウェブ検索 API",
       transfer: 'ファイル転送',
       shelf: "ファイル棚",
       agents: "AIセッション",
@@ -2200,6 +2202,7 @@ const ja: Translations = {
       loading: "設定を準備しています…",
       page: "ページ",
     },
+    webSearch,
   },
 };
 

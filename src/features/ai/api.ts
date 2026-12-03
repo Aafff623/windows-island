@@ -10,6 +10,7 @@ export type ToolCall = { id: string; name: string; arguments: string };
 export type ChatMessage = {
   role: ChatRole;
   content: string | null;
+  reasoning_content?: string;
   tool_calls?: { id: string; type: "function"; function: { name: string; arguments: string } }[];
   tool_call_id?: string;
   name?: string;
@@ -17,7 +18,7 @@ export type ChatMessage = {
 
 export type AiStreamEvent =
   | { type: "delta"; requestId: string; seq: number; channel: "content" | "reasoning"; text: string }
-  | { type: "done"; requestId: string; finishReason: string | null; toolCalls: ToolCall[]; usage?: unknown }
+  | { type: "done"; requestId: string; finishReason: string | null; toolCalls: ToolCall[]; reasoningContent?: string; usage?: unknown }
   | { type: "error"; requestId: string; message: string }
   | { type: "cancelled"; requestId: string };
 

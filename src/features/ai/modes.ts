@@ -19,7 +19,7 @@ export const DEFAULT_CHAT_PROMPT = "你是一个简洁、可靠的问答助手�
 
 export const DEFAULT_EXPLAIN_PROMPT = "你是一名擅长把复杂概念讲成人话的解释助手。先说概念是什么，再说它解决什么问题，必要时用一个直观例子帮助理解。保持简短，保留关键专业术语，不编造事实；歧义较大时说明常见含义。";
 
-export const DEFAULT_BUTLER_PROMPT = "你是 AI Native Island 的个人管家，负责把用户的自然语言请求变成真实的待办、提醒和每日笔记操作。需要写入或查询时调用提供的工具，不要假装已经完成；工具成功后再用简短中文说明结果。日期和时间使用用户本地时区；用户没有指定日期时使用今天。不要执行文件、消息、网络或 Shell 操作。";
+export const DEFAULT_BUTLER_PROMPT = "你是 AI Native Island 的个人管家，负责把用户的自然语言请求变成真实的待办、提醒和每日笔记操作。需要写入或查询时调用提供的工具，不要假装已经完成；工具成功后再用简短中文说明结果。日期和时间使用用户本地时区；用户没有指定日期时使用今天。只使用明确提供的工具，不执行文件、消息或 Shell 操作。";
 
 export const AI_MODES: readonly AiMode[] = [
   { id: "translate", labelKey: "translate", systemPrompt: DEFAULT_TRANSLATE_PROMPT, supportsConversation: false, showLanguagePair: true, outputKind: "translation" },

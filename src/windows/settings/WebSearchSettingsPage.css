@@ -1,0 +1,195 @@
+.web-search-settings {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-lg);
+  container-type: inline-size;
+}
+
+.web-search-settings .settings-group__footer,
+.web-search-settings .settings-row__description,
+.web-search-settings .settings-input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.web-search-source {
+  --search-controls-width: 115px;
+  --search-row-height: 58px;
+}
+
+.web-search-source__header,
+.web-search-source__details {
+  min-width: 0;
+}
+
+.web-search-source__summary {
+  min-height: var(--search-row-height);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md) calc(var(--search-controls-width) + var(--space-2xl)) var(--space-md) 14px;
+  border-radius: var(--corner-md);
+  cursor: pointer;
+}
+
+.web-search-source__summary::-webkit-details-marker {
+  display: none;
+}
+
+.web-search-source__summary:hover,
+.web-search-source__controls button:hover:not(:disabled) {
+  background: var(--color-white-a06);
+}
+
+.web-search-source__summary:focus-visible,
+.web-search-source__controls button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.web-search-source__icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  border-radius: var(--corner-md);
+}
+
+.web-search-source__identity {
+  display: grid;
+  gap: var(--space-xs);
+  line-height: 1.25;
+}
+
+.web-search-source__identity strong {
+  color: var(--color-text);
+  font-size: calc(14px * var(--island-font-scale, 1));
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.web-search-source__identity small {
+  color: var(--color-text-muted);
+  font-size: calc(11px * var(--island-font-scale, 1));
+  overflow-wrap: anywhere;
+}
+
+.web-search-source__identity small[data-ready="true"] {
+  color: color-mix(in srgb, var(--color-accent) 85%, var(--color-text));
+}
+
+.web-search-source__chevron {
+  color: var(--color-text-muted);
+}
+
+.web-search-source__details[open] .web-search-source__chevron {
+  rotate: 180deg;
+}
+
+.web-search-source__controls {
+  position: absolute;
+  inset: 0 14px auto auto;
+  width: var(--search-controls-width);
+  height: var(--search-row-height);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+}
+
+.web-search-source__controls button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 28px;
+  padding: 0;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--corner-sm);
+  cursor: pointer;
+}
+
+.web-search-source__controls button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.web-search-source__configuration {
+  padding-block: var(--space-xs) var(--space-md);
+  background: var(--color-white-a04);
+}
+
+.web-search-source__configuration .settings-row__control {
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.web-search-source__configuration .settings-link-button:not(.settings-link-button--danger) {
+  color: color-mix(in srgb, var(--color-accent) 80%, var(--color-text));
+}
+
+.web-search-source__configuration .settings-select,
+.web-search-source__configuration .select-control__trigger {
+  max-width: 100%;
+}
+
+.web-search-source__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  padding: var(--space-xs) 14px;
+}
+
+.web-search-settings__notice {
+  margin: var(--space-xs) 14px;
+  padding: var(--space-md);
+  color: var(--color-text-muted);
+  background: var(--color-white-a06);
+  border-radius: var(--corner-md);
+  font-size: calc(12px * var(--island-font-scale, 1));
+}
+
+.web-search-settings__notice[data-error] {
+  color: var(--color-error-text);
+}
+
+@container (max-width: 340px) {
+  .web-search-source {
+    --search-controls-width: 94px;
+  }
+
+  .web-search-source__summary {
+    padding-inline-start: var(--space-md);
+    gap: var(--space-xs);
+  }
+
+  .web-search-source__controls {
+    right: var(--space-md);
+  }
+
+  .web-search-source__controls button {
+    width: 22px;
+  }
+
+  .web-search-source__credential .settings-row__main {
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  .web-search-source__credential .settings-row__text,
+  .web-search-source__credential .settings-row__control {
+    flex-basis: 100%;
+  }
+
+  .web-search-source__credential .settings-select {
+    width: 100%;
+  }
+
+  .web-search-source__credential .select-control__trigger {
+    border-color: var(--color-white-a08);
+    background: var(--color-white-a06);
+  }
+}

@@ -24,7 +24,7 @@ fn valid_provider_id(id: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn read_secret(provider_id: &str) -> Result<Option<String>, String> {
+pub(crate) fn read_secret(provider_id: &str) -> Result<Option<String>, String> {
     valid_provider_id(provider_id)?;
     let current = legacy_migration::read_credential_with_fallback(CREDENTIAL_SERVICE, provider_id)
         .map_err(|error| format!("无法读取 Windows 凭据：{error}"))?;

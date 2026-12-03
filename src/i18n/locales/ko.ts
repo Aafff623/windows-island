@@ -1,4 +1,5 @@
 import type { Translations } from "../types";
+import { ko as webSearch } from "../sections/settings/webSearch.ts";
 
 const ko: Translations = {
   localeLabel: "한국어",
@@ -1322,6 +1323,7 @@ const ko: Translations = {
       clipboard: "클립보드 및 파일",
       translation: "번역",
       llm: "LLM 공급자",
+      webSearch: "웹 검색 API",
       transfer: '파일 전송',
       shelf: "파일 선반",
       agents: "AI 세션",
@@ -2200,6 +2202,7 @@ const ko: Translations = {
       loading: "설정 준비 중…",
       page: "페이지",
     },
+    webSearch,
   },
 };
 

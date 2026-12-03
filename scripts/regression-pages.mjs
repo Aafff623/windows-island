@@ -9,6 +9,8 @@ export const PAGES = [
   "lan-transfer.html?theme=light",
   "llm-provider-setup.html",
   "llm-provider-setup.html?theme=light",
+  "web-search-settings.html",
+  "web-search-settings.html?theme=light&narrow=1",
   "first-launch-defaults.html",
   "diagnostic-bundle.html",
   "diagnostic-bundle.html?lang=en",
@@ -60,4 +62,5 @@ export const PAGES = [
   "tucked-hover.html",
   "translation-window.html?test=1&theme=dark",
   "translation-window.html?test=1&theme=light",
+  "assistant-web-search.html",
 ];

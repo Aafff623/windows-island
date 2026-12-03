@@ -18,6 +18,7 @@ localStorage.setItem("fly-island-llm-providers", JSON.stringify({
   defaultProviderId: "test",
 }));
 localStorage.setItem("fly-island-ai-preferences", JSON.stringify({ mode: "translate" }));
+localStorage.setItem("fly-island-web-search", JSON.stringify({ enabled: false }));
 const requests: { requestId: string; messages: ChatMessage[] }[] = [];
 mockWindows("translation");
 mockIPC((command, args) => {

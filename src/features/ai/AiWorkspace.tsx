@@ -1,8 +1,13 @@
 import { useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
-import { Check, ChevronDown, Clipboard, Copy, LoaderCircle, Send, Square, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Clipboard, Copy, ExternalLink, Globe2, LoaderCircle, Send, Square, Trash2 } from "lucide-react";
+import { isTauri } from "@tauri-apps/api/core";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { useTranslation } from "../../i18n";
+import { SEARCH_PROVIDER_NAMES } from "../web-search/settings";
 import type { ChatMessage } from "./api";
 import type { AiMode } from "./modes";
+import type { UsedSource } from "./useAssistantTurn";
+import "./AiWebSources.css";
 
 type WorkspaceProps = {
   mode: AiMode;
@@ -12,6 +17,8 @@ type WorkspaceProps = {
   busy: boolean;
   listening: boolean;
   error: string;
+  searching: boolean;
+  sources: UsedSource[];
   messages: ChatMessage[];
   output: string;
   analysis: string;
@@ -33,7 +40,7 @@ type WorkspaceProps = {
 };
 
 export function AiWorkspace({
-  mode, variant, input, inputRef, busy, listening, error, messages, output, analysis, analysisOpen,
+  mode, variant, input, inputRef, busy, listening, error, searching, sources, messages, output, analysis, analysisOpen,
   onToggleAnalysis, onInput, onPaste, onClear, onCopy, didCopy, canCopy, canRetryChat, onSend, onStop,
   canClear, setupLabel, onOpenSettings, languagePair,
 }: WorkspaceProps) {
@@ -94,6 +101,7 @@ export function AiWorkspace({
         <button type="button" className="ai-panel__icon" onClick={onPaste} title={variant === "window" ? text.paste : undefined} aria-label={text.paste} disabled={busy}><Clipboard size={15} /></button>
         <button type="button" className="ai-panel__icon" onClick={onClear} title={variant === "window" ? clearLabel : undefined} aria-label={clearLabel} disabled={!canClear}><Trash2 size={15} /></button>
         {conversation && copyButton}
+        {searching && <span className="ai-panel__search-status" role="status"><Globe2 size={14} aria-hidden="true" />{t.settings.webSearch.searching}</span>}
         {busy ? (
           <button type="button" className="ai-panel__primary ai-panel__primary--stop" onClick={onStop}><Square size={13} />{text.stop}</button>
         ) : (
@@ -141,6 +149,25 @@ export function AiWorkspace({
               </div>
             )}
           </>
+        )}
+        {sources.length > 0 && (
+          <details className="ai-panel__web-sources">
+            <summary><Globe2 size={14} aria-hidden="true" />{t.settings.webSearch.sources}<span>{sources.length}</span></summary>
+            <ul>{sources.map((item) => (
+              <li key={item.url}>
+                <a href={item.url} target="_blank" rel="noreferrer noopener"
+                  onClick={(event) => {
+                    if (!isTauri()) return;
+                    event.preventDefault();
+                    void openUrl(item.url).catch(() => undefined);
+                  }}>
+                  <span>{item.title || new URL(item.url).hostname}</span>
+                  <ExternalLink size={12} aria-hidden="true" />
+                </a>
+                <small>{new URL(item.url).hostname} · {SEARCH_PROVIDER_NAMES[item.provider]}</small>
+              </li>
+            ))}</ul>
+          </details>
         )}
       </div>
     </section>

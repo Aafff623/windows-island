@@ -10,6 +10,7 @@ import { SETTINGS_FOCUS_STORAGE_KEY, takeFocusRequest, requestPanelPreview } fro
 import { TodosSettingsPage } from "./TodosSettingsPage";
 import { TranslationSettingsPage } from "./TranslationSettingsPage";
 import { LlmSettingsPage } from "./LlmSettingsPage";
+import { WebSearchSettingsPage } from "./WebSearchSettingsPage";
 import { TransferSettingsPage } from "./TransferSettingsPage";
 import { DEFAULT_SETTINGS, withAppearanceFrom } from "../../features/appearance/settings";
 import { ResetAppearanceButton } from "../../features/appearance/ResetAppearanceButton";
@@ -81,6 +82,7 @@ export function SettingsPanel({
         )}
         {entry === "translation" && <TranslationSettingsPage settings={settings} onSettingsChange={setSettings} onOpenProviders={() => changeCategory("llm")} />}
         {entry === "llm" && <LlmSettingsPage />}
+        {entry === "webSearch" && <WebSearchSettingsPage />}
         {entry === "transfer" && <TransferSettingsPage settings={settings} onSettingsChange={setSettings} />}
         {entry === "agents" && <AgentSettingsPage settings={settings} onSettingsChange={setSettings} onOpenConnect={() => setCategory("agentConnect")} />}
         {entry === "agentConnect" && <AgentConnectSettingsPage />}
