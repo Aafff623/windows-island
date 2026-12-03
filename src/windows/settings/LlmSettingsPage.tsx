@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ChevronDown, Cpu, Plus } from "lucide-react";
+import { ArrowLeft, ChevronDown, Download, Plus } from "lucide-react";
 import { SettingsGroup } from "../../components/settings/SettingsGroup";
 import { SettingsInput } from "../../components/settings/SettingsInput";
 import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton";
@@ -13,6 +13,7 @@ import {
   type LlmProvider, type LlmSettings, type ProviderPreset,
 } from "../../features/ai/providers";
 import { LlmProviderCatalog } from "./LlmProviderCatalog";
+import { LlmProviderMark } from "./LlmProviderMark";
 import "./LlmSettingsPage.css";
 
 type Draft = LlmProvider & { apiKey: string };
@@ -207,7 +208,7 @@ export function LlmSettingsPage() {
         {settings.providers.length === 0 ? <p className="llm-settings__empty">{t.noProvider}</p> : settings.providers.map((provider) => (
           <article className="llm-settings__provider" key={provider.id}>
             <div className="llm-settings__identity">
-              <span className="llm-settings__mark"><Cpu size={17} strokeWidth={1.6} aria-hidden="true" /></span>
+              <LlmProviderMark icon={PROVIDER_PRESETS.find((preset) => preset.id === provider.presetId)?.icon} />
               <div>
                 <div className="llm-settings__name">
                   <strong>{provider.name}</strong>
@@ -249,7 +250,8 @@ export function LlmSettingsPage() {
           <button className="llm-catalog__back" type="button" disabled={busy} aria-label={t.cancel} onClick={() => editDraft(null)}><ArrowLeft size={18} /></button>
           <h2>{original ? t.edit : t.addProvider}</h2>
         </header>
-        <SettingsGroup title={preset?.id === "custom" ? t.providers.custom : preset?.name ?? draft.name} action={!original ? (
+        <SettingsGroup title={preset?.id === "custom" ? t.providers.custom : preset?.name ?? draft.name}
+          icon={preset?.icon && <LlmProviderMark icon={preset.icon} />} action={!original ? (
           <SettingsLinkButton disabled={busy} onClick={() => { editDraft(null); setCatalog(true); }}>{t.catalogChange}</SettingsLinkButton>
         ) : undefined}>
           <SettingsRow title={t.name} labelFor="llm-provider-name">
@@ -263,7 +265,8 @@ export function LlmSettingsPage() {
               placeholder={savedKeys[draft.id] ? t.replaceSecret : t.enterSecret}
               onChange={(event) => editDraft({ ...draft, apiKey: event.currentTarget.value })} />
           </SettingsRow>}
-          <SettingsRow title={t.baseUrl} labelFor="llm-provider-url">
+          <SettingsRow title={t.baseUrl} labelFor="llm-provider-url"
+            description={preset && preset.id !== "custom" && !preset.baseUrl ? t.catalogManualEndpoint : undefined}>
             <SettingsInput id="llm-provider-url" monospace maxLength={500} disabled={busy} value={draft.baseUrl} placeholder="https://…/v1"
               onChange={(event) => editDraft({ ...draft, baseUrl: event.currentTarget.value })} />
           </SettingsRow>
@@ -272,7 +275,9 @@ export function LlmSettingsPage() {
               onChange={(event) => { setDraft({ ...draft, model: event.currentTarget.value }); setTest(null); setError(null); }} />
           </SettingsRow>
           <div className="llm-settings__discover">
-            <SettingsLinkButton disabled={busy} onClick={() => void discover()}>{loadingModels ? t.testing : t.catalogFetchModels}</SettingsLinkButton>
+            <SettingsLinkButton disabled={busy} onClick={() => void discover()}>
+              <Download size={14} aria-hidden="true" />{loadingModels ? t.catalogFetchingModels : t.catalogFetchModels}
+            </SettingsLinkButton>
             {models.length > 0 && <SettingsSelect ariaLabel={t.catalogPickModel} value={models.includes(draft.model) ? draft.model : ""}
               options={[{ value: "", label: t.catalogPickModel }, ...models.map((id) => ({ value: id, label: id }))]}
               onChange={(model) => { if (model) { setDraft({ ...draft, model }); setTest(null); } }} />}

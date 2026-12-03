@@ -1,4 +1,5 @@
 import { readJson, writeJson } from "../../lib/storage.ts";
+import ccSwitchPresets from "./ccSwitchPresets.json" with { type: "json" };
 
 export type LlmProvider = {
   /** Stable id; also the Windows credential account name. */
@@ -21,25 +22,33 @@ export type ProviderPreset = {
   name: string;
   baseUrl: string;
   model: string;
+  category: ProviderPresetCategory;
+  family?: string;
+  icon?: string;
+  domain?: string;
 };
 
-export const LOCAL_PROVIDER_IDS = new Set(["ollama", "lmstudio"]);
+export type ProviderPresetCategory = "accounts" | "vendors" | "gateways" | "cloud" | "local";
 
 export const LLM_SETTINGS_KEY = "fly-island-llm-providers";
 
-/** Fill-in presets; any field stays editable, so a new compatible endpoint needs no code. */
 export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
-  { id: "deepseek", name: "DeepSeek", baseUrl: "https://api.deepseek.com", model: "deepseek-chat" },
-  { id: "openai", name: "OpenAI", baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini" },
-  { id: "moonshot", name: "Kimi", baseUrl: "https://api.moonshot.cn/v1", model: "moonshot-v1-8k" },
-  { id: "glm", name: "智谱 GLM", baseUrl: "https://open.bigmodel.cn/api/paas/v4", model: "glm-4-flash" },
-  { id: "minimax", name: "MiniMax", baseUrl: "https://api.minimax.chat/v1", model: "MiniMax-Text-01" },
-  { id: "openrouter", name: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", model: "" },
-  { id: "siliconflow", name: "硅基流动", baseUrl: "https://api.siliconflow.cn/v1", model: "" },
-  { id: "ollama", name: "Ollama", baseUrl: "http://127.0.0.1:11434/v1", model: "" },
-  { id: "lmstudio", name: "LM Studio", baseUrl: "http://127.0.0.1:1234/v1", model: "" },
-  { id: "custom", name: "自定义接口", baseUrl: "", model: "" },
+  ...ccSwitchPresets.map(([id, name, category, family, icon, domain, baseUrl, model]) => ({
+    id, name, category: category as ProviderPresetCategory, family, icon, domain, baseUrl, model,
+  })),
+  { id: "custom", name: "自定义接口", baseUrl: "", model: "", category: "gateways" },
 ];
+
+// The old translation settings stored model overrides without preserving the preset URL.
+const legacyTranslationDefaults: Record<string, Pick<LlmProvider, "name" | "baseUrl" | "model">> = {
+  deepseek: { name: "DeepSeek", baseUrl: "https://api.deepseek.com", model: "deepseek-chat" },
+  openai: { name: "OpenAI", baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini" },
+  moonshot: { name: "Kimi", baseUrl: "https://api.moonshot.cn/v1", model: "moonshot-v1-8k" },
+  glm: { name: "智谱 GLM", baseUrl: "https://open.bigmodel.cn/api/paas/v4", model: "glm-4-flash" },
+  minimax: { name: "MiniMax", baseUrl: "https://api.minimax.chat/v1", model: "MiniMax-Text-01" },
+  openrouter: { name: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", model: "" },
+  siliconflow: { name: "硅基流动", baseUrl: "https://api.siliconflow.cn/v1", model: "" },
+};
 
 export const EMPTY_LLM_SETTINGS: LlmSettings = { providers: [], defaultProviderId: null };
 
@@ -91,15 +100,15 @@ function migrateTranslationSettings(): LlmSettings | null {
     if (!value || typeof value !== "object") return null;
     const raw = value as Record<string, unknown>;
     const providerId = typeof raw.provider === "string" ? raw.provider : "deepseek";
-    const preset = PROVIDER_PRESETS.find((item) => item.id === providerId) ?? PROVIDER_PRESETS[PROVIDER_PRESETS.length - 1];
-    if (!preset) return null;
+    const known = Object.prototype.hasOwnProperty.call(legacyTranslationDefaults, providerId);
+    const preset = known ? legacyTranslationDefaults[providerId] : { name: "自定义接口", baseUrl: "", model: "" };
     const models = raw.models && typeof raw.models === "object" ? raw.models as Record<string, unknown> : {};
     const model = typeof models[providerId] === "string" ? models[providerId] as string : preset.model;
     const baseUrl = providerId === "custom" && typeof raw.customBaseUrl === "string"
       ? raw.customBaseUrl.trim() : preset.baseUrl;
     if (!baseUrl) return null;
     const provider: LlmProvider = {
-      id: providerId, name: preset.name, presetId: preset.id, baseUrl, model, requiresKey: true,
+      id: providerId, name: preset.name, presetId: known ? providerId : "custom", baseUrl, model, requiresKey: true,
     };
     return { providers: [provider], defaultProviderId: provider.id };
   } catch {
@@ -110,7 +119,7 @@ function migrateTranslationSettings(): LlmSettings | null {
 export function newProvider(preset: ProviderPreset): LlmProvider {
   return {
     id: crypto.randomUUID(), name: preset.name, presetId: preset.id,
-    baseUrl: preset.baseUrl, model: preset.model, requiresKey: !LOCAL_PROVIDER_IDS.has(preset.id),
+    baseUrl: preset.baseUrl, model: preset.model, requiresKey: preset.category !== "local",
   };
 }
 

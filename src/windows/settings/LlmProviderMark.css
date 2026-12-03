@@ -1,0 +1,25 @@
+.llm-provider-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 35px;
+  height: 35px;
+  overflow: hidden;
+  color: var(--text-2);
+  background: var(--color-white-a08);
+  border: 1px solid var(--color-white-a08);
+  border-radius: var(--corner-sm);
+}
+
+.llm-provider-mark img {
+  display: block;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.llm-provider-mark[data-tile="true"] img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

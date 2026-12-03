@@ -59,11 +59,16 @@ async function run() {
   await act(async () => { root.render(<I18nProvider><LlmSettingsPage /></I18nProvider>); });
   await click("添加供应商");
   if (query.has("preview")) return;
+  check(fixture.querySelectorAll(".llm-catalog__card").length === 144, "all visible Claude Code presets are listed");
+  check(fixture.querySelectorAll(".llm-catalog__card img").length === 144, "each preset uses a bundled provider logo");
+  await click("账号登录");
+  check(button("Claude Official").getAttribute("aria-disabled") === "true", "account-only presets show their connection limitation");
+  await click("全部");
   await input("input[type=search]", "11434");
   check(fixture.textContent?.includes("Ollama") && !fixture.textContent?.includes("DeepSeek"), "search matches a domain or port");
   await click("Ollama");
   check(!fixture.querySelector("#llm-provider-key"), "local preset defaults to no authentication");
-  await click("获取模型");
+  await click("拉取模型");
   check(calls.some(({ command, args }) => command === "list_llm_models"
     && (args.args as Record<string, unknown>).requiresKey === false), "model discovery follows the selected authentication mode");
   await input("#llm-provider-model", "local-test-model");

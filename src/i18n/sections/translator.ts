@@ -90,6 +90,10 @@ export type TranslatorText = {
   catalogVendors: string;
   catalogGateways: string;
   catalogLocal: string;
+  catalogCloud: string;
+  catalogAccounts: string;
+  catalogAccountUnavailable: string;
+  catalogManualEndpoint: string;
   catalogSearch: string;
   catalogCustomHint: string;
   catalogEmpty: string;
@@ -97,6 +101,7 @@ export type TranslatorText = {
   catalogAuth: string;
   catalogNoAuth: string;
   catalogFetchModels: string;
+  catalogFetchingModels: string;
   catalogPickModel: string;
   catalogNoModels: string;
   catalogRequired: string;
@@ -198,13 +203,18 @@ export const zhCN: TranslatorText = {
   catalogVendors: "模型厂商",
   catalogGateways: "第三方平台",
   catalogLocal: "本地服务",
+  catalogCloud: "云服务商",
+  catalogAccounts: "账号登录",
+  catalogAccountUnavailable: "小岛暂未接入账号登录",
+  catalogManualEndpoint: "需填写此服务的 OpenAI 兼容地址",
   catalogSearch: "搜索供应商名称或网址",
   catalogCustomHint: "手动填写请求地址、认证方式和模型 ID",
   catalogEmpty: "没有匹配的供应商，试试其他关键词。",
   catalogChange: "更换预设",
   catalogAuth: "认证方式",
   catalogNoAuth: "无需认证",
-  catalogFetchModels: "获取模型",
+  catalogFetchModels: "拉取模型",
+  catalogFetchingModels: "正在拉取模型…",
   catalogPickModel: "选择模型",
   catalogNoModels: "接口返回的模型列表为空，可以手动填写模型 ID。",
   catalogRequired: "请填写供应商名称和模型 ID。",
@@ -306,6 +316,10 @@ export const en: TranslatorText = {
   catalogVendors: "Model providers",
   catalogGateways: "Third-party platforms",
   catalogLocal: "Local services",
+  catalogCloud: "Cloud providers",
+  catalogAccounts: "Account sign-in",
+  catalogAccountUnavailable: "Account sign-in unavailable in Island",
+  catalogManualEndpoint: "Enter an OpenAI-compatible endpoint for this service",
   catalogSearch: "Search by provider name or domain",
   catalogCustomHint: "Enter the endpoint, authentication and model ID",
   catalogEmpty: "No matching providers. Try a different search.",
@@ -313,6 +327,7 @@ export const en: TranslatorText = {
   catalogAuth: "Authentication",
   catalogNoAuth: "No authentication",
   catalogFetchModels: "Fetch models",
+  catalogFetchingModels: "Fetching models…",
   catalogPickModel: "Choose a model",
   catalogNoModels: "The endpoint returned no models. You can enter a model ID manually.",
   catalogRequired: "Enter a provider name and model ID.",

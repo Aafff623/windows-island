@@ -19,6 +19,16 @@
   font-size: 17px;
 }
 
+.llm-catalog__toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  gap: var(--space-md);
+  padding-block: var(--space-xs) var(--space-md);
+  background: var(--color-window);
+}
+
 .llm-catalog__back,
 .llm-catalog__filters button {
   min-height: 32px;
@@ -140,8 +150,13 @@
   border-radius: var(--corner-sm);
 }
 
-.llm-catalog__mark[data-group="vendors"] {
-  color: var(--color-accent);
+.llm-catalog__card[aria-disabled="true"] {
+  cursor: default;
+}
+
+.llm-catalog__card .llm-catalog__availability {
+  color: var(--text-2);
+  font-size: 11px;
 }
 
 @container (max-width: 360px) {
