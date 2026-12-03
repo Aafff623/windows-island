@@ -6,6 +6,7 @@ import { localIslandFontStyle } from "./localFont";
 import { glassTintAlpha, hexToRgba, isGlass, MAX_EXPANDED_SCALE } from "./settings";
 import type { IslandSettings } from "./types";
 import { resolveSchemeColors, type ResolvedScheme } from "./theme";
+import { accentStyle } from "./accentStyle";
 
 /** Shared by the appearance drawing and the interactive collapsed-layout preview. */
 export function islandPreviewStyle(settings: IslandSettings, scheme: ResolvedScheme) {
@@ -23,6 +24,7 @@ export function islandPreviewStyle(settings: IslandSettings, scheme: ResolvedSch
     "--preview-pulse": colors.pulseColor,
     "--preview-pulse-glow": hexToRgba(colors.pulseColor, 0.72),
     "--preview-pulse-brightness": `${settings.pulseBrightness}%`,
+    ...accentStyle(colors.pulseColor),
     "--preview-text": colors.taskTextColor,
     "--preview-ink": inkOn(colors.islandBackgroundColor),
     "--preview-collapsed-scale": settings.collapsedScale,

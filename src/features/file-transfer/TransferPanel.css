@@ -61,10 +61,15 @@
 }
 
 .file-transfer__icon:hover:not(:disabled),
-.file-transfer__icon[aria-pressed="true"],
 .file-transfer__icon[aria-expanded="true"] {
   color: var(--text-1);
   background: var(--color-white-a08);
+}
+
+.file-transfer__icon[aria-pressed="true"] {
+  color: color-mix(in srgb, var(--color-accent) 62%, var(--text-1));
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--color-accent-line);
 }
 
 .file-transfer__icon:disabled,
@@ -302,12 +307,13 @@
 }
 
 .file-transfer__mode:hover {
-  background: var(--color-white-a08);
+  background: var(--color-accent-soft);
 }
 
 .file-transfer__mode[aria-pressed="true"] {
-  color: var(--text-1);
-  background: var(--color-white-a12);
+  color: color-mix(in srgb, var(--color-accent) 62%, var(--text-1));
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--color-accent-line);
 }
 
 .file-transfer__lan {

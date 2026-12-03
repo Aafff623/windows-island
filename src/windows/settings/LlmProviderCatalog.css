@@ -73,9 +73,9 @@
 }
 
 .llm-catalog__filters button[aria-pressed="true"] {
-  color: var(--text-1);
-  background: var(--color-white-a12);
-  border-color: var(--color-white-a18);
+  color: color-mix(in srgb, var(--color-accent) 62%, var(--text-1));
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-line);
 }
 
 .llm-catalog__filters small {

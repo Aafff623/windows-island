@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { DEFAULT_SETTINGS, normalizeSettings } from "../../src/features/appearance/settings.ts";
 import { SCHEME_COLORS, followsScheme, resolveColorScheme, resolveSchemeColors, toneOn } from "../../src/features/appearance/theme.ts";
+import { accentStyle } from "../../src/features/appearance/accentStyle.ts";
 
 test("the colour scheme defaults to dark and rejects unknown saved values", () => {
   assert.equal(DEFAULT_SETTINGS.colorScheme, "dark");
@@ -57,4 +58,12 @@ test("the tone flips where white and black text read about the same", () => {
   assert.equal(toneOn("#2F2F37"), "dark");
   assert.equal(toneOn("#F4F4F7"), "light");
   assert.equal(toneOn("#FFFFFF"), "light");
+});
+
+test("the status colour becomes the shared selected-state accent", () => {
+  const style = accentStyle("#12A155");
+  assert.equal(style["--color-accent"], "#12A155");
+  assert.match(style["--color-accent-soft"], /#12A155 15%/);
+  assert.match(style["--color-accent-line"], /#12A155 34%/);
+  assert.match(style["--color-focus-ring"], /#12A155 88%/);
 });

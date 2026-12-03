@@ -1867,7 +1867,7 @@ const es: Translations = {
           footer: "Mantenga presionado un ícono y arrástrelo hacia la izquierda o hacia la derecha; Los iconos a la izquierda del texto se encuentran a la izquierda de la isla. Coloca uno en el cuadro de abajo para sacarlo de la isla. Los grises se apagan y mantienen su lugar.",
           reset: "Reiniciar",
           slots: {
-            pulse: "Luz de estado",
+    pulse: "Color del tema y estado",
             text: "Texto",
             mail: "Nuevo correo",
             shelf: "Archivos de estantería",

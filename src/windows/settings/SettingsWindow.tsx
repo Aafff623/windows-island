@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useIslandSettings } from "../../features/appearance/useIslandSettings";
 import { useDocumentTheme, useSystemIsDark } from "../../features/appearance/useDocumentTheme";
@@ -9,6 +9,8 @@ import { dockSettingsWindow, setSettingsWindowTheme, showSettingsWindow } from "
 import { saveDetachedSettings } from "./storage";
 import { SettingsPanel } from "./SettingsPanel";
 import { useSettingsPresentation } from "./useSettingsPresentation";
+import { resolveSchemeColors } from "../../features/appearance/theme";
+import { accentStyle } from "../../features/appearance/accentStyle";
 import "./SettingsWindow.css";
 
 /** The standalone settings window, used when General → Separate settings window is on. */
@@ -20,6 +22,7 @@ export function SettingsWindow() {
   const detached = useSettingsPresentation();
   const scheme = useDocumentTheme(settings);
   const systemDark = useSystemIsDark();
+  const accent = useMemo(() => resolveSchemeColors(settings, scheme).pulseColor, [scheme, settings]);
 
   // The native title bar and background follow the page. Windows redraws the title bar in its own
   // mode when that changes, so a change of the system mode paints it again too.
@@ -72,7 +75,7 @@ export function SettingsWindow() {
   }, []);
 
   return (
-    <main className={`settings-stage stage--font-${settings.fontFamily}`}>
+    <main className={`settings-stage stage--font-${settings.fontFamily}`} style={accentStyle(accent)}>
       <SettingsPanel
         settings={settings}
         onSettingsChange={setSettings}

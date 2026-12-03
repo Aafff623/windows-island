@@ -184,6 +184,13 @@
   --is-light: 1;
 }
 
+/* Shared selected-state and focus palette. Island-bearing surfaces replace the accent with the
+   user's theme/status colour in windows/island/stageStyle.ts and the settings window. */
+:root {
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 15%, transparent);
+  --color-accent-line: color-mix(in srgb, var(--color-accent) 34%, transparent);
+}
+
 /*
  * Neutrals drawn from the channels. Declared again on every scope that sets its own channels
  * ([data-tone]), since a custom property is resolved where it is declared.

@@ -6,6 +6,7 @@ import type { ColorPalette } from "../../features/appearance/colorPalette";
 import type { IslandSettings } from "../../features/appearance/types";
 import { inkOn, rgbChannels } from "../../utils/color";
 import { getGlassStyle } from "./glassStyle";
+import { accentStyle } from "../../features/appearance/accentStyle";
 
 /**
  * CSS custom properties for the island stage, derived from the appearance settings, the colours
@@ -48,6 +49,7 @@ export function getIslandStageStyle(
     "--island-pulse-color": colors.pulseColor,
     "--island-pulse-glow-color": hexToRgba(colors.pulseColor, 0.72),
     "--island-pulse-brightness": `${settings.pulseBrightness}%`,
+    ...accentStyle(colors.pulseColor),
     "--island-background-color": colors.islandBackgroundColor,
     // Text drawn straight on the island (the Agent page) flips to dark on a light background.
     "--island-ink-rgb": inkOn(colors.islandBackgroundColor),

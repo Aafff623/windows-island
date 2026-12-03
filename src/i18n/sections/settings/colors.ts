@@ -18,7 +18,7 @@ export type SettingsColorsText = {
 export const zhCN: SettingsColorsText = {
   title: "颜色",
   taskText: "收起时的文字",
-  pulse: "状态灯",
+  pulse: "主题与状态色",
   islandBackground: "岛屿背景",
   pageText: "展开后的文字",
   pageTextAuto: "跟随背景",
@@ -34,7 +34,7 @@ export const zhCN: SettingsColorsText = {
 export const en: SettingsColorsText = {
   title: "Colors",
   taskText: "Collapsed text",
-  pulse: "Status light",
+  pulse: "Theme and status color",
   islandBackground: "Island background",
   pageText: "Open page text",
   pageTextAuto: "Follow background",
