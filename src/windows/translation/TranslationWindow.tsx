@@ -63,7 +63,8 @@ export function TranslationWindow() {
           </div>
         </header>
         <div className="translation-window__content">
-          <AiPanel variant="window" isOpen focusSignal={focusSignal} onOpenSettings={() => openSettingsWindow("llm")} />
+          <AiPanel variant="window" isOpen focusSignal={focusSignal} onOpenSettings={() => openSettingsWindow("llm")}
+            onOpenSearchSettings={() => openSettingsWindow("webSearch")} />
         </div>
         {shortcutError && <p className="translation-window__shortcut-error" role="alert">{shortcutError}</p>}
         <div className="translation-window__resize translation-window__resize--east" onPointerDown={(event) => startResize(event, "East")} aria-hidden="true" />

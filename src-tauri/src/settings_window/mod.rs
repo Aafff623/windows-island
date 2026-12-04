@@ -2,7 +2,10 @@ mod bounds;
 pub(crate) mod sizing;
 
 use sizing::Size;
-use std::{thread, time::Duration};
+use std::{
+    sync::atomic::{AtomicBool, Ordering},
+    time::Duration,
+};
 use tauri::{
     window::Color, AppHandle, Emitter, Manager, Monitor, PhysicalPosition, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
@@ -14,18 +17,13 @@ const SETTINGS_OPEN_REQUESTED_EVENT: &str = "settings-open-requested";
 /// Shows a new settings window even if its page never reports in (a load failure),
 /// so it cannot stay invisible. Normally the page asks well before this.
 const SHOW_FALLBACK_DELAY: Duration = Duration::from_secs(2);
+static CREATE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+static READY: AtomicBool = AtomicBool::new(false);
+static OPEN_REQUESTED: AtomicBool = AtomicBool::new(false);
 
-/// The settings window is declared with `create: false` and built on demand,
-/// so a closed window does not keep a webview running in the background.
-///
-/// A new window starts hidden and the page shows it (show_settings_window) after
-/// its first paint; shown at once, it sat empty while the webview loaded. It always
-/// opens at the configured size, shrunk to fit a small screen, at the place it had
-/// when last closed (see `bounds`); a first window is centered on the island's screen.
-pub fn open(app: &AppHandle) -> Result<(), String> {
+fn prepare(app: &AppHandle) -> Result<WebviewWindow, String> {
     if let Some(window) = app.get_webview_window(WINDOW_LABEL) {
-        let _ = window.unminimize();
-        return reveal(&window);
+        return Ok(window);
     }
 
     let config = app
@@ -77,21 +75,14 @@ pub fn open(app: &AppHandle) -> Result<(), String> {
     }
     let closing = window.clone();
     window.on_window_event(move |event| {
-        if matches!(event, WindowEvent::CloseRequested { .. }) {
+        if let WindowEvent::CloseRequested { api, .. } = event {
+            api.prevent_close();
+            OPEN_REQUESTED.store(false, Ordering::Release);
             bounds::save(&closing);
-            // Tearing down the webview takes a moment, during which the window would stay
-            // on screen; hide it first so the close button takes effect at once.
             let _ = closing.hide();
         }
     });
-
-    thread::spawn(move || {
-        thread::sleep(SHOW_FALLBACK_DELAY);
-        if !window.is_visible().unwrap_or(true) {
-            let _ = reveal(&window);
-        }
-    });
-    Ok(())
+    Ok(window)
 }
 
 /// The screen the island is on, so settings open where the user is looking;
@@ -146,7 +137,34 @@ fn reveal(window: &WebviewWindow) -> Result<(), String> {
 // Async keeps window creation off the IPC thread, which can deadlock on Windows.
 #[tauri::command]
 pub async fn open_settings_window(app: AppHandle) -> Result<(), String> {
-    open(&app)
+    let _creating = CREATE_LOCK.lock().await;
+    let window = prepare(&app)?;
+    let _ = window.unminimize();
+    OPEN_REQUESTED.store(true, Ordering::Release);
+    if READY.load(Ordering::Acquire) {
+        return reveal_requested(&window);
+    }
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(SHOW_FALLBACK_DELAY).await;
+        let _creating = CREATE_LOCK.lock().await;
+        if !READY.load(Ordering::Acquire) && window.is_visible().is_ok() {
+            let _ = reveal_requested(&window);
+        }
+    });
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn prepare_settings_window(app: AppHandle) -> Result<(), String> {
+    let _creating = CREATE_LOCK.lock().await;
+    prepare(&app).map(|_| ())
+}
+
+fn reveal_requested(window: &WebviewWindow) -> Result<(), String> {
+    if OPEN_REQUESTED.swap(false, Ordering::AcqRel) {
+        reveal(window)?;
+    }
+    Ok(())
 }
 
 /// Asks the island to open settings where the user wants them: as its own page or in
@@ -159,22 +177,26 @@ pub fn request(app: &AppHandle) -> Result<(), String> {
 
 /// Settings move back into the island: it opens its settings page, and this window closes.
 #[tauri::command]
-pub fn dock_settings_window(app: AppHandle) -> Result<(), String> {
+pub async fn dock_settings_window(app: AppHandle) -> Result<(), String> {
+    let _creating = CREATE_LOCK.lock().await;
     request(&app)?;
     if let Some(window) = app.get_webview_window(WINDOW_LABEL) {
         bounds::save(&window);
-        window.close().map_err(|error| error.to_string())?;
+        OPEN_REQUESTED.store(false, Ordering::Release);
+        READY.store(false, Ordering::Release);
+        window.destroy().map_err(|error| error.to_string())?;
     }
     Ok(())
 }
 
 /// Called by the settings page once it has painted, to show its hidden new window.
 #[tauri::command]
-pub async fn show_settings_window(app: AppHandle) -> Result<(), String> {
-    let window = app
-        .get_webview_window(WINDOW_LABEL)
-        .ok_or_else(|| "Settings window was not found.".to_string())?;
-    reveal(&window)
+pub async fn show_settings_window(window: WebviewWindow) -> Result<(), String> {
+    if window.label() != WINDOW_LABEL {
+        return Err("Only the settings window can report that it is ready.".to_string());
+    }
+    READY.store(true, Ordering::Release);
+    reveal_requested(&window)
 }
 
 /// The page's background before it paints and while the window is resized, per colour scheme
@@ -200,6 +222,7 @@ macro_rules! tauri_commands {
     ($next:ident [$($done:tt)*] $($rest:tt)*) => {
         $next!([$($done)*
             crate::settings_window::open_settings_window,
+            crate::settings_window::prepare_settings_window,
             crate::settings_window::show_settings_window,
             crate::settings_window::dock_settings_window,
             crate::settings_window::quit_island,

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { SettingsGroup } from "../../components/settings/SettingsGroup";
+import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton";
 import { SettingsToggleRow } from "../../components/settings/SettingsToggleRow";
 import { useLlmSettings } from "../../features/ai/useLlmSettings";
 import {
@@ -10,7 +11,7 @@ import { useTranslation } from "../../i18n";
 import { WebSearchSourceSettings } from "./WebSearchSourceSettings";
 import "./WebSearchSettingsPage.css";
 
-export function WebSearchSettingsPage() {
+export function WebSearchSettingsPage({ onOpenProviders }: { onOpenProviders?: () => void }) {
   const t = useTranslation().settings.webSearch;
   const [llm] = useLlmSettings();
   const [settings, setSettings] = useState(loadWebSearchSettings);
@@ -36,6 +37,11 @@ export function WebSearchSettingsPage() {
       <SettingsGroup footer={t.privacyHint}>
         <SettingsToggleRow title={t.permission} description={t.permissionHint} checked={settings.enabled}
           onChange={(enabled) => update({ ...settings, enabled })} />
+      </SettingsGroup>
+      <SettingsGroup footer={t.setupHint}>
+        {onOpenProviders && <div className="web-search-source__buttons">
+          <SettingsLinkButton onClick={onOpenProviders}>{t.openLlmSettings}</SettingsLinkButton>
+        </div>}
       </SettingsGroup>
       {saveFailed && <p className="web-search-settings__notice" data-error role="alert">{t.saveFailure}</p>}
       <SettingsGroup title={t.priority} icon={<Search size={15} aria-hidden="true" />} footer={t.priorityHint}>

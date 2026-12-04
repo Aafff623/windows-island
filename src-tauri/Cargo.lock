@@ -29,6 +29,55 @@ dependencies = [
 ]
 
 [[package]]
+name = "ai-native-island"
+version = "3.4.10"
+dependencies = [
+ "arboard",
+ "base64 0.22.1",
+ "chrono",
+ "clipboard-win",
+ "flate2",
+ "futures-util",
+ "getrandom 0.3.4",
+ "image",
+ "imap",
+ "imap-proto",
+ "keyring",
+ "keyring-core",
+ "localsend",
+ "mailparse",
+ "mime_guess",
+ "native-tls",
+ "ndarray",
+ "ort",
+ "pollster",
+ "regex",
+ "reqwest",
+ "ring",
+ "rusqlite",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-updater",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "uuid",
+ "webview2-com",
+ "window-vibrancy",
+ "windows",
+ "windows-future",
+ "zip",
+ "zstd",
+]
+
+[[package]]
 name = "aliasable"
 version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1441,55 +1490,6 @@ dependencies = [
  "crc32fast",
  "miniz_oxide",
  "zlib-rs",
-]
-
-[[package]]
-name = "fly-island"
-version = "3.4.9"
-dependencies = [
- "arboard",
- "base64 0.22.1",
- "chrono",
- "clipboard-win",
- "flate2",
- "futures-util",
- "getrandom 0.3.4",
- "image",
- "imap",
- "imap-proto",
- "keyring",
- "keyring-core",
- "localsend",
- "mailparse",
- "mime_guess",
- "native-tls",
- "ndarray",
- "ort",
- "pollster",
- "regex",
- "reqwest",
- "ring",
- "rusqlite",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
- "tauri-plugin-single-instance",
- "tauri-plugin-updater",
- "tempfile",
- "tokio",
- "tokio-util",
- "uuid",
- "webview2-com",
- "window-vibrancy",
- "windows",
- "windows-future",
- "zip",
- "zstd",
 ]
 
 [[package]]

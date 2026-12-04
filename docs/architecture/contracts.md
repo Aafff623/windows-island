@@ -20,6 +20,8 @@ Codex 会话摘要（2026-11-15）：`list_agent_sessions` 可选返回 `lastCom
 
 `running_agent_providers()` 返回 Windows 当前进程对应的 Agent ID 列表，供 Agent 页显示客户端运行状态。无需参数或额外权限。
 
+`prepare_settings_window()` 在后台创建隐藏的设置窗口，常规关闭时保留窗口供下次打开。切回岛内时销毁独立窗口。设置定位保留原存储键并增加 `webSearch` 目标。
+
 歌词接口兼容扩展（2026-11-15）：`get_lyrics` 的 `query.sourceAppId` 为可缺省字符串，`query.wordFill` 为可缺省布尔值（默认 false）；旧前端不传仍可查询在线歌词。开启逐字填充时优先查找逐字结果，保留第一个行级结果兜底。返回 `source` 新增 `qqmusic` / `soda`，`lrc` 仍为增强 LRC 字符串。缓存可缺省的 `schemaVersion` 新值为 3，旧字段保持可读，详见 [歌词源说明](../lyrics-sources.md)。
 
 纯重构中下列标识不得改变，规则见根目录 [AGENTS.md](../../AGENTS.md#对外契约不得随意变更)。本次产品更名已将应用标识、存储前缀、Hook 文件名、凭据服务名、日志文件名和自启值切换到下表的新名字；迁移前数据只由 `src-tauri/src/legacy_migration/` 与 `src/shared/storage/legacyMigration.ts` 一次性兼容读取，成功后清理旧值。新增契约时同步更新本节。

@@ -8,6 +8,7 @@ import type { ChatMessage } from "./api";
 import type { AiMode } from "./modes";
 import type { UsedSource } from "./useAssistantTurn";
 import { AiMarkdown } from "./AiMarkdown";
+import { AiSearchStatus } from "./AiSearchStatus";
 import "./AiWebSources.css";
 
 type WorkspaceProps = {
@@ -38,13 +39,14 @@ type WorkspaceProps = {
   canClear: boolean;
   setupLabel?: string;
   onOpenSettings: () => void;
+  onOpenSearchSettings?: () => void;
   languagePair?: ReactNode;
 };
 
 export function AiWorkspace({
   mode, variant, input, inputRef, busy, listening, error, searching, sources, toolNames, messages, output, analysis, analysisOpen,
   onToggleAnalysis, onInput, onPaste, onClear, onCopy, didCopy, canCopy, canRetryChat, onSend, onStop,
-  canClear, setupLabel, onOpenSettings, languagePair,
+  canClear, setupLabel, onOpenSettings, onOpenSearchSettings, languagePair,
 }: WorkspaceProps) {
   const t = useTranslation();
   const text = t.translator;
@@ -103,6 +105,7 @@ export function AiWorkspace({
         <button type="button" className="ai-panel__icon" onClick={onPaste} title={variant === "window" ? text.paste : undefined} aria-label={text.paste} disabled={busy}><Clipboard size={15} /></button>
         <button type="button" className="ai-panel__icon" onClick={onClear} title={variant === "window" ? clearLabel : undefined} aria-label={clearLabel} disabled={!canClear}><Trash2 size={15} /></button>
         {conversation && copyButton}
+        {conversation && !searching && <AiSearchStatus onOpenSettings={onOpenSearchSettings} />}
         {searching && <span className="ai-panel__search-status" role="status"><Globe2 size={14} aria-hidden="true" />{t.settings.webSearch.searching}</span>}
         {busy ? (
           <button type="button" className="ai-panel__primary ai-panel__primary--stop" onClick={onStop}><Square size={13} />{text.stop}</button>

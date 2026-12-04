@@ -3,6 +3,7 @@ import {
   OPEN_SETTINGS_PAGE_EVENT,
   listenSettingsOpenRequested,
   openStandaloneSettingsWindow,
+  prepareStandaloneSettingsWindow,
 } from "../settings/api";
 import { loadDetachedSettings, saveDetachedSettings } from "../settings/storage";
 import type { IslandPage } from "./types";
@@ -19,6 +20,12 @@ function reportFailure(error: unknown) {
  */
 export function useSettingsNavigation(openIslandPage: (page: IslandPage) => void, setPage: (page: IslandPage) => void) {
   useTrayIntegration();
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (loadDetachedSettings()) void prepareStandaloneSettingsWindow().catch(reportFailure);
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
   const openSettings = useCallback(() => {
     if (loadDetachedSettings()) void openStandaloneSettingsWindow().catch(reportFailure);
     else openIslandPage("settings");

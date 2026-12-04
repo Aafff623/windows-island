@@ -82,7 +82,7 @@ export function SettingsPanel({
         )}
         {entry === "translation" && <TranslationSettingsPage settings={settings} onSettingsChange={setSettings} onOpenProviders={() => changeCategory("llm")} />}
         {entry === "llm" && <LlmSettingsPage />}
-        {entry === "webSearch" && <WebSearchSettingsPage />}
+        {entry === "webSearch" && <WebSearchSettingsPage onOpenProviders={() => changeCategory("llm")} />}
         {entry === "transfer" && <TransferSettingsPage settings={settings} onSettingsChange={setSettings} />}
         {entry === "agents" && <AgentSettingsPage settings={settings} onSettingsChange={setSettings} onOpenConnect={() => setCategory("agentConnect")} />}
         {entry === "agentConnect" && <AgentConnectSettingsPage />}
@@ -122,6 +122,7 @@ export function SettingsPanel({
     if (section === "savePath") focusSavePath();
     if (section === "translation") changeCategory("translation");
     if (section === "llm") changeCategory("llm");
+    if (section === "webSearch") changeCategory("webSearch");
     if (section === "mail") changeCategory("messages");
   }, [changeCategory, focusSavePath]);
 

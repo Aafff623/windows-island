@@ -26,6 +26,12 @@ export type SettingsWebSearchText = {
   testFailure: string;
   credentialFailure: string;
   saveFailure: string;
+  composerOn: string;
+  composerOff: string;
+  composerSetup: string;
+  openSearchSettings: string;
+  openLlmSettings: string;
+  setupHint: string;
 };
 
 export const zhCN: SettingsWebSearchText = {
@@ -56,6 +62,12 @@ export const zhCN: SettingsWebSearchText = {
   testFailure: "搜索测试失败。请检查密钥和服务状态。",
   credentialFailure: "无法更新密钥，请重试。",
   saveFailure: "无法保存搜索设置，请重试。",
+  composerOn: "联网搜索已开启",
+  composerOff: "联网搜索已关闭",
+  composerSetup: "联网搜索待配置",
+  openSearchSettings: "打开网页搜索 API 设置",
+  openLlmSettings: "前往 LLM 供应商",
+  setupHint: "DeepSeek 可复用 LLM 供应商中保存的官方 API Key，也可单独填入官方 Key。Tavily、Brave Search 和 Firecrawl 各自在对应来源内填写 API Key。保存后测试连接，再启用至少一个来源和上方总开关。",
 };
 
 export const en: SettingsWebSearchText = {
@@ -86,6 +98,12 @@ export const en: SettingsWebSearchText = {
   testFailure: "Search test failed. Check the API key and the service status.",
   credentialFailure: "Could not update the API key. Try again.",
   saveFailure: "Could not save search settings. Try again.",
+  composerOn: "Web search on",
+  composerOff: "Web search off",
+  composerSetup: "Set up web search",
+  openSearchSettings: "Open web search API settings",
+  openLlmSettings: "Open LLM providers",
+  setupHint: "DeepSeek can reuse an official key saved in LLM providers or use a separate official key. Enter Tavily, Brave Search and Firecrawl API keys in their own rows. Save and test the key, then enable a provider and the main switch.",
 };
 
 export const es: SettingsWebSearchText = {
@@ -116,6 +134,12 @@ export const es: SettingsWebSearchText = {
   testFailure: "La prueba falló. Revisa la clave de API y el estado del servicio.",
   credentialFailure: "No se pudo actualizar la clave. Inténtalo de nuevo.",
   saveFailure: "No se pudo guardar la configuración. Inténtalo de nuevo.",
+  composerOn: "Búsqueda web activa",
+  composerOff: "Búsqueda web desactivada",
+  composerSetup: "Configurar búsqueda web",
+  openSearchSettings: "Abrir ajustes de la API de búsqueda",
+  openLlmSettings: "Abrir proveedores de LLM",
+  setupHint: "DeepSeek puede reutilizar una clave oficial guardada en proveedores de LLM o usar una propia. Introduce las claves de Tavily, Brave Search y Firecrawl en sus filas. Guarda y verifica la clave, y activa un servicio y el interruptor principal.",
 };
 
 export const ja: SettingsWebSearchText = {
@@ -146,6 +170,12 @@ export const ja: SettingsWebSearchText = {
   testFailure: "検索テストに失敗しました。API キーとサービスの状態を確認してください。",
   credentialFailure: "API キーを更新できませんでした。再試行してください。",
   saveFailure: "検索設定を保存できませんでした。再試行してください。",
+  composerOn: "ウェブ検索オン",
+  composerOff: "ウェブ検索オフ",
+  composerSetup: "ウェブ検索の設定が必要",
+  openSearchSettings: "ウェブ検索 API の設定を開く",
+  openLlmSettings: "LLM プロバイダーを開く",
+  setupHint: "DeepSeek は LLM プロバイダーで保存した公式キーを再利用するか、別の公式キーを使えます。Tavily、Brave Search、Firecrawl は各項目にキーを入力します。保存して接続をテストし、検索元と全体スイッチを有効にしてください。",
 };
 
 export const ko: SettingsWebSearchText = {
@@ -176,4 +206,10 @@ export const ko: SettingsWebSearchText = {
   testFailure: "검색 테스트에 실패했습니다. API 키와 서비스 상태를 확인하세요.",
   credentialFailure: "API 키를 업데이트할 수 없습니다. 다시 시도해 주세요.",
   saveFailure: "검색 설정을 저장할 수 없습니다. 다시 시도해 주세요.",
+  composerOn: "웹 검색 켜짐",
+  composerOff: "웹 검색 꺼짐",
+  composerSetup: "웹 검색 설정 필요",
+  openSearchSettings: "웹 검색 API 설정 열기",
+  openLlmSettings: "LLM 공급자 열기",
+  setupHint: "DeepSeek는 LLM 공급자에 저장한 공식 키를 재사용하거나 별도 공식 키를 쓸 수 있습니다. Tavily, Brave Search, Firecrawl의 API 키는 각 항목에 입력하세요. 저장하고 연결을 테스트한 뒤 검색 공급자와 전체 스위치를 켜세요.",
 };

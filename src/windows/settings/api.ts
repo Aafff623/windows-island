@@ -51,6 +51,10 @@ export function openStandaloneSettingsWindow() {
   return invoke<void>("open_settings_window");
 }
 
+export function prepareStandaloneSettingsWindow() {
+  return invoke<void>("prepare_settings_window");
+}
+
 /** Moves settings back into the island and closes the standalone window. */
 export function dockSettingsWindow() {
   return invoke<void>("dock_settings_window");

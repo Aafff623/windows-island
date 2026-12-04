@@ -7,7 +7,7 @@ import { emit } from "@tauri-apps/api/event";
 import { I18nProvider, LOCALE_STORAGE_KEY } from "../../src/i18n";
 import { AiPanel } from "../../src/features/ai/AiPanel";
 import type { AiStreamEvent, ChatMessage } from "../../src/features/ai/api";
-import { WEB_SEARCH_STORAGE_KEY } from "../../src/features/web-search/settings";
+import { WEB_SEARCH_CHANGED, WEB_SEARCH_STORAGE_KEY } from "../../src/features/web-search/settings";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
@@ -22,12 +22,14 @@ const enableSearch = (enabled: boolean) => localStorage.setItem(WEB_SEARCH_STORA
 enableSearch(true);
 type Stream = { requestId: string; messages: ChatMessage[]; options?: { tools?: Array<{ function: { name: string } }> } };
 const streams: Stream[] = [];
+let hasSearchKey = true;
 const searches: Array<{ requestId: string; query: string; sources: Array<{ provider: string }> }> = [];
 let holdSearch = false;
 let releaseSearch: (() => void) | undefined;
 const cancelled = new Set<string>();
 mockWindows("translation");
 mockIPC((command, payload) => {
+  if (command === "has_web_search_key") return hasSearchKey;
   if (command === "start_ai_stream") streams.push(payload as Stream);
   if (command === "run_web_search") {
     searches.push((payload as { args: (typeof searches)[number] }).args);
@@ -64,7 +66,15 @@ const answer = (text: string) => Array.from(document.querySelectorAll(".ai-panel
   .find((element) => element.textContent?.includes(text));
 
 async function run() {
-  await act(async () => root.render(<I18nProvider><div className="island-ai-page"><AiPanel variant="island" isOpen onOpenSettings={() => undefined} /></div></I18nProvider>));
+  let openedSearchSettings = false;
+  await act(async () => root.render(<I18nProvider><div className="island-ai-page"><AiPanel variant="island" isOpen onOpenSettings={() => undefined} onOpenSearchSettings={() => { openedSearchSettings = true; }} /></div></I18nProvider>));
+  const searchStatus = () => document.querySelector(".ai-search-status")?.getAttribute("data-state");
+  check(searchStatus() === "on", "the composer shows enabled when a source has a saved key");
+  hasSearchKey = false;
+  await act(async () => { window.dispatchEvent(new Event("focus")); });
+  check(searchStatus() === "setup", "an enabled source without a key asks for setup");
+  hasSearchKey = true;
+  await act(async () => { window.dispatchEvent(new Event(WEB_SEARCH_CHANGED)); });
   const fixture = document.getElementById("fixture")!;
   fixture.className = "il-page";
   fixture.style.cssText = "width:560px;height:490px;box-sizing:border-box;overflow:hidden;border-radius:96px;padding:18px 10px 40px";
@@ -156,7 +166,9 @@ async function run() {
   await act(async () => primary().click());
   await act(async () => releaseSearch?.());
   check(cancelled.has(pending) && streams.length === streamCount, "stop cancels search and ignores a late reply");
-  enableSearch(false);
+  await act(async () => { enableSearch(false); window.dispatchEvent(new Event(WEB_SEARCH_CHANGED)); });
+  await act(async () => document.querySelector<HTMLButtonElement>(".ai-search-status button")?.click());
+  check(searchStatus() === "off" && openedSearchSettings, "turning search off updates the composer and the question mark opens search settings");
   await submit();
   await act(async () => primary().click());
   check(!lastStream()?.options?.tools?.some(({ function: tool }) => tool.name === "web_search"), "the master switch applies on the next turn");

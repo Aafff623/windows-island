@@ -47,11 +47,13 @@ export function AiPanel({
   variant,
   isOpen,
   onOpenSettings,
+  onOpenSearchSettings,
   focusSignal = 0,
 }: {
   variant: "island" | "window";
   isOpen: boolean;
   onOpenSettings: () => void;
+  onOpenSearchSettings?: () => void;
   focusSignal?: number;
 }) {
   const t = useTranslation();
@@ -341,6 +343,7 @@ export function AiPanel({
         canRetryChat={Boolean(error && !input.trim() && mode.id === "chat" && chatAttempt.current)}
         onSend={send} onStop={stop} canClear={Boolean(input || output || messages.length)}
         setupLabel={needsSetup ? provider ? text.noKey : text.noProvider : undefined} onOpenSettings={onOpenSettings}
+        onOpenSearchSettings={onOpenSearchSettings}
         languagePair={mode.showLanguagePair ? (
           <div className="ai-panel__languages">
             <select aria-label={text.source} value={prefs.source} onChange={(event) => setLanguage("source", event.target.value)}>

@@ -59,7 +59,7 @@ async function run() {
   const master = find<HTMLInputElement>('input[role="switch"]:not([aria-label])');
   const deepseek = find<HTMLElement>('[data-provider="deepseek"]');
   const tavily = find<HTMLElement>('[data-provider="tavily"]');
-  check(fixture.querySelectorAll(".web-search-provider-icon img").length === 4,
+  check(new Set([...fixture.querySelectorAll<HTMLImageElement>(".web-search-provider-icon img")].map((icon) => icon.src)).size === 4,
     "all four sources show their real provider icons");
   check(!master.checked && !loadWebSearchSettings().enabled && !calls.some(({ command }) => command === "run_web_search"),
     "automatic searches default off and viewing settings sends no query");

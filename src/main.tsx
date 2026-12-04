@@ -4,7 +4,6 @@ import ReactDOM from "react-dom/client";
 import "./styles/tokens.css";
 import "./styles/fonts.css";
 import "./styles/base.css";
-import { IslandApp } from "./windows/island/IslandApp";
 import { I18nProvider, loadLocale, TRANSLATIONS } from "./i18n";
 import { trackIslandTopEdge } from "./windows/island/topEdge";
 import { installSameWindowStorageEvents } from "./lib/sameWindowStorageEvents";
@@ -18,6 +17,7 @@ import { restoreConfigBeforeMount } from "./features/config-transfer/bootstrap";
 import { initHolidayOverrides } from "./features/todos/calendar-marks/holidayOverrides";
 
 const windowKind = new URLSearchParams(window.location.search).get("window");
+const IslandApp = React.lazy(() => import("./windows/island/IslandApp").then((module) => ({ default: module.IslandApp })));
 const TranslationWindow = React.lazy(() => import("./windows/translation/TranslationWindow").then((module) => ({ default: module.TranslationWindow })));
 const SettingsWindow = React.lazy(() => import("./windows/settings/SettingsWindow").then((module) => ({ default: module.SettingsWindow })));
 // First, so errors while the window starts are in the diagnostic log when it is on.

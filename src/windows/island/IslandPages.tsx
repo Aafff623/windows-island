@@ -108,7 +108,8 @@ export function IslandPages({
       )}
       {page === "translation" && (
         <div className="island-ai-page">
-          <AiPanel variant="island" isOpen={mode === "expanded"} onOpenSettings={() => openSettingsWindow("llm")} />
+          <AiPanel variant="island" isOpen={mode === "expanded"} onOpenSettings={() => openSettingsWindow("llm")}
+            onOpenSearchSettings={() => openSettingsWindow("webSearch")} />
         </div>
       )}
       {page === "shelf" && <TransferPanel shelf={fileShelf} isDropTarget={isShelfDropping} revealOnDoubleClick={settings.shelfDoubleClick === "reveal"} />}
