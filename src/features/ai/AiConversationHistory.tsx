@@ -1,4 +1,4 @@
-import { ArrowLeft, History, MessageCircle, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, History, MessageCircle, Trash2 } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import type { Conversation } from "./useAiConversations";
 import "./AiConversationHistory.css";
@@ -23,11 +23,10 @@ export function AiConversationHistory({
         <History size={25} strokeWidth={1.4} aria-hidden="true" />
         <p>{t.historyEmpty}</p>
       </div> : <ol className="ai-history__list">
-        {threads.map((thread) => {
-          const Icon = thread.mode === "butler" ? Sparkles : MessageCircle;
-          return <li key={thread.id}>
+        {threads.map((thread) => (
+          <li key={thread.id}>
             <button type="button" className="ai-history__open" onClick={() => onOpen(thread)}>
-              <span className="ai-history__mark"><Icon size={15} aria-hidden="true" /></span>
+              <span className="ai-history__mark"><MessageCircle size={15} aria-hidden="true" /></span>
               <span>
                 <strong>{thread.title}</strong>
                 <small>{new Date(thread.updated).toLocaleString()} · {thread.messages.filter(({ role }) => role === "user").length} {t.historyPrompts}</small>
@@ -35,8 +34,8 @@ export function AiConversationHistory({
             </button>
             <button type="button" className="ai-history__remove" aria-label={t.historyDelete(thread.title)}
               title={t.historyDelete(thread.title)} onClick={() => onRemove(thread.id)}><Trash2 size={14} /></button>
-          </li>;
-        })}
+          </li>
+        ))}
       </ol>}
     </section>
   );

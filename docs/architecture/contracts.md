@@ -318,9 +318,9 @@ Antigravity 额度缓存升级为版本 2，在原字段外增加 `fiveHour`、`
 ## 2026-12-02 统一 LLM、提醒与文件传输
 
 - `fly-island-llm-providers`：`{ providers: [{ id, name, presetId, baseUrl, model, requiresKey }], defaultProviderId }`。API Key 保存在 Windows Credential Manager service `com.ainativeisland.app.llm`，account 为 provider id。当前条目缺失时兼容旧翻译条目，删除密钥同时清除该 ID 的兼容条目。空供应商列表属于有效配置。
-- `fly-island-ai-preferences`：`{ mode: "translate" | "chat" | "explain" | "butler", providerId, source, target }`。
+- `fly-island-ai-preferences`：`{ mode, providerId, source, target }`。旧模式和语言字段兼容读取，界面统一打开对话，新写入的 `mode` 为 `chat`。
 - `fly-island-ai-prompts`：当前只读取并编辑 `chat` 的自定义系统提示词。旧版本写入的 `translate`、`explain` 字段不再影响提示卡，并会在下一次保存时移除；缺失或留空时使用内置对话提示词。
-- `fly-island-ai-conversations`：`{ threads: [{ id, title, mode: "chat" | "butler", providerId, created, updated, messages, sources }] }`。`messages` 可包含 `user`、`assistant` 与 `tool`，保留 `reasoning_content`、`tool_calls`、`tool_call_id` 和 `name`，使重启后的历史会话可以继续工具调用链。最多 50 个会话，读取时丢弃 `system`、畸形工具链和超过容量上限的记录。
+- `fly-island-ai-conversations`：`{ threads: [{ id, title, mode: "chat" | "butler", providerId, created, updated, messages, sources }] }`。历史同时读取普通对话和旧管家会话。继续旧管家会话时保留文本和网页工具历史，移除本地工具请求及结果。新保存的会话使用 `chat`。`messages` 可包含 `user`、`assistant` 与 `tool`，保留 `reasoning_content`、`tool_calls`、`tool_call_id` 和 `name`。最多 50 个会话，读取时丢弃 `system`、畸形工具链和超过容量上限的记录。
 - LLM 命令：`has_llm_secret`、`save_llm_secret`、`delete_llm_secret`、`list_llm_models`、`test_llm_provider`、`start_ai_stream`、`cancel_ai_stream`。模型列表命令接受 `providerId`、`baseUrl`、可选的 `apiKey` 和 `requiresKey`，返回同一 API 根地址下的模型 ID 数组。模型列表、连接测试和流式请求的 `requiresKey` 省略时默认使用凭据，显式 `false` 时不发送认证。事件 `ai-stream` 的 payload 为 `delta | done | error | cancelled`，带 `requestId`。
 
 ## 网页搜索

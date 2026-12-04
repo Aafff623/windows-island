@@ -2,8 +2,7 @@ import { useState } from "react";
 import { SettingsGroup } from "../../components/settings/SettingsGroup";
 import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton";
 import { useTranslation } from "../../i18n";
-import { DEFAULT_CHAT_PROMPT } from "../../features/ai/modes";
-import { EDITABLE_AI_MODES, loadAiPrompts, saveAiPrompts } from "../../features/ai/prompts";
+import { DEFAULT_CHAT_PROMPT, EDITABLE_AI_MODES, loadAiPrompts, saveAiPrompts } from "../../features/ai/prompts";
 import "./AiPromptSettings.css";
 
 export function AiPromptSettings() {

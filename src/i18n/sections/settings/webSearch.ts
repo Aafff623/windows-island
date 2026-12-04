@@ -36,7 +36,7 @@ export type SettingsWebSearchText = {
 
 export const zhCN: SettingsWebSearchText = {
   permission: "允许 AI 按需搜索网页",
-  permissionHint: "在问答、翻译、概念解释和 AI 管家中使用已启用的搜索源。",
+  permissionHint: "在问答、翻译和概念解释中使用已启用的搜索源。",
   privacyHint: "搜索时会把查询词发送给所用的搜索服务。测试连接会发出一次示例查询。",
   priority: "搜索源与优先级",
   priorityHint: "从上到下尝试已开启的来源。遇到超时、错误或没有结果时，继续尝试下一个。",
@@ -72,7 +72,7 @@ export const zhCN: SettingsWebSearchText = {
 
 export const en: SettingsWebSearchText = {
   permission: "Allow AI to search the web",
-  permissionHint: "Use enabled search providers in chat, translation, explanations and AI Butler.",
+  permissionHint: "Use enabled search providers in chat, translation and explanations.",
   privacyHint: "Search queries are sent to the selected service. A connection test sends one sample query.",
   priority: "Search providers & priority",
   priorityHint: "Try enabled providers from top to bottom. Continue on a timeout, an error or an empty result.",
@@ -108,7 +108,7 @@ export const en: SettingsWebSearchText = {
 
 export const es: SettingsWebSearchText = {
   permission: "Permitir que la IA busque en la web",
-  permissionHint: "Usa los servicios activos en el chat, las traducciones, las explicaciones y el asistente de IA.",
+  permissionHint: "Usa los servicios activos en el chat, las traducciones y las explicaciones.",
   privacyHint: "Las consultas se envían al servicio elegido. La prueba de conexión envía una consulta de ejemplo.",
   priority: "Servicios de búsqueda y prioridad",
   priorityHint: "Prueba los servicios activos de arriba abajo y continúa si hay un error, un tiempo de espera agotado o ningún resultado.",
@@ -144,7 +144,7 @@ export const es: SettingsWebSearchText = {
 
 export const ja: SettingsWebSearchText = {
   permission: "AI にウェブ検索を許可する",
-  permissionHint: "チャット、翻訳、解説、AI アシスタントで有効な検索サービスを使用します。",
+  permissionHint: "チャット、翻訳、解説で有効な検索サービスを使用します。",
   privacyHint: "検索語は選択したサービスに送信されます。接続テストではサンプルの検索語を 1 件送信します。",
   priority: "検索サービスと優先順位",
   priorityHint: "有効なサービスを上から順に試します。タイムアウト、エラー、結果なしの場合は次のサービスに進みます。",
@@ -180,7 +180,7 @@ export const ja: SettingsWebSearchText = {
 
 export const ko: SettingsWebSearchText = {
   permission: "AI 웹 검색 허용",
-  permissionHint: "채팅, 번역, 개념 설명 및 AI 비서에서 활성화된 검색 서비스를 사용합니다.",
+  permissionHint: "채팅, 번역 및 개념 설명에서 활성화된 검색 서비스를 사용합니다.",
   privacyHint: "검색어가 선택한 서비스로 전송됩니다. 연결 테스트는 예시 검색어를 한 번 전송합니다.",
   priority: "검색 서비스 및 우선순위",
   priorityHint: "활성화된 서비스를 위에서부터 시도합니다. 시간 초과, 오류 또는 빈 결과가 발생하면 다음 서비스로 넘어갑니다.",

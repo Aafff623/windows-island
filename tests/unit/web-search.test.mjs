@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { normalizeWebSearchSettings, searchSources, isOfficialDeepSeek } from "../../src/features/web-search/settings.ts";
-import { assistantToolMessage, searchQuery, webResultUrl } from "../../src/features/ai/assistantTurn.ts";
+import { assistantToolMessage, searchQuery, webResultUrl, withoutLocalToolCalls } from "../../src/features/ai/assistantTurn.ts";
 import { normalizeConversations } from "../../src/features/ai/useAiConversations.ts";
 
 const official = {
@@ -60,4 +60,22 @@ test("conversation history is bounded, sorted and rejects malformed records", ()
   assert.equal(threads[0].messages[0].reasoning_content, "why");
   assert.equal(threads[0].messages[0].tool_calls?.[0].function.name, "web_search");
   assert.equal(threads[0].messages[1].tool_call_id, "search");
+});
+
+test("continuing an old Butler conversation retains web evidence and drops local tool payloads", () => {
+  const calls = assistantToolMessage([
+    { id: "local", name: "get_daily_note", arguments: "{}" },
+    { id: "web", name: "web_search", arguments: '{"query":"reference"}' },
+  ], "", undefined);
+  const messages = withoutLocalToolCalls([
+    { role: "user", content: "Question" },
+    assistantToolMessage([{ id: "previous", name: "get_daily_note", arguments: "{}" }], "", "A local-only step"),
+    { role: "tool", tool_call_id: "previous", content: "An earlier note" },
+    calls,
+    { role: "tool", tool_call_id: "local", content: "A stored note" },
+    { role: "tool", tool_call_id: "web", content: "A public result" },
+    { role: "assistant", content: "Answer" },
+  ]);
+  assert.deepEqual(messages.map(({ content }) => content), ["Question", null, "A public result", "Answer"]);
+  assert.deepEqual(messages[1].tool_calls.map(({ id }) => id), ["web"]);
 });

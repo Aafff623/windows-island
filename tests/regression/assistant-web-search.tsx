@@ -11,7 +11,13 @@ import { WEB_SEARCH_CHANGED, WEB_SEARCH_STORAGE_KEY } from "../../src/features/w
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
-localStorage.setItem("fly-island-ai-preferences", JSON.stringify({ mode: "chat" }));
+localStorage.setItem("fly-island-ai-preferences", JSON.stringify({ mode: "butler" }));
+localStorage.setItem("fly-island-ai-conversations", JSON.stringify({
+  threads: [{
+    id: "old-thread", title: "旧管家会话", mode: "butler", providerId: "relay", updated: 1,
+    messages: [{ role: "user", content: "旧问题" }, { role: "assistant", content: "旧答复" }],
+  }],
+}));
 localStorage.setItem("fly-island-llm-providers", JSON.stringify({
   providers: [{ id: "relay", name: "Third-party model", baseUrl: "https://relay.example", model: "mock", requiresKey: false }],
   defaultProviderId: "relay",
@@ -47,14 +53,8 @@ const check = (result: unknown, label: string) => checks.push(`${result ? "PASS"
 const lastStream = () => streams[streams.length - 1];
 const input = () => document.querySelector<HTMLTextAreaElement>(".ai-panel__input")!;
 const primary = () => document.querySelector<HTMLButtonElement>(".ai-panel__primary")!;
-const currentMode = (name: string) => act(async () => {
-  const target = Array.from(document.querySelectorAll<HTMLButtonElement>(".ai-panel__sections button"))
-    .find((button) => button.textContent?.includes(name));
-  if (!target) throw new Error(`Missing section ${name}`);
-  target.click();
-});
-const submit = () => act(async () => {
-  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input(), "Check public release notes.");
+const type = (value = "Check public release notes.") => act(async () => {
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input(), value);
   input().dispatchEvent(new Event("input", { bubbles: true }));
 });
 const event = (payload: AiStreamEvent) => act(async () => { await emit("ai-stream", payload); });
@@ -86,17 +86,19 @@ async function run() {
     && panel.scrollWidth <= panel.clientWidth
     && primary().getBoundingClientRect().bottom <= (composerBox?.bottom ?? 0),
   "the chat editor stays inside a 96px-radius island without horizontal overflow");
-  const cards = Array.from(document.querySelectorAll<HTMLButtonElement>(".ai-panel__prompt-cards button"));
-  check(cards.length === 3 && cards.every((card) => card.querySelector("strong") && card.querySelector("small")), "the empty chat offers three compact prompt cards");
-  await act(async () => cards[0].click());
-  check(input().value.startsWith("请把下面内容翻译成"), "a prompt card fills the shared chat composer");
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input(), "");
-    input().dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  for (const [index, name] of ["对话", "AI 管家"].entries()) {
-    await currentMode(name);
-    await submit();
+  const shortcuts = Array.from(document.querySelectorAll<HTMLButtonElement>(".ai-panel__shortcuts button"));
+  check(shortcuts.map((button) => button.textContent).join() === "翻译,解释"
+    && shortcuts.every((button) => button.querySelector("svg") && button.getAttribute("aria-describedby"))
+    && !panel.textContent?.includes("AI 管家"), "an old Butler preference opens the single chat with two icon shortcuts");
+  await type("A draft");
+  await act(async () => shortcuts[0].click());
+  check(input().value.startsWith("请翻译下面的内容") && input().value.endsWith("A draft"), "translation pre-fills the prompt without discarding a draft");
+  await act(async () => { shortcuts[1].click(); });
+  check(input().value.startsWith("请用通俗但准确的语言") && input().value.endsWith("A draft")
+    && !input().value.includes("关键表达的取舍") && streams.length === 0, "choosing another prompt replaces its prefix without sending");
+  {
+    const name = "对话";
+    await type();
     await act(async () => primary().click());
     const request = lastStream();
     check(request.options?.tools?.some(({ function: tool }) => tool.name === "web_search"), `${name} advertises the search tool`);
@@ -141,26 +143,29 @@ async function run() {
     check(document.querySelector(".ai-panel__web-sources a")?.getAttribute("href") === "https://example.com/fact"
       && document.querySelector(".ai-panel__thinking")?.textContent?.includes("Need a source")
       && document.querySelector(".ai-panel__tools")?.textContent?.includes("web_search"), `${name} exposes sources, collapsed reasoning and tool calls`);
-    if (index === 0) {
-      const stored = JSON.parse(localStorage.getItem("fly-island-ai-conversations") ?? "{}") as {
-        threads?: Array<{ messages?: ChatMessage[] }>;
-      };
-      check(stored.threads?.[0]?.messages?.some((message) => message.tool_call_id === "search")
-        && stored.threads[0].messages.some((message) => message.reasoning_content === "Need a source")
-        && stored.threads[0].messages.some((message) => message.content?.startsWith(heading)),
+    const stored = JSON.parse(localStorage.getItem("fly-island-ai-conversations") ?? "{}") as {
+      threads?: Array<{ messages?: ChatMessage[] }>;
+    };
+    check(stored.threads?.[0]?.messages?.some((message) => message.tool_call_id === "search")
+      && stored.threads[0].messages.some((message) => message.reasoning_content === "Need a source")
+      && stored.threads[0].messages.some((message) => message.content?.startsWith(heading)),
       "finished conversations persist the raw Markdown and full tool chain for app restarts");
-      await act(async () => (document.querySelector('button[aria-label="历史会话"]') as HTMLButtonElement).click());
-      check(document.querySelector(".ai-history__list")?.textContent?.includes("Check public release notes"), "finished conversation appears in time-sorted history");
-      await act(async () => (document.querySelector(".ai-history__open") as HTMLButtonElement).click());
-      check(answer(`${name}：翻译结果`)?.querySelector("ul li strong"), "reopened history renders its saved Markdown");
-    }
+    const openHistory = () => act(async () => document.querySelector<HTMLButtonElement>('button[aria-label="历史会话"]')?.click());
+    await openHistory();
+    const recent = document.querySelectorAll<HTMLButtonElement>(".ai-history__open");
+    check(recent[0]?.textContent?.includes("Check public release notes")
+      && recent[1]?.textContent?.includes("旧管家会话"), "the unified history shows recent chat and the legacy thread in time order");
+    await act(async () => recent[1].click());
+    check(answer("旧答复"), "a previously saved Butler conversation opens in the single chat");
+    await openHistory();
+    await act(async () => document.querySelector<HTMLButtonElement>(".ai-history__open")?.click());
+    check(answer(`${name}：翻译结果`)?.querySelector("ul li strong"), "reopened history renders its saved Markdown");
   }
   holdSearch = true;
-  await currentMode("对话");
-  await submit();
+  await type();
   await act(async () => primary().click());
   await searchCall(lastStream().requestId);
-  check(document.querySelector(".ai-panel__search-status"), "the composer shows search progress");
+  check(searchStatus() === "searching", "the composer shows search progress");
   const pending = searches[searches.length - 1].requestId;
   const streamCount = streams.length;
   await act(async () => primary().click());
@@ -169,7 +174,7 @@ async function run() {
   await act(async () => { enableSearch(false); window.dispatchEvent(new Event(WEB_SEARCH_CHANGED)); });
   await act(async () => document.querySelector<HTMLButtonElement>(".ai-search-status button")?.click());
   check(searchStatus() === "off" && openedSearchSettings, "turning search off updates the composer and the question mark opens search settings");
-  await submit();
+  await type();
   await act(async () => primary().click());
   check(!lastStream()?.options?.tools?.some(({ function: tool }) => tool.name === "web_search"), "the master switch applies on the next turn");
 }

@@ -34,10 +34,6 @@ export function setTranslationShortcut(shortcut: string) {
   return invoke<string>("set_translation_shortcut", { shortcut });
 }
 
-export function readTranslationClipboard() {
-  return invoke<string | null>("read_translation_clipboard");
-}
-
 export function translateText(text: string, direction: Direction, service: TranslationService) {
   return invoke<string>("translate_text", { text, direction, ...service });
 }

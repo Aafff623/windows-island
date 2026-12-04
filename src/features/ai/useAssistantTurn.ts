@@ -2,10 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { cancelWebSearch, runWebSearch, type WebSearchResult } from "../web-search/api";
 import { isOfficialDeepSeek, loadWebSearchSettings, searchSources, WEB_SEARCH_CHANGED, WEB_SEARCH_STORAGE_KEY, type SearchProvider } from "../web-search/settings";
 import { loadLlmSettings, type LlmProvider } from "./providers";
-import { executeTodoTool, TODO_TOOLS } from "../todos/assistantTools";
 import { cancelAiStream, listenAiStream, startAiStream, type ChatMessage, type ToolCall } from "./api";
-import { assistantToolMessage, searchQuery, toolInstructions, WEB_SEARCH_TOOL, webResultUrl } from "./assistantTurn";
-import type { AiModeId } from "./modes";
+import { assistantToolMessage, searchQuery, SEARCH_INSTRUCTIONS, WEB_SEARCH_TOOL, webResultUrl } from "./assistantTurn";
 
 const MAX_TOOL_ROUNDS = 3;
 const MAX_WEB_CALLS = 3;
@@ -14,7 +12,6 @@ const MAX_VISIBLE_SOURCES = 12;
 export type UsedSource = WebSearchResult & { provider: SearchProvider };
 
 type Turn = {
-  mode: AiModeId;
   provider: LlmProvider;
   history: ChatMessage[];
   requestId: string | null;
@@ -22,7 +19,7 @@ type Turn = {
   searchProviders: SearchProvider[];
   web: boolean;
   webUsed: number;
-  lane: "web" | "local" | null;
+  usedSources: UsedSource[];
   rounds: number;
   text: string;
   reasoning: string | undefined;
@@ -30,42 +27,40 @@ type Turn = {
 };
 
 type Callbacks = {
-  answer: (mode: AiModeId, answer: string) => void;
-  complete: (mode: AiModeId, messages: ChatMessage[]) => void;
-  history: (mode: AiModeId, messages: ChatMessage[]) => void;
-  reasoning: (mode: AiModeId, reasoning: string) => void;
-  tools: (mode: AiModeId, names: string[]) => void;
-  sources: (mode: AiModeId, sources: UsedSource[]) => void;
-  finish: (mode: AiModeId, error?: string) => void;
+  answer: (answer: string) => void;
+  complete: (messages: ChatMessage[], providerId: string, sources: UsedSource[]) => void;
+  history: (messages: ChatMessage[]) => void;
+  reasoning: (reasoning: string) => void;
+  sources: (sources: UsedSource[]) => void;
+  finish: (error?: string) => void;
 };
 
 export function useAssistantTurn(callbacks: Callbacks) {
   const callback = useRef(callbacks);
   callback.current = callbacks;
   const turnRef = useRef<Turn | null>(null);
-  const transcripts = useRef<Partial<Record<AiModeId, { provider: string; visible: ChatMessage[]; messages: ChatMessage[]; lane: Turn["lane"] }>>>({});
+  const transcripts = useRef<{ provider: string; visible: ChatMessage[]; messages: ChatMessage[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [searching, setSearching] = useState(false);
   const [listening, setListening] = useState(false);
+  const [toolNames, setToolNames] = useState<string[]>([]);
   const fail = useCallback((turn: Turn, error?: string) => {
     if (turnRef.current !== turn) return;
-    if (!error && (turn.text || turn.reasoning) && (turn.mode === "chat" || turn.mode === "butler")) {
+    if (!error && (turn.text || turn.reasoning)) {
       const assistant: ChatMessage = {
         role: "assistant", content: turn.text,
         ...(turn.reasoning !== undefined ? { reasoning_content: turn.reasoning } : {}),
       };
       const messages = [...turn.history.slice(1), assistant];
-      callback.current.complete(turn.mode, messages);
+      callback.current.complete(messages, turn.provider.id, turn.usedSources);
       const visible = messages.filter(({ role, content }) =>
         role === "user" || (role === "assistant" && content));
-      transcripts.current[turn.mode] = {
-        provider: providerSignature(turn.provider), visible, messages, lane: turn.lane,
-      };
+      transcripts.current = { provider: providerSignature(turn.provider), visible, messages };
     }
     turnRef.current = null;
     setBusy(false);
     setSearching(false);
-    callback.current.finish(turn.mode, error);
+    callback.current.finish(error);
   }, []);
 
   const launch = useCallback(async (turn: Turn) => {
@@ -74,10 +69,7 @@ export function useAssistantTurn(callbacks: Callbacks) {
     turn.requestId = requestId;
     turn.text = "";
     turn.reasoning = undefined;
-    const tools = turn.rounds < MAX_TOOL_ROUNDS ? [
-      ...(turn.mode === "butler" && turn.lane !== "web" ? TODO_TOOLS : []),
-      ...(turn.web && turn.lane !== "local" && turn.webUsed < MAX_WEB_CALLS ? [WEB_SEARCH_TOOL] : []),
-    ] : [];
+    const tools = turn.web && turn.webUsed < MAX_WEB_CALLS && turn.rounds < MAX_TOOL_ROUNDS ? [WEB_SEARCH_TOOL] : [];
     turn.sentTools = tools.length > 0;
     try {
       await startAiStream({
@@ -103,16 +95,10 @@ export function useAssistantTurn(callbacks: Callbacks) {
     turn.rounds += 1;
     const usedSources: UsedSource[] = [];
     const replay = calls.slice(0, 12);
-    callback.current.tools(turn.mode, replay.map(({ name }) => name));
-    if (turn.lane === null && turn.mode === "butler") {
-      turn.lane = replay.some(({ name }) => name === WEB_SEARCH_TOOL.function.name) ? "web" : "local";
-    }
+    setToolNames(replay.map(({ name }) => name));
     const execute = async (call: ToolCall): Promise<unknown> => {
-      if (call.name !== WEB_SEARCH_TOOL.function.name) {
-        return turn.mode === "butler" && turn.lane === "local"
-          ? executeTodoTool(call.name, call.arguments) : { error: "Local tools are unavailable after web search." };
-      }
-      if (!turn.web || turn.lane === "local" || turn.webUsed >= MAX_WEB_CALLS) return { error: "Web search unavailable for this turn." };
+      if (call.name !== WEB_SEARCH_TOOL.function.name) return { error: "Unknown tool." };
+      if (!turn.web || turn.webUsed >= MAX_WEB_CALLS) return { error: "Web search unavailable for this turn." };
       const query = searchQuery(call.arguments);
       if (!query) return { error: "Use a short public search query without personal or secret data." };
       const sources = searchSources(loadWebSearchSettings(), loadLlmSettings());
@@ -147,9 +133,13 @@ export function useAssistantTurn(callbacks: Callbacks) {
       results.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(await execute(call)) });
     }
     if (turnRef.current !== turn) return;
-    if (usedSources.length) callback.current.sources(turn.mode, usedSources.slice(0, MAX_VISIBLE_SOURCES));
+    if (usedSources.length) {
+      const unique = new Map([...turn.usedSources, ...usedSources].map((source) => [source.url, source]));
+      turn.usedSources = [...unique.values()].slice(0, MAX_VISIBLE_SOURCES);
+      callback.current.sources(turn.usedSources);
+    }
     turn.history.push(assistantToolMessage(replay, turn.text, turn.reasoning ?? (isOfficialDeepSeek(turn.provider) ? "" : undefined)), ...results);
-    callback.current.history(turn.mode, [...turn.history.slice(1), { role: "assistant", content: "" }]);
+    callback.current.history([...turn.history.slice(1), { role: "assistant", content: "" }]);
     await launch(turn);
   }, [fail, launch]);
 
@@ -171,21 +161,21 @@ export function useAssistantTurn(callbacks: Callbacks) {
       if (payload.type === "delta") {
         if (payload.channel === "reasoning") {
           turn.reasoning = (turn.reasoning ?? "") + payload.text;
-          callback.current.reasoning(turn.mode, turn.reasoning);
+          callback.current.reasoning(turn.reasoning);
         }
         else {
           turn.text += payload.text;
-          callback.current.answer(turn.mode, turn.text);
+          callback.current.answer(turn.text);
         }
         return;
       }
       turn.requestId = null;
       if (payload.type === "done" && payload.reasoningContent !== undefined) {
         turn.reasoning = payload.reasoningContent;
-        callback.current.reasoning(turn.mode, turn.reasoning);
+        callback.current.reasoning(turn.reasoning);
       }
       if (payload.type === "done" && payload.toolCalls.length) void handleCalls(turn, payload.toolCalls).catch((error: unknown) => fail(turn, String(error)));
-      else if (payload.type === "error" && turn.web && turn.mode !== "butler" && !turn.rounds && !turn.text
+      else if (payload.type === "error" && turn.web && !turn.rounds && !turn.text
         && /tools?.{0,50}(?:not supported|unsupported|not allowed)|(?:unsupported|unknown).{0,40}tools?|不支持.{0,15}工具/i.test(payload.message)) {
         turn.web = false;
         void launch(turn);
@@ -193,7 +183,7 @@ export function useAssistantTurn(callbacks: Callbacks) {
     }).then((unlistenStream) => {
       if (disposed) unlistenStream();
       else { unlisten = unlistenStream; setListening(true); }
-    }).catch((error: unknown) => { if (!disposed) callback.current.finish("translate", String(error)); });
+    }).catch((error: unknown) => { if (!disposed) callback.current.finish(String(error)); });
     const refreshSearch = () => {
       const turn = turnRef.current;
       if (!turn?.web) return;
@@ -220,20 +210,20 @@ export function useAssistantTurn(callbacks: Callbacks) {
     };
   }, [fail, handleCalls, launch]);
 
-  const start = useCallback((mode: AiModeId, provider: LlmProvider, messages: ChatMessage[]) => {
+  const start = useCallback((provider: LlmProvider, messages: ChatMessage[]) => {
     if (turnRef.current) return;
+    setToolNames([]);
     const web = searchSources(loadWebSearchSettings(), loadLlmSettings()).length > 0;
     const history = [...messages];
     const system = history[0];
     if (web && system?.role === "system") {
-      history[0] = { ...system, content: `${system.content ?? ""}\n\n${toolInstructions(mode)}` };
+      history[0] = { ...system, content: `${system.content ?? ""}\n\n${SEARCH_INSTRUCTIONS}` };
     }
-    const previous = transcripts.current[mode];
+    const previous = transcripts.current;
     if (previous && previous.provider === providerSignature(provider) && JSON.stringify(previous.visible.map(visibleText)) === JSON.stringify(history.slice(1, -1).map(visibleText))) {
-      const reusable = mode === "chat" ? web : !web || previous.lane === "web";
-      history.splice(1, history.length - 2, ...(reusable ? previous.messages : previous.visible));
+      history.splice(1, history.length - 2, ...(web ? previous.messages : previous.visible));
     }
-    if (isOfficialDeepSeek(provider) && (web || mode === "butler")) {
+    if (isOfficialDeepSeek(provider) && web) {
       for (const [index, message] of history.entries()) {
         if (message.role === "assistant" && message.reasoning_content === undefined) {
           history[index] = { ...message, reasoning_content: "" };
@@ -241,16 +231,19 @@ export function useAssistantTurn(callbacks: Callbacks) {
       }
     }
     const turn: Turn = {
-      mode, provider, history, requestId: null, searchId: null, searchProviders: [],
-      web, webUsed: 0, lane: null, rounds: 0, text: "", reasoning: undefined, sentTools: false,
+      provider, history, requestId: null, searchId: null, searchProviders: [],
+      web, webUsed: 0, usedSources: [], rounds: 0, text: "", reasoning: undefined, sentTools: false,
     };
     turnRef.current = turn;
     setBusy(true);
     void launch(turn);
   }, [launch]);
 
-  const clearTranscript = useCallback((mode: AiModeId) => { delete transcripts.current[mode]; }, []);
-  return { start, stop, clearTranscript, busy, searching, listening };
+  const clearTranscript = useCallback(() => {
+    transcripts.current = null;
+    setToolNames([]);
+  }, []);
+  return { start, stop, clearTranscript, busy, searching, listening, toolNames };
 }
 
 function providerSignature(provider: LlmProvider) {

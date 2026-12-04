@@ -2,7 +2,7 @@
 
 本文描述 AI Native Island 的运行时架构、目标代码结构、从现有文件到目标位置的迁移映射，以及对外契约清单。编码规则见 [AGENTS.md](../../AGENTS.md)、[src/AGENTS.md](../../src/AGENTS.md) 和 [src-tauri/AGENTS.md](../../src-tauri/AGENTS.md)，迁移步骤见 [refactor-plan.md](refactor-plan.md)。
 
-> **2026-12-03 当前实现**：消息页固定展示七个来源并按运行和待处理状态稳定排序。日程支持跨日待办、日期区间、每日笔记和后台提醒。`features/ai/AiPanel` 在同一个 `translation` 窗口中提供翻译、问答、概念解释和管家工具，通过 `llm` 统一发起流式请求。文件传输包含文件中转和 LocalSend，Explorer 拖入由 `useIslandShelf` 接入文件中转。`file_transfer` 直接依赖随仓库固定的 LocalSend Core，`StagedPath` 是本地补丁，接收文件确认落盘后才向发送端确认成功。本文的旧功能段落属于上游历史记录。
+> **2026-12-03 当前实现**：消息页固定展示七个来源并按运行和待处理状态稳定排序。日程支持跨日待办、日期区间、每日笔记和后台提醒。`features/ai/AiPanel` 在岛内和 `translation` 窗口中提供同一套对话界面，翻译和解释作为输入栏快捷操作，通过 `llm` 统一发起流式请求。文件传输包含文件中转和 LocalSend，Explorer 拖入由 `useIslandShelf` 接入文件中转。`file_transfer` 直接依赖随仓库固定的 LocalSend Core，`StagedPath` 是本地补丁，接收文件确认落盘后才向发送端确认成功。本文的旧功能段落属于上游历史记录。
 
 > **2026-12-01 Phase 1 说明**：产品已收敛为 Agent、日程、消息、AI 快捷窗口、文件传输五个入口；插件市场、外部插件宿主、剪贴板历史、音乐/歌词、截图/OCR/贴图、天气/时钟/倒计时、护眼/电池和旧文件中转已从当前代码移除。本文和 `plugins.md` 中的相关段落属于历史记录，当前窗口只有 `main` / `translation` / `settings`，更新默认关闭。
 

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ChatMessage } from "./api";
 import type { UsedSource } from "./useAssistantTurn";
-import type { AiModeId } from "./modes";
 
 export type Conversation = {
   id: string;
@@ -96,7 +95,7 @@ function write(threads: Conversation[]) {
   }
 }
 
-export function useAiConversations(mode: "chat" | "butler") {
+export function useAiConversations() {
   const [threads, setThreads] = useState(load);
   useEffect(() => {
     const sync = (event: StorageEvent) => {
@@ -125,11 +124,7 @@ export function useAiConversations(mode: "chat" | "butler") {
     if (write(list)) setThreads(list);
   }, []);
 
-  return { threads: threads.filter(({ mode: threadMode }) => threadMode === mode), save, remove };
-}
-
-export function conversationMode(mode: AiModeId): "chat" | "butler" | null {
-  return mode === "chat" || mode === "butler" ? mode : null;
+  return { threads, save, remove };
 }
 
 export function conversationToolNames(messages: ChatMessage[]) {

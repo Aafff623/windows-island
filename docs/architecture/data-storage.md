@@ -143,7 +143,7 @@ Apple Music 媒体令牌保存在凭据 service `com.ainativeisland.app.apple-mu
 ## 2026-12-02 新增数据
 
 - `fly-island-llm-providers`、`fly-island-ai-preferences` 与 `fly-island-ai-conversations` 存在 WebView localStorage；LLM API Key 只在 Windows 凭据管理器，绝不进入 localStorage、配置备份或日志。
-- `fly-island-ai-conversations` 保存最多 50 个普通对话和 AI 管家会话，按 `updated` 倒序读取；完整消息链包含可折叠的思考过程、工具调用和工具结果，单条正文有长度上限，整体约 1.5 MB。独立搜索 Key 仍单独存在凭据管理器。该键属于 `fly-island-` 前缀，用户导出配置备份时会随本地存储一并导出，界面在导入 / 导出前沿用现有本机备份说明。
+- `fly-island-ai-conversations` 保存最多 50 个会话，统一按 `updated` 倒序读取，兼容旧管家会话。消息链可以保存思考过程、工具调用和工具结果，单条正文有长度上限，整体约 1.5 MB。独立搜索 Key 单独存在凭据管理器。该键属于 `fly-island-` 前缀，用户导出配置备份时会随本地存储一并导出，界面在导入 / 导出前沿用现有本机备份说明。
 - `fly-island-web-search` 在 WebView localStorage 保存搜索开关、顺序和 DeepSeek 配置 ID。独立搜索 Key 存在 Windows 凭据管理器 `com.ainativeisland.app.web-search`，账号名为来源 ID。
 - `fly-island-ai-prompts` 保存普通对话的自定义系统提示词。旧版本里的 `translate`、`explain` 字段不再读取，并会在下一次保存时移除；当前提示卡使用固定预设。
 - `app_data_dir()/file-transfer/identity.json` 保存 LocalSend 证书与私钥，`settings.json` 保存设备名、端口和接收目录。接收到的文件写入设置中的接收目录（默认 Downloads/AI Native Island），文件名按本机规则净化并避免覆盖同名文件。

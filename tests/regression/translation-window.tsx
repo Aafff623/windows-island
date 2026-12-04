@@ -14,19 +14,21 @@ if (query.has("test")) Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: tru
 const theme = query.get("theme") ?? "dark";
 localStorage.setItem("fly-island-settings", JSON.stringify({ colorScheme: theme }));
 localStorage.setItem("fly-island-llm-providers", JSON.stringify({
-  providers: [{ id: "test", name: "Test", baseUrl: "http://localhost:1234", model: "mock", requiresKey: false }],
+  providers: [
+    { id: "test", name: "Test", baseUrl: "http://localhost:1234", model: "mock", requiresKey: false },
+    { id: "other", name: "Different provider with a long name", baseUrl: "http://localhost:1234", model: "another-model", requiresKey: false },
+  ],
   defaultProviderId: "test",
 }));
 localStorage.setItem("fly-island-ai-preferences", JSON.stringify({ mode: "translate" }));
 localStorage.setItem("fly-island-web-search", JSON.stringify({ enabled: false }));
-const requests: { requestId: string; messages: ChatMessage[] }[] = [];
+const requests: { requestId: string; providerId: string; messages: ChatMessage[]; options?: unknown }[] = [];
 mockWindows("translation");
 mockIPC((command, args) => {
   switch (command) {
     case "has_llm_secret": return false;
     case "start_ai_stream": requests.push(args as (typeof requests)[number]); return undefined;
     case "set_translation_shortcut": return "Ctrl+Alt+T";
-    case "read_translation_clipboard": return "";
     default: return null;
   }
 }, { shouldMockEvents: true });
@@ -64,63 +66,47 @@ if (query.has("test")) {
   const stage = document.querySelector<HTMLElement>(".translation-stage")!;
   const composer = document.querySelector<HTMLElement>(".ai-panel__composer")!;
   const result = document.querySelector<HTMLElement>(".ai-panel__result")!;
-  stage.style.width = "480px";
+  stage.style.width = "380px";
   stage.style.height = "380px";
   check(result.offsetTop < composer.offsetTop, "窄窗口里对话在上、编辑栏在下");
   check(composer.scrollWidth <= composer.clientWidth && result.scrollWidth <= result.clientWidth, "窄窗口没有横向溢出");
+  const provider = composer.querySelector<HTMLSelectElement>(".ai-panel__provider select")!;
+  const composeActions = composer.querySelectorAll("button, select, .ai-search-status");
+  const bounds = composer.getBoundingClientRect();
+  check(provider && Array.from(composeActions).every((control) => {
+    const rect = control.getBoundingClientRect();
+    return rect.left >= bounds.left && rect.right <= bounds.right && rect.bottom <= bounds.bottom;
+  }), "窄窗口中模型、快捷入口、联网状态和发送都完整显示");
   stage.style.width = "820px";
   check(composer.scrollWidth <= composer.clientWidth && result.scrollWidth <= result.clientWidth, "宽窗口中的会话和编辑栏仍完整容纳");
   stage.style.removeProperty("width");
   stage.style.removeProperty("height");
-  await act(async () => document.querySelectorAll<HTMLButtonElement>(".ai-panel__sections button")[1].click());
   const input = document.querySelector<HTMLTextAreaElement>(".ai-panel__input")!;
   const type = (value: string) => act(async () => {
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, value);
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   const submit = () => act(async () => document.querySelector<HTMLButtonElement>(".ai-panel__primary")!.click());
-  await type("Show today's note");
-  check(composer.offsetTop > result.offsetTop, "管家输入区排在对话下方");
+  await act(async () => { provider.value = "other"; provider.dispatchEvent(new Event("change", { bubbles: true })); });
+  await type("Translate this");
+  const translate = composer.querySelector<HTMLButtonElement>(".ai-panel__shortcut button")!;
+  await act(async () => { translate.click(); });
+  check(input.value.startsWith("请翻译下面的内容") && requests.length === 0, "翻译按钮只预填提示");
   await submit();
-  const first = requests[0]?.requestId;
-  check(first, "免密钥供应商可以发起管家对话");
-  if (first) {
-    await act(async () => {
-      await emit("ai-stream", { type: "delta", requestId: first, seq: 1, channel: "content", text: "Checking" });
-      await emit("ai-stream", {
-        type: "done", requestId: first, finishReason: "tool_calls",
-        toolCalls: [{ id: "note", name: "get_daily_note", arguments: "{}" }],
-      });
-    });
-    const next = requests[1];
-    check(next?.messages.some((message) => message.tool_call_id === "note")
-      && next.messages.some((message) => message.role === "assistant" && message.content === "Checking"),
-    "管家回传工具结果和同一轮正文");
-    if (next) {
-      await act(async () => {
-        await emit("ai-stream", { type: "delta", requestId: next.requestId, seq: 1, channel: "content", text: "Here is your note" });
-        await emit("ai-stream", { type: "done", requestId: next.requestId, finishReason: "stop", toolCalls: [] });
-      });
-      check(document.querySelector(".ai-panel__chat")?.textContent?.includes("Here is your note"), "管家显示后续流式正文");
-      await act(async () => document.querySelectorAll<HTMLButtonElement>(".ai-panel__sections button")[0].click());
-      check(!document.querySelector(".ai-panel__translation")?.textContent?.includes("Checking"), "管家正文不会混进普通对话");
-      const translateCard = Array.from(document.querySelectorAll<HTMLButtonElement>(".ai-panel__prompt-cards button"))
-        .find((item) => item.textContent?.includes("翻译"));
-      await act(async () => translateCard?.click());
-      check(input.value.startsWith("请把下面内容翻译成"), "翻译模式卡片把提示词注入同一个会话输入框");
-      await type("Translate this");
-      await submit();
-      check(requests[2]?.messages[0]?.role === "system"
-        && requests[2]?.messages[requests[2].messages.length - 1]?.content === "Translate this", "翻译提示随对话消息发送");
-      await act(async () => {
-        await emit("ai-stream", { type: "done", requestId: requests[2].requestId, finishReason: "stop", toolCalls: [] });
-      });
-    }
-  }
-  await act(async () => document.querySelectorAll<HTMLButtonElement>(".ai-panel__sections button")[0].click());
+  const first = requests[0];
+  check(first?.providerId === "other" && !first.options
+    && first.messages[1]?.content?.endsWith("Translate this"), "快捷提示用编辑栏选中的模型发送");
+  await act(async () => {
+    await emit("ai-stream", { type: "delta", requestId: first.requestId, seq: 1, channel: "content", text: "First reply" });
+    await emit("ai-stream", { type: "done", requestId: first.requestId, finishReason: "stop", toolCalls: [] });
+  });
+  check(document.querySelector(".ai-panel__answer p")?.textContent === "First reply"
+    && composer.querySelectorAll(".ai-panel__shortcut button").length === 2,
+  "已有回复后仍能在同一会话使用两个快捷入口");
   await type("Retry my question");
   await submit();
   const failedChat = requests[requests.length - 1];
+  check(failedChat.messages.some(({ content }) => content === "First reply"), "后续问题继续同一消息链");
   await act(async () => {
     await emit("ai-stream", { type: "error", requestId: failedChat.requestId, seq: 1, message: "Test failure" });
   });

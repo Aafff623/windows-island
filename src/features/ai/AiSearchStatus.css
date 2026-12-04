@@ -18,6 +18,11 @@
   padding-inline-end: var(--space-sm);
 }
 
+.ai-search-status[data-state="searching"] {
+  color: var(--color-accent);
+  padding-inline-end: var(--space-sm);
+}
+
 .ai-search-status__label {
   display: inline-flex;
   align-items: center;

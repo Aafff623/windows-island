@@ -61,8 +61,10 @@ export type TranslatorText = {
   promptCards: string;
   translateCardHint: string;
   explainCardHint: string;
-  organize: string;
-  organizeCardHint: string;
+  translatePrompt: string;
+  explainPrompt: string;
+  newChat: string;
+  copyFailed: string;
   history: string;
   historyEmpty: string;
   historyPrompts: string;
@@ -72,7 +74,6 @@ export type TranslatorText = {
   toolCalls: string;
   chat: string;
   explain: string;
-  butler: string;
   ask: string;
   explainAction: string;
   send: string;
@@ -188,8 +189,10 @@ export const zhCN: TranslatorText = {
   promptCards: "快捷提问",
   translateCardHint: "翻译并说明关键取舍",
   explainCardHint: "把陌生概念讲清楚",
-  organize: "整理内容",
-  organizeCardHint: "提炼结论和待办",
+  translatePrompt: "请翻译下面的内容，并说明关键表达的取舍：\n",
+  explainPrompt: "请用通俗但准确的语言解释这个概念，并给一个直观的例子：\n",
+  newChat: "新对话",
+  copyFailed: "复制失败",
   history: "历史会话",
   historyEmpty: "还没有历史会话。",
   historyPrompts: "轮提问",
@@ -199,7 +202,6 @@ export const zhCN: TranslatorText = {
   toolCalls: "工具调用",
   chat: "问答",
   explain: "概念解释",
-  butler: "AI 管家",
   ask: "提问",
   explainAction: "解释",
   send: "发送",
@@ -207,7 +209,7 @@ export const zhCN: TranslatorText = {
   clearChat: "清空会话",
   answer: "回答",
   providersTitle: "LLM 供应商",
-  providersHint: "对话、AI 管家和提示卡共用这里的配置；密钥保存在 Windows 凭据管理器",
+  providersHint: "这里的模型配置用于 AI 助手。密钥保存在 Windows 凭据管理器。",
   addProvider: "添加供应商",
   defaultLabel: "默认",
   preset: "预设",
@@ -315,8 +317,10 @@ export const en: TranslatorText = {
   promptCards: "Quick prompts",
   translateCardHint: "Translate and explain key choices",
   explainCardHint: "Explain an unfamiliar concept",
-  organize: "Organize",
-  organizeCardHint: "Extract conclusions and next steps",
+  translatePrompt: "Translate the following and explain the key wording choices:\n",
+  explainPrompt: "Explain this concept in plain, accurate language and give a concrete example:\n",
+  newChat: "New conversation",
+  copyFailed: "Could not copy",
   history: "Conversation history",
   historyEmpty: "No saved conversations yet.",
   historyPrompts: "questions",
@@ -326,7 +330,6 @@ export const en: TranslatorText = {
   toolCalls: "Tool calls",
   chat: "Chat",
   explain: "Explain",
-  butler: "AI butler",
   ask: "Ask",
   explainAction: "Explain",
   send: "Send",
@@ -334,7 +337,7 @@ export const en: TranslatorText = {
   clearChat: "Clear conversation",
   answer: "Answer",
   providersTitle: "LLM providers",
-  providersHint: "Chat, the AI butler and prompt cards share this configuration; keys stay in Windows Credential Manager",
+  providersHint: "The AI Assistant uses this model configuration. Keys are stored in Windows Credential Manager.",
   addProvider: "Add provider",
   defaultLabel: "Default",
   preset: "Preset",

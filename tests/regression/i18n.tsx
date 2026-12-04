@@ -35,8 +35,6 @@ if (!translation) {
 }
 let revision = 0;
 let reads = 0;
-// The translation window pastes this on open; emptied before its empty-source check.
-let clipboardText = "用户复制的文本";
 const commands: string[] = [];
 mockIPC((command, payload) => {
   commands.push(command);
@@ -62,7 +60,6 @@ mockIPC((command, payload) => {
     case "read_qq_mail": ++reads; return { id: args.messageId, content: "<script>removed</script>", contentType: "text/html" };
     case "has_translation_secret": return false;
     case "set_translation_shortcut": return args.shortcut;
-    case "read_translation_clipboard": return clipboardText;
     case "plugin:window|is_visible": return true;
     default: return null;
   }
@@ -134,7 +131,6 @@ else {
     check(cornerTexture.display === "block" && cornerTexture.maskImage.includes("radial-gradient") && agentPanel.maskImage === "none",
       "The Agent page draws the arc texture on its background without masking the text");
     await click(".dot-button--translation");
-    await click(".ai-panel__sections button:last-child");
     const stage = document.querySelector<HTMLElement>(".stage")!;
     stage.style.setProperty("--island-corner-radius-size", "96");
     const expandedHeight = stage.style.getPropertyValue("--expanded-island-height");
@@ -145,14 +141,14 @@ else {
     const actions = composer.querySelector<HTMLElement>(".ai-panel__actions")!;
     const send = actions.querySelector<HTMLButtonElement>(".ai-panel__primary")!;
     const sendBounds = send.getBoundingClientRect();
-    check(composer.querySelector("textarea")?.getAttribute("placeholder") === "AI butler"
-      && island.getBoundingClientRect().bottom <= window.innerHeight - 7
+    check(composer.querySelector("textarea")?.getAttribute("placeholder") === TRANSLATIONS.en.translator.ask,
+      "The unified assistant opens with its localized chat placeholder");
+    check(island.getBoundingClientRect().bottom <= window.innerHeight - 7
       && actions.getBoundingClientRect().bottom < island.getBoundingClientRect().bottom
       && send.contains(document.elementFromPoint(sendBounds.right - 6, sendBounds.bottom - 8))
       && getComputedStyle(island.querySelector(".island__expanded")!).maskImage === "none",
     "A 96px island and its action row fit even when the requested height exceeds the viewport");
     stage.style.setProperty("--expanded-island-height", expandedHeight);
-    await click(".ai-panel__sections button:first-child");
     await click("button.dot-button--messages[aria-label^='Messages']");
     check(document.querySelector(".qq-panel__empty")?.textContent?.includes("No messages"), "QQ panel uses English copy");
     await click(".message-sources button[aria-label='WeChat reminders']");
@@ -171,14 +167,14 @@ else {
     await act(async () => { localStorage.setItem(LOCALE_STORAGE_KEY, "en"); window.dispatchEvent(new StorageEvent("storage", { key: LOCALE_STORAGE_KEY, newValue: "en", storageArea: localStorage })); });
     check(document.documentElement.lang === "en", "The provider accepts language changes from another window");
     await act(async () => { root.unmount(); });
-    clipboardText = "";
     const translationRoot = createRoot(document.getElementById("root")!);
     await act(async () => { translationRoot.render(<I18nProvider><TranslationWindow /></I18nProvider>); });
     check(document.querySelector("h1")?.textContent === "AI assistant", "A fresh AI window loads the persisted language");
-    check([...document.querySelectorAll(".ai-panel__sections button")].map((button) => button.textContent).join("|") === "Chat|AI butler",
-      "The AI window separates conversation from the butler");
-    check([...document.querySelectorAll(".ai-panel__prompt-cards strong")].map((label) => label.textContent).join("|")
-      === "Translate|Explain|Organize", "Translation and explanation are prompt cards in the shared chat");
+    check([...document.querySelectorAll(".ai-panel__shortcut button")].map((button) => button.textContent).join("|")
+      === "Translate|Explain", "The unified composer localizes both shortcuts");
+    await click(".ai-panel__shortcut button");
+    check(document.querySelector<HTMLTextAreaElement>(".ai-panel__input")?.value.startsWith("Translate the following"),
+      "The shortcut inserts a prompt in the current language");
     await act(async () => { translationRoot.unmount(); });
     document.documentElement.dataset.testResult = "passed";
   } catch (error) {

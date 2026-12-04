@@ -1,13 +1,3 @@
-.ai-panel__search-status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  min-width: 0;
-  color: var(--color-accent);
-  font-size: calc(11px * var(--island-font-scale, 1));
-}
-
-.ai-panel__search-status svg,
 .ai-panel__web-sources svg {
   flex: 0 0 auto;
 }
