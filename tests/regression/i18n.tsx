@@ -7,6 +7,7 @@ import "../../src/styles/tokens.css";
 import { IslandApp } from "../../src/windows/island/IslandApp";
 import { TranslationWindow } from "../../src/windows/translation/TranslationWindow";
 import { SettingsWindow } from "../../src/windows/settings/SettingsWindow";
+import { EMPTY_TRANSFER } from "../../src/features/file-transfer/api";
 import { I18nProvider, LOCALE_STORAGE_KEY, TRANSLATIONS, useLocale } from "../../src/i18n";
 
 const query = new URLSearchParams(location.search);
@@ -42,6 +43,7 @@ mockIPC((command, payload) => {
   switch (command) {
     case "get_launch_at_startup": return false;
     case "get_default_todo_save_directory": return "";
+    case "get_file_transfer_state": return EMPTY_TRANSFER;
     case "get_clipboard_history": return { settings: { enabled: true, captureImages: true, maxItems: 100, shortcut: "Ctrl+X", shortcutEnabled: true }, items: [] };
     // The island polls these every second; null would end the run when the checks take longer.
     case "list_agent_sessions": return [];
@@ -149,7 +151,19 @@ else {
       && getComputedStyle(island.querySelector(".island__expanded")!).maskImage === "none",
     "A 96px island and its action row fit even when the requested height exceeds the viewport");
     stage.style.setProperty("--expanded-island-height", expandedHeight);
-    await click("button.dot-button--messages[aria-label^='Messages']");
+    for (const [page, selector] of [
+      ["shelf", ".dot-button--shelf"],
+      ["qq", "button.dot-button--messages[aria-label^='Messages']"],
+    ]) {
+      await click(selector);
+      const surface = document.querySelector(`.island--expanded.island--${page} .island__surface`)!;
+      const corner = getComputedStyle(surface, "::after");
+      check(corner.backdropFilter === "none",
+        `${page}: the corner decoration never filters the full surface behind it`);
+      check(corner.backgroundImage.includes("radial-gradient") &&
+        getComputedStyle(surface.querySelector(".island__expanded")!).maskImage.includes("radial-gradient"),
+        `${page}: both bottom arcs still feather into the island surface at a large radius`);
+    }
     check(document.querySelector(".qq-panel__empty")?.textContent?.includes("No messages"), "QQ panel uses English copy");
     await click(".message-sources button[aria-label='WeChat reminders']");
     check(document.querySelector(".qq-panel__empty")?.textContent?.includes("No reminders"), "WeChat panel uses English copy");
