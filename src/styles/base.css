@@ -34,8 +34,8 @@ body {
 
 button,
 input,
-.stage textarea,
-.stage select {
+textarea,
+select {
   font: inherit;
 }
 

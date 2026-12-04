@@ -1,3 +1,9 @@
+# Geist
+
+The default Latin UI uses the Geist 1.800 variable WOFF2 from Pane, distributed
+under SIL Open Font License 1.1. Windows installers include `Geist-OFL.txt`
+under `licenses/geist/`. Chinese glyphs use installed fonts.
+
 # Fusion Pixel
 
 The pixel font option bundles the unmodified simplified Chinese, 12px proportional

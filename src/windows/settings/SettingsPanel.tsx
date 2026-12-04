@@ -145,6 +145,7 @@ export function SettingsPanel({
     <LayoutEditor
       key={activeCategory}
       category={activeCategory}
+      sidebarMode={settings.settingsSidebarMode}
       onCategoryChange={changeCategory}
       onContentHeight={onContentHeight}
       titleAction={activeCategory === "appearance" && <ResetAppearanceButton onReset={resetAppearance} />}

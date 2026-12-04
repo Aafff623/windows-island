@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useCategoryTitle } from "./useCategoryTitle";
 import type { SettingsCategory } from "./categories";
+import type { SettingsSidebarMode } from "../../features/appearance/types";
 import { SettingsSidebar } from "./SettingsSidebar";
 import { SettingsSearchField } from "./SettingsSearchField";
 import { SettingsSearchResults } from "./SettingsSearchResults";
@@ -10,6 +11,7 @@ import "./LayoutEditor.css";
 
 export function LayoutEditor({
   category,
+  sidebarMode,
   titleAction,
   children,
   onCategoryChange,
@@ -18,6 +20,7 @@ export function LayoutEditor({
   target,
 }: {
   category: SettingsCategory;
+  sidebarMode: SettingsSidebarMode;
   /** Page-wide control shown at the end of the title row. */
   titleAction?: ReactNode;
   children: ReactNode;
@@ -61,7 +64,7 @@ export function LayoutEditor({
   }, [target, category, search.searching]);
 
   return (
-    <div className="settings-layout" ref={layoutRef}>
+    <div className="settings-layout" data-sidebar-mode={sidebarMode} ref={layoutRef}>
       <SettingsSidebar
         category={category}
         onCategoryChange={onCategoryChange}

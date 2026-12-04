@@ -16,12 +16,9 @@
   font: inherit;
 }
 
-.island-settings .settings-layout {
-  grid-template-columns: 128px minmax(0, 1fr);
-}
-
 /* A slim list: smaller rows and type; a long English name wraps rather than being cut off. */
 .island-settings .settings-sidebar {
+  --settings-sidebar-width: 128px;
   padding: 8px 6px;
   background: var(--inner-panel-sidebar, rgba(0, 0, 0, calc(0.24 - var(--is-light) * 0.2)));
 }

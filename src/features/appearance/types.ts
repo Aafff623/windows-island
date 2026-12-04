@@ -20,6 +20,7 @@ export type IslandShape = "notch" | "capsule";
 export type IslandMonitor = "primary" | "cursor" | "foreground";
 /** How the collapsed island opens: a click, or resting the pointer on it. */
 export type ExpandTrigger = "click" | "hover";
+export type SettingsSidebarMode = "auto" | "expanded" | "compact";
 /** What the expanded island's minimize button does: hide to the tray, or tuck to the top edge. */
 export type MinimizeAction = "tray" | "tuck";
 /** Retired: no longer in Settings, always loads as "reveal"; tucked hover now follows ExpandTrigger (tuckedHover.ts). */
@@ -84,6 +85,7 @@ export type IslandSettings = BatteryPreferences & {
   marginY: number;
   /** Prevent moving the island by dragging; explicit position reset still works. */
   positionLocked: boolean;
+  settingsSidebarMode: SettingsSidebarMode;
   islandMonitor: IslandMonitor;
   /** Bottom corner radius (px) of the expanded island; its detached and inner panel radii follow it. */
   islandCornerRadius: number;

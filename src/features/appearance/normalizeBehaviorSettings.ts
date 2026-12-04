@@ -14,6 +14,7 @@ export function normalizeBehaviorSettings(settings: LegacyIslandSettings | null 
   const autoTuck = typeof settings?.autoTuck === "boolean" ? settings.autoTuck : DEFAULT_SETTINGS.autoTuck;
   return {
     positionLocked: settings?.positionLocked === true,
+    settingsSidebarMode: oneOf(["auto", "expanded", "compact"] as const, settings?.settingsSidebarMode, DEFAULT_SETTINGS.settingsSidebarMode),
     rotateTodos: settings?.rotateTodos === true,
     showIdleTodoCount: settings?.showIdleTodoCount !== false,
     idleText: normalizeIdleText(settings?.idleText),

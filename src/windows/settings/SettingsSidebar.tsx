@@ -49,6 +49,7 @@ export function SettingsSidebar({
           className={`settings-sidebar__item${isActive ? " settings-sidebar__item--active" : ""}`}
           type="button"
           aria-current={isActive ? "page" : undefined}
+          aria-label={label}
           data-category={entry}
           onClick={() => onCategoryChange(entry)}
         >

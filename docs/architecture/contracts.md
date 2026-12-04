@@ -49,8 +49,7 @@ Codex 会话摘要（2026-11-15）：`list_agent_sessions` 可选返回 `lastCom
 
 | key | 当前定义位置 |
 |---|---|
-| `fly-island-settings` | `features/appearance/storage.ts` |
-
+| `fly-island-settings`（`settingsSidebarMode` 为 `"auto"` / `"expanded"` / `"compact"`，缺失值和非法值按 `"auto"` 读取） | `features/appearance/storage.ts` |
 | `fly-island-tuck-line-migration`（旧版写的 `"1"`：细线默认样式迁移完成。2026-11-19 起不再读写，迁移已撤掉：标记丢失时它会把用户重新选好的露边 / 隐藏又改回细线；已有的值留在原处不删） | 无（曾在 `features/appearance/storage.ts`） |
 | `fly-island-collapsed-text-default-v1`（迁移标记） | `features/appearance/storage.ts` |
 | `fly-island-color-refresh-v1`（`"1"`：2026-11-13 默认配色刷新完成；无存档或三色已等于新默认值时只写标记、不新建备份，其余旧存档覆盖三色，备份 → 设置 → 标记，重试保留已有备份） | `features/appearance/storage.ts`、`colorRefresh.ts` |

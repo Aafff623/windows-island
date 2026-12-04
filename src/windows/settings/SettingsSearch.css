@@ -67,6 +67,33 @@
   outline-offset: 1px;
 }
 
+@container settings-sidebar style(--settings-sidebar-mode: compact) {
+  .settings-search-field {
+    padding: 0;
+  }
+
+  .settings-search-field:not(:focus-within) .settings-search-field__icon {
+    left: calc(50% - 7px);
+  }
+
+  .settings-search-field:not(:focus-within) .settings-search-field__input {
+    height: 100%;
+    opacity: 0;
+    cursor: text;
+  }
+
+  .settings-search-field:not(:focus-within) .settings-search-field__clear {
+    display: none;
+  }
+
+  .settings-search-field:focus-within {
+    z-index: 2;
+    width: 164px;
+    padding: 0 8px 0 24px;
+    background: var(--color-window);
+  }
+}
+
 .settings-search__count {
   color: var(--color-text-muted);
   font-size: calc(12px * var(--island-font-scale, 1));

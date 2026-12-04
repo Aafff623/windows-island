@@ -72,6 +72,7 @@
     "active": true,
     "targets": "all",
     "resources": {
+      "../src/assets/fonts/Geist-OFL.txt": "licenses/geist/Geist-OFL.txt",
       "../src/assets/fonts/OFL-Fusion-Pixel.txt": "licenses/fusion-pixel/OFL-Fusion-Pixel.txt",
       "../src/assets/fonts/LICENSES/ark-pixel/OFL.txt": "licenses/fusion-pixel/upstream/ark-pixel/OFL.txt",
       "../src/assets/fonts/LICENSES/cubic-11/OFL.txt": "licenses/fusion-pixel/upstream/cubic-11/OFL.txt",

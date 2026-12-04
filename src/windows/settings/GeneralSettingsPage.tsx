@@ -1,5 +1,7 @@
 import { useTranslation, type LocaleCode } from "../../i18n";
 import { SettingsGroup } from "../../components/settings/SettingsGroup";
+import { SettingsRow } from "../../components/settings/SettingsRow";
+import { SettingsSelect } from "../../components/settings/SettingsSelect";
 import { BehaviorSettingsSection } from "../../features/appearance/BehaviorSettingsSection";
 import { ExpandRows, GameModeRow, PositionRows, TuckRows } from "../../features/appearance/IslandBehaviorRows";
 import { BrowserTuckRows } from "../../features/appearance/BrowserTuckRows";
@@ -46,6 +48,20 @@ export function GeneralSettingsPage({
         launchAtStartupDisabled={launchAtStartupDisabled}
         onLocaleChange={onLocaleChange}
       >
+        <SettingsRow
+          title={t.settings.behavior.sidebarMode}
+          description={t.settings.behavior.sidebarModeHint}
+          control={<SettingsSelect
+            value={settings.settingsSidebarMode}
+            ariaLabel={t.settings.behavior.sidebarMode}
+            options={[
+              { value: "auto", label: t.settings.behavior.sidebarAuto },
+              { value: "expanded", label: t.settings.behavior.sidebarExpanded },
+              { value: "compact", label: t.settings.behavior.sidebarCompact },
+            ]}
+            onChange={(settingsSidebarMode) => onSettingsChange({ ...settings, settingsSidebarMode })}
+          />}
+        />
         <TrayIconRow />
       </BehaviorSettingsSection>
       <SettingsGroup title={t.settings.expand.title}>

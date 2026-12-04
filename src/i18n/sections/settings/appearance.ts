@@ -173,7 +173,7 @@ export const en: SettingsAppearanceText = {
   fontLabel: "Island font",
   fontSize: "Font size",
   collapsedDimensions: { autoWidth: "Adjust length to the content", autoMin: "Shortest", autoMax: "Longest", width: "Width", height: "Height", padding: "Side space", unit: "px", hint: "Width and height are the collapsed island's, and follow the collapsed size." },
-  systemFont: "System",
+  systemFont: "Default",
   pixelFont: "Pixel",
   loadingLocalFonts: "Loading installed fonts…",
   localFontsFailed: "Couldn't read installed fonts. Reopen the list to retry.",

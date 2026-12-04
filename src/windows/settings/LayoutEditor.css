@@ -1,8 +1,9 @@
 .settings-layout {
   height: 100%;
   display: grid;
-  grid-template-columns: 164px minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   min-height: 0;
+  container: settings-layout / inline-size;
 }
 
 .editor-panel {
