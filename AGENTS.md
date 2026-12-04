@@ -169,6 +169,8 @@ Read `temp/AGENTS.md` before any temporary write, clone or experiment. Confine a
 
 ## Agent skills
 
+- 改 AI 助手的流式请求或工具调用时，读 [AI SDK](.agents/skills/ai-sdk/SKILL.md)；改对话、输入框、思考或工具状态时，读 [AI Elements](.agents/skills/ai-elements/SKILL.md)。桌面接入约定见 [助手开发规范](.agents/skills/assistant-integration.md)。
+
 ### Issue tracker
 
 Local Markdown under `.scratch/<feature-slug>/`; GitHub Issues is not enabled for this repo. See `docs/agents/issue-tracker.md`.
