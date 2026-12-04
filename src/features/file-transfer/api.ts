@@ -26,6 +26,8 @@ export type ReceiveFile = { id: string; name: string; size: number };
 export type ReceiveRequest = {
   sessionId: string;
   senderAlias: string;
+  senderModel?: string | null;
+  receiveDir?: string;
   files: ReceiveFile[];
   totalBytes: number;
   accepted: boolean;
@@ -75,8 +77,9 @@ export const sendFileTransfer = (fingerprint: string, itemIds: string[]) => invo
 export const cancelFileTransferSend = () => invoke<boolean>("cancel_file_transfer_send");
 export const cancelFileTransferReceive = (sessionId: string) =>
   invoke<FileTransferSnapshot>("cancel_file_transfer_receive", { sessionId });
-export const answerFileTransferReceive = (sessionId: string, accepted: boolean) =>
-  invoke<FileTransferSnapshot>("answer_file_transfer_receive", { sessionId, accepted });
+export const answerFileTransferReceive = (sessionId: string, accepted: boolean, fileIds?: string[], receiveDir?: string) =>
+  invoke<FileTransferSnapshot>("answer_file_transfer_receive", { sessionId, accepted, fileIds, receiveDir });
+export const openFileReceiveWindow = () => invoke<void>("open_file_receive_window");
 export const setFileTransferSettings = (alias: string, port: number, receiveDir: string) =>
   invoke<FileTransferSnapshot>("set_file_transfer_settings", { alias, port, receiveDir });
 export const listenFileTransferChanged = (handler: EventCallback<FileTransferSnapshot>) =>

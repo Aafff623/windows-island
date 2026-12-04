@@ -946,6 +946,8 @@ const ko: Translations = {
     cancelled: '취소됨',
     cancelSend: '전송 취소',
     incoming: '파일 수신 요청',
+    receiving: "파일 수신 중",
+    openReceiveWindow: "수신 창 열기",
     accept: '수락',
     decline: '거절',
     fileCount: (count) => `${count} 个文件`,

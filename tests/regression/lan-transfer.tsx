@@ -3,11 +3,12 @@ import "../../src/styles/base.css";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { emit } from "@tauri-apps/api/event";
-import { mockIPC } from "@tauri-apps/api/mocks";
+import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { I18nProvider, LOCALE_STORAGE_KEY } from "../../src/i18n";
 import { EMPTY_TRANSFER, FILE_TRANSFER_CHANGED_EVENT, type FileTransferSnapshot } from "../../src/features/file-transfer/api";
 import type { FileShelfController } from "../../src/features/file-shelf/useFileShelf";
 import { TransferPanel } from "../../src/features/file-transfer/TransferPanel";
+import { TransferReceiveWindow } from "../../src/windows/transfer-receive/TransferReceiveWindow";
 
 const query = new URLSearchParams(location.search);
 const preview = query.has("preview");
@@ -22,7 +23,7 @@ const files = [
   { id: "1", path: "D:\\demo\\quarterly-notes.pdf", name: "quarterly-notes.pdf", size: 4_200_000 },
   { id: "2", path: "D:\\demo\\meeting.md", name: "Long archival project name that should truncate before the size and remove action.md", size: 32_000 },
 ];
-let dialogResult: string[] | null = null;
+let dialogResult: string[] | string | null = null;
 let snapshot: FileTransferSnapshot = {
   ...EMPTY_TRANSFER,
   revision: 1,
@@ -38,6 +39,7 @@ let snapshot: FileTransferSnapshot = {
 };
 const devices = snapshot.devices;
 if (!preview) snapshot = { ...snapshot, devices: [] };
+mockWindows("transfer-receive");
 mockIPC((command, payload) => {
   const args = (payload ?? {}) as Record<string, unknown>;
   calls.push({ command, args });
@@ -47,6 +49,12 @@ mockIPC((command, payload) => {
   }
   if (command === "set_file_transfer_settings") {
     snapshot = { ...snapshot, revision: snapshot.revision + 1, alias: String(args.alias) };
+  }
+  if (command === "answer_file_transfer_receive" && snapshot.receive) {
+    const files = snapshot.receive.files.filter(({ id }) => (args.fileIds as string[] | undefined)?.includes(id));
+    snapshot = { ...snapshot, revision: snapshot.revision + 1, receive: args.accepted ? {
+      ...snapshot.receive, accepted: true, files, totalBytes: files.reduce((sum, file) => sum + file.size, 0),
+    } : null };
   }
   return snapshot;
 }, { shouldMockEvents: true });
@@ -155,17 +163,37 @@ async function run() {
     && fixture.textContent!.includes("已保存"), "settings show feedback after saving");
 
   const request = {
-    sessionId: "incoming", senderAlias: "随身手机", accepted: false, receivedBytes: 0, totalBytes: 400,
-    files: [{ id: "incoming-file", name: "handoff.md", size: 400 }],
+    sessionId: "incoming", senderAlias: "随身手机", senderModel: "Android", accepted: false, receivedBytes: 0, totalBytes: 500,
+    files: [{ id: "incoming-file", name: "handoff.md", size: 400 }, { id: "skipped", name: "skip.txt", size: 100 }],
   };
   await click("局域网设置");
   await click("文件中转");
   await click("局域网传输帮助");
   check(fixture.querySelector(".transfer-help")?.scrollWidth === fixture.querySelector(".transfer-help")?.clientWidth,
     "the help guide stays inside a narrow panel");
-  await act(async () => { await emit(FILE_TRANSFER_CHANGED_EVENT, { ...snapshot, revision: snapshot.revision + 1, receive: request }); });
-  check(fixture.querySelector(".file-transfer__receive") !== null && !fixture.querySelector(".transfer-help"),
-    "an incoming request takes priority over the help guide");
+  snapshot = { ...snapshot, revision: snapshot.revision + 1, receive: request };
+  await act(async () => { await emit(FILE_TRANSFER_CHANGED_EVENT, snapshot); });
+  check(Boolean(fixture.querySelector(".transfer-help")), "an incoming request does not replace the open island page");
+  await click("局域网设备");
+  await click("打开接收窗口");
+  check(calls.some(({ command }) => command === "open_file_receive_window"), "the LAN page can refocus the independent receive window");
+  await act(async () => { root.render(<I18nProvider><TransferReceiveWindow /></I18nProvider>); });
+  check(fixture.textContent!.includes("随身手机") && fixture.textContent!.includes("Android")
+    && fixture.textContent!.includes("handoff.md") && button("接收").isConnected && button("拒绝").isConnected,
+  "the independent receive window shows the sender, files and both decisions");
+  await act(async () => { fixture.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[1].click(); });
+  dialogResult = "D:\\Selected";
+  await click("接收目录");
+  await click("接收");
+  const accepted = calls.find(({ command, args }) => command === "answer_file_transfer_receive" && args.accepted);
+  check(accepted?.args.receiveDir === "D:\\Selected" && JSON.stringify(accepted?.args.fileIds) === '["incoming-file"]'
+    && fixture.querySelector("progress")?.max === 400, "accept submits the selected files and folder, then shows progress");
+  snapshot = { ...snapshot, revision: snapshot.revision + 1, receive: null, history: [{
+    id: request.sessionId, direction: "receive", peer: request.senderAlias, totalBytes: 400, finishedAt: Date.now(), outcome: "completed",
+    files: [{ name: "handoff.md", path: "D:\\Selected\\handoff.md", size: 400 }],
+  }] };
+  await act(async () => { await emit(FILE_TRANSFER_CHANGED_EVENT, snapshot); });
+  check(fixture.textContent!.includes("接收完成") && button("在文件夹中显示").isConnected, "the matching completion opens the saved-file location");
 }
 
 void run().catch((error: unknown) => { checks.push(`FAIL ${String(error)}`); }).finally(() => {

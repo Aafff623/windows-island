@@ -50,7 +50,7 @@ pub(super) async fn pump(service: Arc<Service>, mut events: mpsc::Receiver<Serve
         match event {
             ServerEventV2::Register { ip, info } => observe_registration(&service, &ip, &info),
             ServerEventV2::PrepareUpload { session_id, info, files, decision_tx, .. } => {
-                on_prepare(&service, session_id, info.alias, files, decision_tx);
+                on_prepare(&service, session_id, info.alias, info.device_model, files, decision_tx);
             }
             ServerEventV2::FileUpload { session_id, file_id, file, target_tx } => {
                 on_file(&service, session_id, file_id, file, target_tx);
@@ -103,9 +103,10 @@ pub(super) async fn cancel_receive(service: &Service, id: &str) -> bool {
 }
 
 fn on_prepare(
-    service: &Service,
+    service: &Arc<Service>,
     session_id: String,
     sender_alias: String,
+    sender_model: Option<String>,
     files: HashMap<String, FileDto>,
     decision: oneshot::Sender<PrepareUploadDecisionV2>,
 ) {
@@ -121,7 +122,8 @@ fn on_prepare(
     files.sort_by_key(|file| file.name.to_lowercase());
     let total_bytes = files.iter().map(|file| file.size).fold(0, u64::saturating_add);
     state.receive = Some(ReceiveSession {
-        view: ReceiveRequestView { session_id, sender_alias, files, total_bytes, accepted: false, received_bytes: 0 },
+        view: ReceiveRequestView { session_id: session_id.clone(), sender_alias, sender_model,
+            receive_dir: state.settings.receive_dir.clone(), files, total_bytes, accepted: false, received_bytes: 0 },
         directory: PathBuf::from(&state.settings.receive_dir),
         decision: Some(decision),
         saved: Vec::new(),
@@ -133,6 +135,17 @@ fn on_prepare(
     state.error = None;
     drop(state);
     emit_snapshot(service);
+    let service = Arc::clone(service);
+    tauri::async_runtime::spawn(async move {
+        if let Err(error) = super::receive_window::open(&service, Some(&session_id)).await {
+            if let Ok(mut state) = service.state.lock() {
+                if state.receive.as_ref().is_some_and(|session| session.view.session_id == session_id) {
+                    state.error = Some(error);
+                }
+            }
+            emit_snapshot(&service);
+        }
+    });
 }
 
 fn on_file(
@@ -221,7 +234,22 @@ fn on_session_end(service: &Service, session_id: &str, reason: SessionEndReasonV
     publish_outcome(service, finished);
 }
 
-pub(super) fn mark_accepted(session: &mut ReceiveSession) {
+pub(super) fn selected_files(files: &[ReceiveFileView], ids: Option<&[String]>) -> Result<Vec<ReceiveFileView>, String> {
+    let Some(ids) = ids else { return Ok(files.to_vec()) };
+    let selected: Vec<_> = files.iter().filter(|file| ids.contains(&file.id)).cloned().collect();
+    if selected.is_empty() || selected.len() != ids.len() {
+        return Err("请选择要接收的文件。".into());
+    }
+    Ok(selected)
+}
+
+pub(super) fn mark_accepted(session: &mut ReceiveSession, files: Vec<ReceiveFileView>, destination: Option<PathBuf>) {
+    session.view.total_bytes = files.iter().map(|file| file.size).fold(0, u64::saturating_add);
+    session.view.files = files;
+    if let Some(directory) = destination {
+        session.view.receive_dir = directory.to_string_lossy().into_owned();
+        session.directory = directory;
+    }
     session.view.accepted = true;
     session.last_activity = Instant::now();
 }
@@ -244,7 +272,7 @@ fn publish_outcome(service: &Service, finished: Option<ReceiveSession>) {
             "failed"
         };
         let record = TransferRecord {
-            id: uuid::Uuid::new_v4().to_string(),
+            id: session.view.session_id,
             direction: "receive".to_string(),
             peer: session.view.sender_alias,
             total_bytes: session.saved.iter().map(|file| file.size).fold(0, u64::saturating_add),
@@ -398,3 +426,15 @@ mod tests {
         server.wait_stopped().await;
     }
 }
+    #[test]
+    fn validates_a_nonempty_subset_before_declaring_acceptance() {
+        let files = vec![
+            ReceiveFileView { id: "a".into(), name: "a.txt".into(), size: 1 },
+            ReceiveFileView { id: "b".into(), name: "b.txt".into(), size: 2 },
+        ];
+        assert_eq!(selected_files(&files, None).unwrap().len(), 2);
+        assert_eq!(selected_files(&files, Some(&["b".into()])).unwrap()[0].size, 2);
+        assert!(selected_files(&files, Some(&[])).is_err());
+        assert!(selected_files(&files, Some(&["b".into(), "b".into()])).is_err());
+        assert!(selected_files(&files, Some(&["unknown".into()])).is_err());
+    }

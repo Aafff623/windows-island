@@ -5,6 +5,7 @@
 
 mod identity;
 mod receiving;
+mod receive_window;
 mod sending;
 mod service;
 
@@ -67,6 +68,8 @@ pub struct ReceiveFileView {
 pub struct ReceiveRequestView {
     pub session_id: String,
     pub sender_alias: String,
+    pub sender_model: Option<String>,
+    pub receive_dir: String,
     pub files: Vec<ReceiveFileView>,
     pub total_bytes: u64,
     pub accepted: bool,
@@ -265,28 +268,43 @@ pub fn cancel_file_transfer_send() -> Result<bool, String> {
 }
 
 #[tauri::command]
-pub fn answer_file_transfer_receive(session_id: String, accepted: bool) -> Result<FileTransferSnapshot, String> {
+pub async fn answer_file_transfer_receive(session_id: String, accepted: bool, file_ids: Option<Vec<String>>, receive_dir: Option<String>) -> Result<FileTransferSnapshot, String> {
     let service = service()?;
+    tauri::async_runtime::spawn_blocking(move || answer_receive(&service, &session_id, accepted, file_ids.as_deref(), receive_dir.as_deref()))
+        .await.map_err(|error| error.to_string())?
+}
+
+fn answer_receive(service: &Service, session_id: &str, accepted: bool, file_ids: Option<&[String]>, receive_dir: Option<&str>) -> Result<FileTransferSnapshot, String> {
+    let destination = if accepted {
+        receive_dir.map(|directory| {
+            let path = PathBuf::from(directory);
+            if !path.is_absolute() || !path.is_dir() {
+                return Err("请选择一个有效的接收目录。".to_string());
+            }
+            Ok(path)
+        }).transpose()?
+    } else { None };
     let mut state = service.state.lock().map_err(|_| "接收请求状态不可用。".to_string())?;
     let session = state.receive.as_mut().filter(|session| session.view.session_id == session_id)
         .ok_or_else(|| "这条接收请求已经失效。".to_string())?;
+    let files = if accepted { Some(receiving::selected_files(&session.view.files, file_ids)?) } else { None };
     let sender = session.decision.take().ok_or_else(|| "这条接收请求已经处理。".to_string())?;
-    let decision = if accepted {
-        let ids = session.view.files.iter().map(|file| file.id.clone()).collect();
-        localsend::http::server::v2::PrepareUploadDecisionV2::Accept(ids)
-    } else {
-        localsend::http::server::v2::PrepareUploadDecisionV2::Decline
+    use localsend::http::server::v2::PrepareUploadDecisionV2;
+    let decision = match &files {
+        Some(files) => PrepareUploadDecisionV2::Accept(files.iter().map(|file| file.id.clone()).collect()),
+        None => PrepareUploadDecisionV2::Decline,
     };
     let sent = sender.send(decision).is_ok();
-    if accepted && sent {
-        receiving::mark_accepted(session);
+    if let Some(files) = files.filter(|_| sent) {
+        receiving::mark_accepted(session, files, destination);
     } else {
         state.receive = None;
     }
     drop(state);
-    emit_snapshot(&service);
+    if accepted && sent { receive_window::receiving_started(service); }
+    emit_snapshot(service);
     if !sent { return Err("发送方已经断开。".to_string()); }
-    snapshot(&service)
+    snapshot(service)
 }
 
 #[tauri::command]
@@ -296,6 +314,11 @@ pub async fn cancel_file_transfer_receive(session_id: String) -> Result<FileTran
         return Err("这条接收请求已经结束。".to_string());
     }
     snapshot(&service)
+}
+
+#[tauri::command]
+pub async fn open_file_receive_window() -> Result<(), String> {
+    receive_window::open(&service()?, None).await
 }
 
 #[tauri::command]
@@ -438,6 +461,7 @@ macro_rules! tauri_commands {
             crate::file_transfer::cancel_file_transfer_send,
             crate::file_transfer::cancel_file_transfer_receive,
             crate::file_transfer::answer_file_transfer_receive,
+            crate::file_transfer::open_file_receive_window,
             crate::file_transfer::set_file_transfer_settings,
             crate::file_transfer::reveal_file_transfer_path,
             crate::file_transfer::open_file_transfer_receive_dir,

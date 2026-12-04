@@ -86,8 +86,7 @@
 }
 
 .file-transfer__queue-area,
-.file-transfer__device-area,
-.file-transfer__files {
+.file-transfer__device-area {
   max-block-size: 12.5rem;
   overflow-y: auto;
   scrollbar-color: var(--color-white-a18) transparent;
@@ -164,8 +163,7 @@
   padding: var(--space-xs);
 }
 
-.file-transfer__progress--wide,
-.file-transfer__receive--wide {
+.file-transfer__progress--wide {
   flex: 0 0 auto;
 }
 

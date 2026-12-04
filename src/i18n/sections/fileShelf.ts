@@ -41,6 +41,8 @@ export type FileShelfText = {
   cancelled: string;
   cancelSend: string;
   incoming: string;
+  receiving: string;
+  openReceiveWindow: string;
   accept: string;
   decline: string;
   fileCount: (count: number) => string;
@@ -126,6 +128,8 @@ export const zhCN: FileShelfText = {
   cancelled: "已取消",
   cancelSend: "取消发送",
   incoming: "收到文件请求",
+  receiving: "正在接收",
+  openReceiveWindow: "打开接收窗口",
   accept: "接收",
   decline: "拒绝",
   fileCount: (count) => `${count} 个文件`,
@@ -216,6 +220,8 @@ Remove this note from the shelf once you have read it; it will not come back.
   cancelled: "Cancelled",
   cancelSend: "Cancel send",
   incoming: "Incoming file request",
+  receiving: "Receiving files",
+  openReceiveWindow: "Open receive window",
   accept: "Accept",
   decline: "Decline",
   fileCount: (count) => `${count} ${count === 1 ? "file" : "files"}`,

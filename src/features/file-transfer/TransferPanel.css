@@ -9,11 +9,8 @@
 }
 
 .file-transfer__header,
-.file-transfer__file,
 .file-transfer__device,
-.file-transfer__progress-head,
-.file-transfer__receive-head,
-.file-transfer__answer {
+.file-transfer__progress-head {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
@@ -98,7 +95,6 @@
   overflow-wrap: anywhere;
 }
 
-.file-transfer__files,
 .file-transfer__devices {
   display: flex;
   flex-direction: column;
@@ -106,30 +102,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.file-transfer__file {
-  min-width: 0;
-  padding: 3px 6px;
-  background: var(--color-white-a04, rgba(255, 255, 255, 0.04));
-  border-radius: var(--corner-xs);
-}
-
-.file-transfer__name {
-  min-width: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
-  color: var(--text-1);
-  font-size: calc(12px * var(--island-font-scale, 1));
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.file-transfer__size {
-  flex: 0 0 auto;
-  color: var(--text-3);
-  font-size: calc(10px * var(--island-font-scale, 1));
-  font-variant-numeric: tabular-nums;
 }
 
 .file-transfer__device {
@@ -212,25 +184,14 @@
 }
 
 .file-transfer__progress,
-.file-transfer__receive {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2xs);
-  padding: var(--space-xs) var(--space-sm);
-  background: var(--color-white-a04, rgba(255, 255, 255, 0.04));
-  border-radius: var(--corner-sm);
-}
-
-.file-transfer__progress-head,
-.file-transfer__receive-head {
+.file-transfer__progress-head {
   flex-wrap: wrap;
   justify-content: space-between;
   color: var(--text-2);
   font-size: calc(11px * var(--island-font-scale, 1));
 }
 
-.file-transfer__progress-head strong,
-.file-transfer__receive-head strong {
+.file-transfer__progress-head strong {
   min-width: 0;
   overflow: hidden;
   color: var(--text-1);
@@ -262,10 +223,6 @@
   font-family: var(--font-ui);
   font-size: calc(11px * var(--island-font-scale, 1));
   cursor: pointer;
-}
-
-.file-transfer__answer {
-  justify-content: flex-end;
 }
 
 .file-transfer__spin {

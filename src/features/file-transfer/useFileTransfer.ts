@@ -5,7 +5,7 @@ import { holdIslandPicker } from "../../lib/islandPicker";
 import {
   answerFileTransferReceive, cancelFileTransferReceive, cancelFileTransferSend, clearFileTransferQueue, copyFileTransferPaths, EMPTY_TRANSFER,
   enqueueFileTransferPaths, getFileTransferState, listenFileTransferChanged, refreshFileTransferDevices, removeFileTransferItem,
-  openFileTransferReceiveDir, revealFileTransferPath, sendFileTransfer, setFileTransferSettings, type FileTransferSnapshot,
+  openFileReceiveWindow, openFileTransferReceiveDir, revealFileTransferPath, sendFileTransfer, setFileTransferSettings, type FileTransferSnapshot,
 } from "./api";
 
 /** Shared transfer snapshot and the actions the panel asks for. */
@@ -64,10 +64,12 @@ export function useFileTransfer() {
     send: (fingerprint: string) => run(() => sendFileTransfer(fingerprint, snapshot.queue.map((file) => file.id))),
     cancel: () => run(async () => { await cancelFileTransferSend(); return getFileTransferState(); }),
     cancelReceive: (sessionId: string) => run(() => cancelFileTransferReceive(sessionId)),
-    answer: (sessionId: string, accepted: boolean) => run(() => answerFileTransferReceive(sessionId, accepted)),
+    answer: (sessionId: string, accepted: boolean, fileIds?: string[], receiveDir?: string) =>
+      run(() => answerFileTransferReceive(sessionId, accepted, fileIds, receiveDir)),
     saveSettings: (alias: string, port: number, receiveDir: string) => run(() => setFileTransferSettings(alias, port, receiveDir)),
     reveal: (path: string) => revealFileTransferPath(path),
     openReceiveDir: () => openFileTransferReceiveDir(),
+    openReceive: () => run(async () => { await openFileReceiveWindow(); return null; }),
     copyReceived: (paths: string[]) => run(async () => { await copyFileTransferPaths(paths); return getFileTransferState(); }),
   };
 }

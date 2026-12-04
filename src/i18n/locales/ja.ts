@@ -946,6 +946,8 @@ const ja: Translations = {
     cancelled: 'キャンセル済み',
     cancelSend: '送信をキャンセル',
     incoming: 'ファイル受信リクエスト',
+    receiving: "受信中",
+    openReceiveWindow: "受信ウィンドウを開く",
     accept: '受信',
     decline: '拒否',
     fileCount: (count) => `${count} 个文件`,

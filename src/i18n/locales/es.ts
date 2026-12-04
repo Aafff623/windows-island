@@ -946,6 +946,8 @@ const es: Translations = {
     cancelled: 'Cancelado',
     cancelSend: 'Cancelar envío',
     incoming: 'Solicitud de archivos',
+    receiving: "Recibiendo archivos",
+    openReceiveWindow: "Abrir ventana de recepción",
     accept: 'Aceptar',
     decline: 'Rechazar',
     fileCount: (count) => `${count} 个文件`,

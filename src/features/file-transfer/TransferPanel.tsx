@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, CircleHelp, FilePlus2, FolderInput, FolderOpen, History, Laptop, Monitor, Network, Phone, RefreshCw, Send, Settings2, Trash2, X } from "lucide-react";
+import { ArrowLeft, CircleHelp, FilePlus2, FolderInput, FolderOpen, History, Laptop, Monitor, Network, Phone, RefreshCw, Send, Settings2, Trash2, X } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { formatBytes } from "../../utils/bytes";
 import { FileShelfPanel } from "../file-shelf/FileShelfPanel";
@@ -35,16 +35,6 @@ export function TransferPanel({
   const [showHelp, setShowHelp] = useState(false);
   const helpButton = useRef<HTMLButtonElement>(null);
   const transfer = useFileTransfer();
-  const receive = transfer.snapshot.receive;
-
-  // An incoming LocalSend request always needs the LAN view, whichever tab was open.
-  useEffect(() => {
-    if (receive && !receive.accepted) {
-      setShowHelp(false);
-      setMode("lan");
-    }
-  }, [receive]);
-
   const closeHelp = () => {
     setShowHelp(false);
     helpButton.current?.focus();
@@ -126,7 +116,7 @@ function LanTransfer({
   onShowHistory: (show: boolean) => void;
 }) {
   const t = useTranslation().fileShelf;
-  const { snapshot, busy, error, pickFiles, enqueue, refresh, remove, clear, send, cancel, cancelReceive, answer, reveal, openReceiveDir, copyReceived } = transfer;
+  const { snapshot, busy, error, pickFiles, enqueue, refresh, remove, clear, send, cancel, reveal, openReceiveDir, copyReceived } = transfer;
   const sending = snapshot.send && (snapshot.send.state === "waiting" || snapshot.send.state === "sending");
   const lastReceive = snapshot.lastTransfer?.direction === "receive" ? snapshot.lastTransfer : null;
   const queueTotal = snapshot.queue.reduce((sum, file) => sum + file.size, 0);
@@ -155,29 +145,13 @@ function LanTransfer({
       )}
 
       {snapshot.receive && (
-        <section className="file-transfer__receive file-transfer__receive--wide" aria-live="polite">
-          <div className="file-transfer__receive-head">
+        <div className="file-transfer__progress file-transfer__progress--wide">
+          <div className="file-transfer__progress-head">
             <strong>{t.incoming} · {snapshot.receive.senderAlias}</strong>
-            <span>{t.fileCount(snapshot.receive.files.length)} · {formatBytes(snapshot.receive.totalBytes)}</span>
+            <button type="button" className="file-transfer__secondary" disabled={busy}
+              onClick={() => void transfer.openReceive()}>{t.openReceiveWindow}</button>
           </div>
-          <ul className="file-transfer__files">
-            {snapshot.receive.files.map((file) => (
-              <li key={file.id} className="file-transfer__file"><span className="file-transfer__name">{file.name}</span><span className="file-transfer__size">{formatBytes(file.size)}</span></li>
-            ))}
-          </ul>
-          {snapshot.receive.accepted ? (
-            <div className="file-transfer__progress">
-              <div className="file-transfer__progress-head"><span>{t.sending}</span><span>{t.receivedOf(formatBytes(snapshot.receive.receivedBytes), formatBytes(snapshot.receive.totalBytes))}</span></div>
-              <div className="file-transfer__bar"><span style={{ width: `${snapshot.receive.totalBytes > 0 ? Math.min(100, snapshot.receive.receivedBytes / snapshot.receive.totalBytes * 100) : 0}%` }} /></div>
-              <button type="button" className="file-transfer__link" disabled={busy} onClick={() => void cancelReceive(snapshot.receive!.sessionId)}>{t.cancelReceive}</button>
-            </div>
-          ) : (
-            <div className="file-transfer__answer">
-              <button type="button" className="file-transfer__secondary" disabled={busy} onClick={() => void answer(snapshot.receive!.sessionId, false)}>{t.decline}</button>
-              <button type="button" className="file-transfer__primary" disabled={busy} onClick={() => void answer(snapshot.receive!.sessionId, true)}><Check size={14} />{t.accept}</button>
-            </div>
-          )}
-        </section>
+        </div>
       )}
 
       {!showHistory && !showSettings && lastReceive && !snapshot.receive && (

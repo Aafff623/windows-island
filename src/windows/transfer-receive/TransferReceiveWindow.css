@@ -1,0 +1,117 @@
+.transfer-receive {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: 20px clamp(14px, 5vw, 28px);
+  overflow-y: auto;
+  background: var(--color-surface-dark);
+  color: var(--text-1);
+  font-family: var(--font-ui);
+  font-size: 13px;
+}
+
+.transfer-receive header,
+.transfer-receive__sender,
+.transfer-receive__summary,
+.transfer-receive__directory,
+.transfer-receive__files label,
+.transfer-receive__progress > div,
+.transfer-receive footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.transfer-receive h1 { margin: 0; font-size: 18px; }
+.transfer-receive h2 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.transfer-receive p { margin: 0; overflow-wrap: anywhere; }
+.transfer-receive header svg { color: var(--color-accent); }
+
+.transfer-receive__sender {
+  gap: var(--space-md);
+  padding: var(--space-md);
+  background: var(--color-white-a06);
+  border: 1px solid var(--color-white-a10);
+  border-radius: var(--corner-xl);
+}
+
+.transfer-receive__sender-icon {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+  border-radius: var(--corner-lg);
+}
+
+.transfer-receive__sender p,
+.transfer-receive__summary span,
+.transfer-receive__directory span,
+.transfer-receive__progress span,
+.transfer-receive__files small,
+.transfer-receive__result p {
+  color: var(--text-2);
+}
+
+.transfer-receive__summary,
+.transfer-receive__directory,
+.transfer-receive__progress > div {
+  justify-content: space-between;
+}
+
+.transfer-receive__files {
+  flex: 1 1 auto;
+  min-height: 64px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-white-a10);
+  border-radius: var(--corner-md);
+  list-style: none;
+}
+
+.transfer-receive__files li + li { border-top: 1px solid var(--color-white-a08); }
+.transfer-receive__files label { min-height: 36px; padding: 4px 10px; }
+.transfer-receive__files input { accent-color: var(--color-accent); }
+.transfer-receive__files svg { flex: none; color: var(--text-2); }
+.transfer-receive__files span { flex: 1; overflow-wrap: anywhere; }
+.transfer-receive__files small { flex: none; }
+
+.transfer-receive__directory span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.transfer-receive__primary,
+.transfer-receive__secondary {
+  display: inline-flex;
+  flex: none;
+  min-height: 34px;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0 var(--space-md);
+  border: 1px solid transparent;
+  border-radius: var(--corner-md);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.transfer-receive__primary { background: var(--color-inverse); color: var(--color-inverse-ink); }
+.transfer-receive__secondary { background: var(--color-white-a08); color: var(--text-1); border-color: var(--color-white-a10); }
+.transfer-receive button:hover:not(:disabled) { filter: brightness(1.12); }
+.transfer-receive button:disabled { opacity: .5; cursor: default; }
+.transfer-receive :is(button, input):focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
+.transfer-receive footer { justify-content: flex-end; flex-wrap: wrap; margin-top: auto; }
+
+.transfer-receive__progress progress { width: 100%; height: 8px; accent-color: var(--color-accent); }
+.transfer-receive__result { flex: 1; align-content: center; text-align: center; }
+.transfer-receive__result p { margin-top: var(--space-sm); }
+.transfer-receive__error { color: var(--color-danger-text, var(--text-1)); }

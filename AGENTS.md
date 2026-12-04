@@ -16,13 +16,14 @@
 
 **配图**：写 README、文章、发布说明时，只用 README 当前引用的图片；仓库外或 git 历史里的旧截图、旧宣传素材都已过时，不要拿来参考。
 
-应用有三个窗口，前端通过同一入口的 `?window=` 参数分发：
+应用有四类窗口，前端通过同一入口的 `?window=` 参数分发：
 
 | 窗口 label | 前端入口 | 说明 |
 |---|---|---|
 | `main` | 默认 | 悬浮岛本体，折叠态 / 展开态 / 贴边收起 |
 | `translation` | `?window=translation` | AI 快捷窗口，常驻、隐藏显示 |
 | `settings` | `?window=settings` | 设置窗口，`create: false`，按需创建 |
+| `transfer-receive` | `?window=transfer-receive` | 局域网收件确认与进度，来件时在前台屏幕居中打开 |
 
 **结构重构已完成（Phase 0–6，收尾与待人工验收项见 [refactor-plan.md](docs/architecture/refactor-plan.md)）。** 代码已按 [overview.md](docs/architecture/overview.md) 的目标结构组织：Rust 侧的 `unsafe` 只在 `src-tauri/src/win32/` 中，生产代码不用 `unwrap` / `expect`，clippy 与 ESLint 均为 0 告警。新代码沿用这套结构与子目录规则。
 
