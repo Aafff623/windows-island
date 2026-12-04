@@ -6,7 +6,7 @@ import { AiSearchStatus } from "./AiSearchStatus";
 import type { LlmProvider } from "./providers";
 import "./AiComposer.css";
 
-export function AiComposer({ input, inputRef, focusInput, busy, listening, error, searching, provider, providers,
+export function AiComposer({ input, inputRef, focusInput, busy, listening, error, notice, searching, provider, providers,
   onProvider, onInput, canRetry, onSend, onStop, setupLabel, onOpenSettings, onOpenSearchSettings }: {
   input: string;
   inputRef: RefObject<HTMLTextAreaElement | null>;
@@ -14,6 +14,7 @@ export function AiComposer({ input, inputRef, focusInput, busy, listening, error
   busy: boolean;
   listening: boolean;
   error: string;
+  notice: string;
   searching: boolean;
   provider: LlmProvider | null;
   providers: LlmProvider[];
@@ -54,6 +55,7 @@ export function AiComposer({ input, inputRef, focusInput, busy, listening, error
           }
         }} />
       {error && <p className="ai-panel__error" role="alert">{error}</p>}
+      {notice && <p className="ai-panel__notice" role="status">{notice}</p>}
       {setupLabel && <div className="ai-panel__setup">
         <span>{setupLabel}</span>
         <button type="button" onClick={onOpenSettings}>{text.configureProvider}</button>

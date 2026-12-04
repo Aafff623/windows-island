@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { normalizeWebSearchSettings, searchSources, isOfficialDeepSeek } from "../../src/features/web-search/settings.ts";
-import { assistantToolMessage, searchQuery, webResultUrl, withoutLocalToolCalls } from "../../src/features/ai/assistantTurn.ts";
-import { normalizeConversations } from "../../src/features/ai/useAiConversations.ts";
+import { assistantToolMessage, boundConversation, providerConversation, searchQuery, stoppedAttempt, webResultUrl, withoutLocalToolCalls } from "../../src/features/ai/assistantTurn.ts";
+import { normalizeConversations } from "../../src/features/ai/conversationStorage.ts";
 
 const official = {
   id: "official", name: "Official DeepSeek", baseUrl: "https://api.deepseek.com/v1",
@@ -78,4 +78,31 @@ test("continuing an old Butler conversation retains web evidence and drops local
   ]);
   assert.deepEqual(messages.map(({ content }) => content), ["Question", null, "A public result", "Answer"]);
   assert.deepEqual(messages[1].tool_calls.map(({ id }) => id), ["web"]);
+});
+
+test("history truncation drops whole turns and legacy orphans before replay", () => {
+  const call = { id: "search", name: "web_search", arguments: "{}" };
+  const batch = assistantToolMessage([call], "", undefined);
+  const result = { role: "tool", tool_call_id: call.id, content: "evidence" };
+  const reply = { role: "assistant", content: "reply" };
+  const next = { role: "user", content: "next" };
+  const old = { role: "user", content: "old" };
+  assert.deepEqual(boundConversation([old, batch, result, reply, next, reply], 4), [next, reply]);
+  assert.deepEqual(boundConversation([old, batch, result, reply], 3), [old, reply]);
+  assert.deepEqual(providerConversation([result, old, batch, reply]), [old, reply]);
+  assert.deepEqual(providerConversation([old, batch, result, result, reply]), [old, reply]);
+  assert.deepEqual(providerConversation([old, batch, result, reply]), [old, batch, result, reply]);
+});
+
+test("stopped responses retain retry context and keep UI state out of the model protocol", () => {
+  const user = { role: "user", content: "question" };
+  const call = assistantToolMessage([{ id: "search", name: "web_search", arguments: "{}" }], "", undefined);
+  const result = { role: "tool", tool_call_id: "search", content: '{"error":"Cancelled"}' };
+  const partial = { role: "assistant", content: "partial response" };
+  const messages = [user, call, { ...result, toolStatus: "cancelled" }, { ...partial, stopped: true }];
+  const [thread] = normalizeConversations([{ id: "stopped", mode: "chat", title: "question", messages }]);
+  assert.deepEqual(thread.messages, messages);
+  assert.deepEqual(stoppedAttempt(thread.messages), { content: user.content, history: [user] });
+  assert.deepEqual(providerConversation(thread.messages), [user, call, result, partial]);
+  assert.deepEqual(providerConversation([user, { role: "assistant", content: "", stopped: true }]), [user]);
 });

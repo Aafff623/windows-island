@@ -76,6 +76,12 @@ export type TranslatorText = {
   backToChat: string;
   thinking: string;
   toolCalls: string;
+  webSearchTool: string;
+  toolStates: { queued: string; running: string; success: string; error: string; cancelled: string };
+  stopped: string;
+  historyUpdated: string;
+  historyBranched: string;
+  historySaveFailed: string;
   chat: string;
   explain: string;
   ask: string;
@@ -208,6 +214,12 @@ export const zhCN: TranslatorText = {
   backToChat: "返回对话",
   thinking: "思考过程",
   toolCalls: "工具调用",
+  webSearchTool: "网页搜索",
+  toolStates: { queued: "等待搜索", running: "搜索中", success: "成功", error: "失败", cancelled: "已取消" },
+  stopped: "已停止生成",
+  historyUpdated: "对话已在另一窗口更新，本次使用最新记录。",
+  historyBranched: "另一窗口已更新会话，本次回复另存为一条会话。",
+  historySaveFailed: "无法更新本地会话历史。",
   chat: "问答",
   explain: "概念解释",
   ask: "提问",
@@ -340,6 +352,12 @@ export const en: TranslatorText = {
   backToChat: "Back to chat",
   thinking: "Thinking",
   toolCalls: "Tool calls",
+  webSearchTool: "Web search",
+  toolStates: { queued: "Queued", running: "Searching", success: "Succeeded", error: "Failed", cancelled: "Cancelled" },
+  stopped: "Generation stopped",
+  historyUpdated: "This chat was updated in another window. Using the latest messages.",
+  historyBranched: "This chat was updated in another window. Your reply was saved as a separate conversation.",
+  historySaveFailed: "Could not update local chat history.",
   chat: "Chat",
   explain: "Explain",
   ask: "Ask",

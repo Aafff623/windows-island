@@ -1,15 +1,16 @@
 import { ArrowLeft, History, MessageCircle, Trash2 } from "lucide-react";
 import { useTranslation } from "../../i18n";
-import type { Conversation } from "./useAiConversations";
+import type { Conversation } from "./conversationStorage";
 import "./AiConversationHistory.css";
 
 export function AiConversationHistory({
-  threads, onOpen, onRemove, onBack,
+  threads, onOpen, onRemove, onBack, error,
 }: {
   threads: Conversation[];
   onOpen: (thread: Conversation) => void;
   onRemove: (id: string) => void;
   onBack: () => void;
+  error: string;
 }) {
   const t = useTranslation().translator;
   return (
@@ -19,6 +20,7 @@ export function AiConversationHistory({
         <History size={16} aria-hidden="true" />
         <h2>{t.history}</h2>
       </header>
+      {error && <p className="ai-panel__error" role="alert">{error}</p>}
       {threads.length === 0 ? <div className="ai-history__empty">
         <History size={25} strokeWidth={1.4} aria-hidden="true" />
         <p>{t.historyEmpty}</p>

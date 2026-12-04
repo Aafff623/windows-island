@@ -1,5 +1,5 @@
 import { readJson, removeItem, writeJson } from "../../lib/storage";
-import { normalizeConversations, type Conversation } from "./useAiConversations";
+import { normalizeConversations, type Conversation } from "./conversationStorage";
 
 export const ASSISTANT_WINDOW_HANDOFF_KEY = "fly-island-assistant-window-handoff";
 

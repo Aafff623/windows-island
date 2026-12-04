@@ -5,12 +5,17 @@ import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
 import { createRoot } from "react-dom/client";
 import { I18nProvider } from "../../src/i18n";
+import { AiPanel } from "../../src/features/ai/AiPanel";
+import { AI_CONVERSATIONS_KEY, loadConversations } from "../../src/features/ai/conversationStorage";
 import type { ChatMessage } from "../../src/features/ai/api";
 
 // The quick translation window in each colour scheme: ?theme=dark|light|system (the island
 // settings' colorScheme). With ?test=1 it checks the window follows the scheme and stays readable.
 const query = new URLSearchParams(location.search);
-if (query.has("test")) Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+if (query.has("test")) {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  localStorage.removeItem(AI_CONVERSATIONS_KEY);
+}
 const theme = query.get("theme") ?? "dark";
 localStorage.setItem("fly-island-settings", JSON.stringify({ colorScheme: theme }));
 localStorage.setItem("fly-island-llm-providers", JSON.stringify({
@@ -43,7 +48,10 @@ const { loadSettings } = await import("../../src/features/appearance/storage");
 applyDocumentTheme(loadSettings());
 
 const root = createRoot(document.getElementById("root")!);
-const render = () => root.render(<I18nProvider><TranslationWindow /></I18nProvider>);
+const render = (withIsland = false) => root.render(<I18nProvider>
+  <TranslationWindow />
+  {withIsland && <AiPanel variant="island" isOpen onOpenSettings={() => undefined} onExpand={() => emit("translation-window-opened")} />}
+</I18nProvider>);
 
 if (query.has("test")) {
   await act(async () => render());
@@ -114,6 +122,7 @@ if (query.has("test")) {
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   const submit = () => act(async () => document.querySelector<HTMLButtonElement>(".ai-panel__primary")!.click());
+  const flushHistory = () => act(async () => { await navigator.locks.request(AI_CONVERSATIONS_KEY, () => undefined); });
   await type("Translate this");
   const translate = composer.querySelector<HTMLButtonElement>(".ai-panel__shortcut button")!;
   await act(async () => { translate.click(); });
@@ -126,6 +135,7 @@ if (query.has("test")) {
     await emit("ai-stream", { type: "delta", requestId: first.requestId, seq: 1, channel: "content", text: "First reply" });
     await emit("ai-stream", { type: "done", requestId: first.requestId, finishReason: "stop", toolCalls: [] });
   });
+  await flushHistory();
   check(document.querySelector(".ai-panel__answer p")?.textContent === "First reply"
     && composer.querySelectorAll(".ai-panel__shortcut button").length === 2,
   "已有回复后仍能在同一会话使用两个快捷入口");
@@ -142,6 +152,73 @@ if (query.has("test")) {
   check(retriedChat.requestId !== failedChat.requestId
     && JSON.stringify(retriedChat.messages) === JSON.stringify(failedChat.messages),
   "重试沿用同一历史，不重复追加问题");
+  const assistantPanel = (variant: "island" | "window") => document.querySelector<HTMLElement>(`.ai-panel--${variant}`)!;
+  const enterMessage = async (variant: "island" | "window", value: string) => {
+    const panel = assistantPanel(variant);
+    const field = panel.querySelector<HTMLTextAreaElement>("textarea")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(field, value);
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => panel.querySelector<HTMLButtonElement>(".ai-panel__primary")!.click());
+    return requests[requests.length - 1];
+  };
+  const reply = async (requestId: string, value: string) => {
+    await act(async () => {
+      await emit("ai-stream", { type: "delta", requestId, seq: 1, channel: "content", text: value });
+      await emit("ai-stream", { type: "done", requestId, finishReason: "stop", toolCalls: [] });
+    });
+    await flushHistory();
+  };
+  const clickIn = (variant: "island" | "window", selector: string) => act(async () => {
+    assistantPanel(variant).querySelector<HTMLButtonElement>(selector)!.click();
+  });
+  await reply(retriedChat.requestId, "Recovered response");
+  await act(async () => render(true));
+  const original = await enterMessage("island", "Island initial question");
+  await reply(original.requestId, "Island initial answer");
+  const threadId = loadConversations().find(({ title }) => title === "Island initial question")?.id;
+  await clickIn("island", ".ai-panel__toolbar button:nth-child(2)");
+  check(assistantPanel("window").textContent?.includes("Island initial answer"), "展开后沿用岛内同一条会话");
+  const fromWindow = await enterMessage("window", "Continue in the window");
+  await reply(fromWindow.requestId, "Answer from the window");
+  const backOnIsland = await enterMessage("island", "Continue on the island");
+  check(backOnIsland.messages.some(({ content }) => content === "Answer from the window"), "回到岛内发送时使用另一窗口保存的最新上下文");
+  await reply(backOnIsland.requestId, "Answer from the island");
+  check(loadConversations().find(({ id }) => id === threadId)?.messages.some(({ content }) => content === "Answer from the window"),
+    "切回岛内继续对话后仍保留另一窗口的回答");
+  const racingWindow = await enterMessage("window", "Concurrent window question");
+  const racingIsland = await enterMessage("island", "Concurrent island question");
+  await act(async () => {
+    await emit("ai-stream", { type: "delta", requestId: racingWindow.requestId, seq: 1, channel: "content", text: "Concurrent window answer" });
+    await emit("ai-stream", { type: "delta", requestId: racingIsland.requestId, seq: 1, channel: "content", text: "Concurrent island answer" });
+    await emit("ai-stream", { type: "done", requestId: racingWindow.requestId, finishReason: "stop", toolCalls: [] });
+    await emit("ai-stream", { type: "done", requestId: racingIsland.requestId, finishReason: "stop", toolCalls: [] });
+  });
+  await flushHistory();
+  const histories = loadConversations().filter(({ title }) => title === "Island initial question");
+  check(histories.length === 2 && histories.some(({ id }) => id === threadId)
+    && ["Concurrent window answer", "Concurrent island answer"].every((answer) =>
+      histories.filter(({ messages }) => messages.some(({ content }) => content === answer)).length === 1)
+    && Array.from(document.querySelectorAll(".ai-panel__notice")).filter((notice) => notice.textContent?.includes("另存")).length === 1,
+  "同时生成时保存两份完整结果，并提示已另存");
+  const toStop = await enterMessage("window", "Question to stop");
+  await act(async () => {
+    await emit("ai-stream", { type: "delta", requestId: toStop.requestId, seq: 1, channel: "content", text: "Partial answer" });
+  });
+  await clickIn("window", ".ai-panel__primary--stop");
+  await flushHistory();
+  check(assistantPanel("window").querySelector(".ai-panel__stopped") && loadConversations().some(({ messages }) =>
+    messages.some(({ content, stopped }) => content === "Partial answer" && stopped)), "停止后保留半截回复及已停止状态");
+  await clickIn("window", ".ai-panel__toolbar button:last-child");
+  await act(async () => {
+    document.querySelector<HTMLButtonElement>(".translation-window .ai-history__open")!.click();
+  });
+  await clickIn("window", ".ai-panel__primary");
+  const retryStopped = requests[requests.length - 1];
+  check(retryStopped.requestId !== toStop.requestId && !retryStopped.messages.some(({ content }) => content === "Partial answer")
+    && retryStopped.messages.filter(({ content }) => content === "Question to stop").length === 1,
+  "重新打开历史仍可重试停止的回复，并沿用原问题");
   const results = document.getElementById("results")!;
   const failed = messages.some((line) => line.startsWith("FAIL"));
   results.textContent = `${messages.join("\n")}\n${failed ? "FAILED" : "ALL PASS"}`;

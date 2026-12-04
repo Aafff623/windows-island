@@ -6,6 +6,7 @@ import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
 import { I18nProvider, LOCALE_STORAGE_KEY } from "../../src/i18n";
 import { AiPanel } from "../../src/features/ai/AiPanel";
+import { AI_CONVERSATIONS_KEY } from "../../src/features/ai/conversationStorage";
 import type { AiStreamEvent, ChatMessage } from "../../src/features/ai/api";
 import { WEB_SEARCH_CHANGED, WEB_SEARCH_STORAGE_KEY } from "../../src/features/web-search/settings";
 
@@ -33,6 +34,7 @@ const searches: Array<{ requestId: string; query: string; sources: Array<{ provi
 let holdSearch = false;
 let releaseSearch: (() => void) | undefined;
 const cancelled = new Set<string>();
+let rejectSearch = false;
 mockWindows("translation");
 mockIPC((command, payload) => {
   if (command === "has_web_search_key") return hasSearchKey;
@@ -40,6 +42,7 @@ mockIPC((command, payload) => {
   if (command === "run_web_search") {
     searches.push((payload as { args: (typeof searches)[number] }).args);
     const result = { provider: "tavily", results: [{ title: "Source", url: "https://example.com/fact", snippet: "Evidence" }] };
+    if (rejectSearch) return Promise.reject(new Error("Search service unavailable"));
     if (holdSearch) return new Promise((resolve) => { releaseSearch = () => resolve(result); });
     return result;
   }
@@ -64,6 +67,7 @@ const searchCall = (requestId: string) => event({
 });
 const answer = (text: string) => Array.from(document.querySelectorAll(".ai-panel__answer"))
   .find((element) => element.textContent?.includes(text));
+const flushHistory = () => act(async () => { await navigator.locks.request(AI_CONVERSATIONS_KEY, () => undefined); });
 
 async function run() {
   let openedSearchSettings = false;
@@ -140,9 +144,11 @@ async function run() {
     check(codeBlock && codeBlock.scrollWidth > codeBlock.clientWidth
       && panel.scrollWidth <= panel.clientWidth, `${name} keeps wide code inside the island`);
     await event({ type: "done", requestId: resumed.requestId, finishReason: "stop", toolCalls: [] });
+    await flushHistory();
     check(document.querySelector(".ai-panel__web-sources a")?.getAttribute("href") === "https://example.com/fact"
       && document.querySelector(".ai-panel__thinking")?.textContent?.includes("Need a source")
-      && document.querySelector(".ai-panel__tools")?.textContent?.includes("web_search"), `${name} exposes sources, collapsed reasoning and tool calls`);
+      && document.querySelector(".ai-panel__tools li[data-state='success']")?.textContent?.includes("网页搜索"),
+    `${name} exposes sources, collapsed reasoning and successful tool calls`);
     const stored = JSON.parse(localStorage.getItem("fly-island-ai-conversations") ?? "{}") as {
       threads?: Array<{ messages?: ChatMessage[] }>;
     };
@@ -161,16 +167,41 @@ async function run() {
     await act(async () => document.querySelector<HTMLButtonElement>(".ai-history__open")?.click());
     check(answer(`${name}：翻译结果`)?.querySelector("ul li strong"), "reopened history renders its saved Markdown");
   }
+  rejectSearch = true;
+  await type("Show the search failure.");
+  await act(async () => primary().click());
+  await searchCall(lastStream().requestId);
+  check(document.querySelector(".ai-panel__tools li[data-state='error']")?.textContent?.includes("失败")
+    && lastStream().messages.some((message) => message.role === "tool" && message.content?.includes("could not return results")),
+  "a failing search shows its own state and passes an error result back to the model");
+  rejectSearch = false;
+  await event({ type: "delta", requestId: lastStream().requestId, seq: 1, channel: "content", text: "Search unavailable." });
+  await event({ type: "done", requestId: lastStream().requestId, finishReason: "stop", toolCalls: [] });
+  await flushHistory();
   holdSearch = true;
   await type();
   await act(async () => primary().click());
-  await searchCall(lastStream().requestId);
-  check(searchStatus() === "searching", "the composer shows search progress");
+  await event({
+    type: "done", requestId: lastStream().requestId, finishReason: "tool_calls",
+    toolCalls: ["search-first", "search-second"].map((id) => ({
+      id, name: "web_search", arguments: '{"query":"public release notes"}',
+    })),
+  });
+  check(searchStatus() === "searching" && document.querySelector(".ai-panel__tools[open] li[data-state='running']")
+    && document.querySelector(".ai-panel__tools[open] li[data-state='queued']"),
+  "two calls to the same tool visibly retain their own running and queued states");
   const pending = searches[searches.length - 1].requestId;
   const streamCount = streams.length;
   await act(async () => primary().click());
   await act(async () => releaseSearch?.());
+  await flushHistory();
   check(cancelled.has(pending) && streams.length === streamCount, "stop cancels search and ignores a late reply");
+  check(document.querySelectorAll(".ai-panel__tools li[data-state='cancelled']").length === 2
+    && document.querySelector(".ai-panel__stopped"), "stopping marks both the running and queued calls as cancelled");
+  await act(async () => document.querySelector<HTMLButtonElement>('button[aria-label="历史会话"]')?.click());
+  await act(async () => document.querySelector<HTMLButtonElement>(".ai-history__open")?.click());
+  check(document.querySelectorAll(".ai-panel__tools li[data-state='cancelled']").length === 2
+    && document.querySelector(".ai-panel__stopped"), "history retains the cancelled calls and stopped state");
   await act(async () => { enableSearch(false); window.dispatchEvent(new Event(WEB_SEARCH_CHANGED)); });
   await act(async () => document.querySelector<HTMLButtonElement>(".ai-search-status button")?.click());
   check(searchStatus() === "off" && openedSearchSettings, "turning search off updates the composer and the question mark opens search settings");

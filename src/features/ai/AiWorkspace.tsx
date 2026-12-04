@@ -4,7 +4,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useTranslation } from "../../i18n";
 import { SEARCH_PROVIDER_NAMES } from "../web-search/settings";
-import type { ChatMessage } from "./api";
+import { toolResultsAfter, WEB_SEARCH_TOOL, type AssistantMessage, type ToolStatus } from "./assistantTurn";
 import type { UsedSource } from "./useAssistantTurn";
 import { AiMarkdown } from "./AiMarkdown";
 import "./AiWebSources.css";
@@ -32,11 +32,37 @@ function Reasoning({ content, streaming, label }: { content: string; streaming: 
   </details>;
 }
 
-export function AiWorkspace({ messages, busy, sources, toolNames, children }: {
-  messages: ChatMessage[];
+function historicalToolStatus(result: AssistantMessage | undefined): ToolStatus {
+  if (!result) return "error";
+  if (result.toolStatus) return result.toolStatus;
+  try {
+    const payload = JSON.parse(result.content ?? "null") as unknown;
+    if (payload && typeof payload === "object" && "error" in payload) return "error";
+  } catch { return "success"; }
+  return "success";
+}
+
+function ToolCalls({ message, results }: { message: AssistantMessage; results: AssistantMessage[] }) {
+  const text = useTranslation().translator;
+  const calls = message.tool_calls;
+  if (!calls?.length) return null;
+  const active = results.some(({ toolStatus }) => toolStatus === "running");
+  return (
+    <details className="ai-panel__tools" open={active || undefined}>
+      <summary>{text.toolCalls}<span>{calls.length}</span></summary>
+      <ul aria-live="polite">{calls.map(({ id, function: call }) => {
+        const status = historicalToolStatus(results.find(({ tool_call_id }) => tool_call_id === id));
+        const name = call.name === WEB_SEARCH_TOOL.function.name ? text.webSearchTool : call.name;
+        return <li key={id} data-state={status}><span>{name}</span><strong>{text.toolStates[status]}</strong></li>;
+      })}</ul>
+    </details>
+  );
+}
+
+export function AiWorkspace({ messages, busy, sources, children }: {
+  messages: AssistantMessage[];
   busy: boolean;
   sources: UsedSource[];
-  toolNames: string[];
   children: ReactNode;
 }) {
   const t = useTranslation();
@@ -68,8 +94,10 @@ export function AiWorkspace({ messages, busy, sources, toolNames, children }: {
               return <div key={index} className="ai-panel__assistant-turn">
                 {message.reasoning_content && <Reasoning content={message.reasoning_content}
                   streaming={busy && index === messages.length - 1 && !message.content} label={text.thinking} />}
+                {message.tool_calls?.length ? <ToolCalls message={message} results={toolResultsAfter(messages, index)} /> : null}
                 {message.content && <AiMarkdown className="ai-panel__answer">{message.content}</AiMarkdown>}
                 {busy && index === messages.length - 1 && !message.content && <LoaderCircle className="ai-panel__spinner" size={15} aria-hidden="true" />}
+                {message.stopped && <small className="ai-panel__stopped" role="status">{text.stopped}</small>}
                 {!busy && message === latestAnswer && message.content && <CopyAnswer key={message.content} content={message.content} />}
               </div>;
             })}
@@ -91,12 +119,6 @@ export function AiWorkspace({ messages, busy, sources, toolNames, children }: {
                   <small>{new URL(item.url).hostname} · {SEARCH_PROVIDER_NAMES[item.provider]}</small>
                 </li>
               ))}</ul>
-            </details>
-          )}
-          {toolNames.length > 0 && (
-            <details className="ai-panel__tools">
-              <summary>{text.toolCalls}<span>{toolNames.length}</span></summary>
-              <ul>{toolNames.map((name) => <li key={name}>{name}</li>)}</ul>
             </details>
           )}
         </div>
