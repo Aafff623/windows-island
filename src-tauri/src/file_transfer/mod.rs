@@ -3,6 +3,7 @@
 //! The protocol, TLS and device store come from the official `localsend` core. This module
 //! only owns the app-level lifecycle, the queue and the Tauri bridge.
 
+mod clipboard_files;
 mod identity;
 mod receiving;
 mod receive_window;

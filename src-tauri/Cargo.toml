@@ -27,6 +27,7 @@ flate2 = "1"
 futures-util = "0.3"
 clipboard-win = "5"
 chrono = "0.4"
+cfb = "0.7"
 getrandom = "0.3"
 localsend = { path = "vendor/localsend-core", features = ["discovery"] }
 mime_guess = "2"
@@ -37,6 +38,7 @@ keyring = { version = "4.2", default-features = false, features = ["v1", "window
 mailparse = "0.17"
 native-tls = "0.2"
 pollster = "0.4"
+quick-xml = "0.39"
 regex = "1"
 ring = "0.17"
 rusqlite = { version = "0.37", features = ["bundled"] }

@@ -34,6 +34,7 @@ version = "3.4.10"
 dependencies = [
  "arboard",
  "base64 0.22.1",
+ "cfb",
  "chrono",
  "clipboard-win",
  "flate2",
@@ -51,6 +52,7 @@ dependencies = [
  "ndarray",
  "ort",
  "pollster",
+ "quick-xml",
  "regex",
  "reqwest",
  "ring",
