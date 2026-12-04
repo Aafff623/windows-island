@@ -111,7 +111,7 @@ function Fixture() {
       onOpenPage={(page) => { openedPage = page; }} onOpenMessages={(source) => { openedPage = source; }}
       onPageChange={() => {}} onWindowDragStart={() => {}} onCollapse={() => setMode("collapsed")}
       onResetPosition={() => {}} minimizesToTray onMinimize={() => {}}
-      onOpenSettings={() => {}} onOpenTranslator={() => {}} onTuck={() => setTucked(true)} onContextTuck={() => setTucked(true)} onReveal={() => setTucked(false)}>
+      onOpenSettings={() => {}} onOpenTranslator={() => {}} onTuck={() => setTucked(true)} onContextTuck={() => setTucked(true)} onReveal={() => setTucked(false)} onClickTucked={() => { openedPage = "tucked"; }}>
       <span>待办清单</span>
     </IslandShell>
   </div>;
@@ -209,9 +209,14 @@ async function runChecks() {
     await act(async () => changeMode("collapsed"));
     check(!summary().querySelector(".island-message-preview"), "展开期间的消息不在重新收起后回放");
     await act(async () => changeTucked(true));
+    const surface = document.querySelector<HTMLElement>(".island__surface")!;
+    await act(async () => surface.click());
+    check(openedPage === "tucked", "点击露边的表面会唤回小岛");
     await notify("qq");
     await act(async () => changeTucked(false));
     check(!summary().querySelector(".island-message-preview"), "边缘收起期间不播放预览");
+    await act(async () => surface.click());
+    check(openedPage === "todo", "小岛正在露出时点击表面也会展开页面");
     await notify("qqMail", false, false);
     check(!summary().querySelector(".island-message-preview"), "托盘隐藏时只更新收件状态");
     window.matchMedia = (query) => query === "(prefers-reduced-motion: reduce)"

@@ -17,6 +17,8 @@ type TuckedHoverOptions = {
   hoverDwellDelayMs?: number;
   /** While a browser is foregrounded, a click is required instead of pointer dwell. */
   clickToOpen?: boolean;
+  /** Still tucked to the edge, before either hover or click has revealed it. */
+  isTucked: boolean;
   /**
    * The island is out only for the cursor (collapsed, sliding back once it leaves).
    * A cursor that comes back before it has slid back opens the panel too.
@@ -26,6 +28,8 @@ type TuckedHoverOptions = {
   onPeek: () => void;
   /** Opens the current page. */
   onOpen: () => void;
+  /** Opens on an explicit click, without waiting for the hover or slide timer. */
+  onClickOpen: () => void;
   /** Game mode: the cursor on a tucked island does nothing at all. */
   blocked: boolean;
   /** The island was tucked so that it slides back once the cursor leaves. */
@@ -48,17 +52,37 @@ export function useTuckedHoverOpen(options: TuckedHoverOptions) {
     window.clearTimeout(openTimerRef.current);
   }, [options.clickToOpen, options.hoverDwellDelayMs]);
 
-  const scheduleOpen = useCallback((forceOpen = false) => {
+  const scheduleOpen = useCallback(() => {
     window.clearTimeout(openTimerRef.current);
-    if (!forceOpen && !optionsRef.current.opensPanel) return;
+    if (!optionsRef.current.opensPanel) return;
     openTimerRef.current = window.setTimeout(() => {
       // The page sees the cursor before the native hover event arrives.
-      if (!forceOpen && !hoveringRef.current && !document.querySelector(".island:hover")) return;
-      const { onOpen, retractsAfterPeek, resumePeek } = optionsRef.current;
+      if (!hoveringRef.current && !document.querySelector(".island:hover")) return;
+      const { blocked, onOpen, retractsAfterPeek, resumePeek } = optionsRef.current;
+      if (blocked) return;
       onOpen();
       if (retractsAfterPeek) resumePeek();
     }, Math.max(optionsRef.current.delayMs, MIN_OPEN_DELAY_MS));
   }, []);
+
+  const handleHover = useCallback(() => {
+    const { isTucked, blocked, clickToOpen, hoverDwellDelayMs = 0 } = optionsRef.current;
+    if (!isTucked || clickToOpen) return;
+    if (blocked) {
+      logDiagnostic("island", "peek_blocked", { reason: "game_mode" });
+      return;
+    }
+    window.clearTimeout(dwellTimerRef.current);
+    const reveal = () => {
+      const latest = optionsRef.current;
+      if (!latest.isTucked || latest.blocked || latest.clickToOpen) return;
+      if (hoverDwellDelayMs > 0 && !hoveringRef.current && !document.querySelector(".island:hover")) return;
+      latest.onPeek();
+      scheduleOpen();
+    };
+    if (hoverDwellDelayMs <= 0) reveal();
+    else dwellTimerRef.current = window.setTimeout(reveal, hoverDwellDelayMs);
+  }, [scheduleOpen]);
 
   useEffect(() => {
     let didCancel = false;
@@ -69,7 +93,9 @@ export function useTuckedHoverOpen(options: TuckedHoverOptions) {
         window.clearTimeout(dwellTimerRef.current);
         window.clearTimeout(openTimerRef.current);
       }
-      // Back on an island that has not slid away yet: it will not get a tucked mouse-enter.
+      // WebView can miss mouseenter when Windows turns off click-through under the cursor.
+      else if (optionsRef.current.isTucked) handleHover();
+      // Returning to an island that has not slid away does not fire a tucked mouseenter.
       else if (optionsRef.current.isPeeking && !optionsRef.current.clickToOpen) scheduleOpen();
     })
       .then((next) => {
@@ -83,33 +109,14 @@ export function useTuckedHoverOpen(options: TuckedHoverOptions) {
       window.clearTimeout(dwellTimerRef.current);
       window.clearTimeout(openTimerRef.current);
     };
-  }, [scheduleOpen]);
-
-  const handleHover = useCallback(() => {
-    if (optionsRef.current.blocked) {
-      logDiagnostic("island", "peek_blocked", { reason: "game_mode" });
-      return;
-    }
-    if (optionsRef.current.clickToOpen) return;
-    window.clearTimeout(dwellTimerRef.current);
-    const delay = optionsRef.current.hoverDwellDelayMs ?? 0;
-    const reveal = () => {
-      if (optionsRef.current.blocked) return;
-      if (delay > 0 && !hoveringRef.current && !document.querySelector(".island:hover")) return;
-      optionsRef.current.onPeek();
-      scheduleOpen();
-    };
-    if (delay <= 0) reveal();
-    else dwellTimerRef.current = window.setTimeout(reveal, delay);
-  }, [scheduleOpen]);
+  }, [handleHover, scheduleOpen]);
 
   const handleClick = useCallback(() => {
-    if (optionsRef.current.blocked || !optionsRef.current.clickToOpen) return;
+    if (optionsRef.current.blocked) return;
     window.clearTimeout(dwellTimerRef.current);
     window.clearTimeout(openTimerRef.current);
-    optionsRef.current.onPeek();
-    scheduleOpen(true);
-  }, [scheduleOpen]);
+    optionsRef.current.onClickOpen();
+  }, []);
 
   return { handleHover, handleClick };
 }

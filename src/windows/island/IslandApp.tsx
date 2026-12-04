@@ -270,7 +270,6 @@ export function IslandApp() {
         onTuck={tuckIsland}
         onContextTuck={minimizeToEdge}
         onReveal={tuckedHover.hoverTucked}
-        clickTuckedToOpen={game.browserOnIslandMonitor && settings.browserAutoTuckClickToOpen}
         onClickTucked={tuckedHover.clickTucked}
         onPageChange={setPage}
       >

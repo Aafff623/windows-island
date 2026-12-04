@@ -52,9 +52,11 @@ function Harness() {
     delayMs: HOVER_DELAY_MS,
     hoverDwellDelayMs: browserHoverDelay,
     clickToOpen,
+    isTucked: navigation.isTucked,
     isPeeking: navigation.isPeeking && navigation.mode === "collapsed",
     onPeek: navigation.peekIsland,
     onOpen: () => navigation.openIslandPage("todo", "hover"),
+    onClickOpen: () => navigation.openIslandPage("todo"),
     blocked: false,
     retractsAfterPeek: navigation.retractsAfterPeek,
     resumePeek: navigation.resumePeek,
@@ -94,12 +96,23 @@ async function runChecks() {
 
     // Click mode: a minimized island only slides out, and back once the cursor leaves.
     await act(async () => island.minimizeToEdge());
+    // The native hit test can report entry before WebView delivers mouseenter after the
+    // click-through window starts accepting the cursor. The clickable edge must still react.
+    await hover(true);
+    await wait(30);
+    check(state() === "collapsed/out" && island.isPeeking, "native hover alone reveals the minimized island immediately");
+    await hover(false);
+    await wait(450);
+    check(state() === "collapsed/tucked", "native hover alone retracts the island after leaving");
     await arrive();
     await wait(400);
     check(state() === "collapsed/out" && island.isPeeking, "点击展开：鼠标移上去只露出岛屿，不展开面板");
     await hover(false);
     await wait(450);
     check(state() === "collapsed/tucked", "点击展开：鼠标移开后岛屿收回边缘");
+    await act(async () => clickTucked());
+    check(state() === "expanded/out", "直接单击贴边岛屿立即展开，不用等悬停或动画");
+    await act(async () => island.minimizeToEdge());
 
     // Hover mode: slides out at once and opens the panel once the cursor stays, one step.
     await act(async () => setOpensPanel(true));
@@ -153,7 +166,6 @@ async function runChecks() {
     await wait(2_700);
     check(state() === "collapsed/tucked", "点击展开模式下鼠标停留不会展开浏览器贴边岛屿");
     await act(async () => clickTucked());
-    await wait(350);
     check(state() === "expanded/out", "点击展开模式下单击贴边岛屿会打开面板");
     await act(async () => { setClickToOpen(false); setBrowserHoverDelay(0); island.minimizeToEdge(); });
 

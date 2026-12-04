@@ -32,6 +32,7 @@ export function useIslandHover({ settings, navigation, quiet, browserOnIslandMon
     () => openEnabledPage(namesAgent ? "agents" : page, "hover"),
     [namesAgent, openEnabledPage, page],
   );
+  const clickCurrentPage = useCallback(() => openEnabledPage(page), [openEnabledPage, page]);
   const collapseOnHoverLeave = useCallback(() => collapseIsland("hover_leave"), [collapseIsland]);
   useHoverExpand({
     enabled: settings.expandTrigger === "hover" && !quiet,
@@ -53,9 +54,11 @@ export function useIslandHover({ settings, navigation, quiet, browserOnIslandMon
     delayMs: settings.hoverExpandDelayMs,
     hoverDwellDelayMs: browserOnIslandMonitor ? settings.browserAutoTuckDelaySeconds * 1_000 : 0,
     clickToOpen: browserOnIslandMonitor && settings.browserAutoTuckClickToOpen,
+    isTucked,
     isPeeking: isPeeking && mode === "collapsed",
     onPeek: peekIsland,
     onOpen: openCurrentPage,
+    onClickOpen: clickCurrentPage,
     blocked: quiet,
     retractsAfterPeek,
     resumePeek,

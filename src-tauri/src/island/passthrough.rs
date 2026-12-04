@@ -32,9 +32,7 @@ pub(crate) fn start_cursor_passthrough_loop(window: WebviewWindow) {
         let hwnd = window.hwnd().ok();
 
         loop {
-            // Hidden (tray) or mid-slide: the window is not under the cursor in any meaningful
-            // way. A slide moves it out from under a cursor that has not moved, which must not
-            // read as leaving (peek, retract, peek again). Based on a contributor patch.
+            // A hidden tray window cannot receive hover or clicks.
             if let Some(hwnd) = hwnd {
                 if !win32::window::is_visible(hwnd) {
                     if !ignoring_cursor && window.set_ignore_cursor_events(true).is_ok() {
@@ -48,11 +46,8 @@ pub(crate) fn start_cursor_passthrough_loop(window: WebviewWindow) {
                     thread::sleep(Duration::from_millis(40));
                     continue;
                 }
-                if is_position_animating() {
-                    thread::sleep(Duration::from_millis(12));
-                    continue;
-                }
             }
+            let sliding = hwnd.is_some() && is_position_animating();
             // A press that started on the island (selecting text, dragging a slider or a
             // scrollbar) keeps the window taking the mouse until it is released: passing clicks
             // through mid-drag ended the gesture and dropped the selection being made.
@@ -60,10 +55,12 @@ pub(crate) fn start_cursor_passthrough_loop(window: WebviewWindow) {
                 || (!ignoring_cursor && win32::input::is_left_button_down());
             // Between the tucked line and the island that slid out from it the cursor still
             // counts as hovering, but clicks keep falling through (corridor.rs).
-            let in_corridor = hwnd.is_some_and(|hwnd| corridor_hit(&mut corridor, hwnd, in_shape));
+            let in_corridor = !sliding && hwnd.is_some_and(|hwnd| corridor_hit(&mut corridor, hwnd, in_shape));
             let in_hover_band = was_inside && !in_shape && !in_corridor
                 && hwnd.is_some_and(cursor_in_expanded_hover_band);
-            let is_inside = in_shape || in_corridor || in_hover_band;
+            // Keep the hover and the armed corridor through a slide. Click-through still uses
+            // the real window position each tick, so a moving island can accept a quick click.
+            let is_inside = in_shape || in_corridor || in_hover_band || (sliding && was_inside);
             let should_ignore = !in_shape;
 
             if should_ignore != ignoring_cursor

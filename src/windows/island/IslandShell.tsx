@@ -104,8 +104,7 @@ type IslandShellProps = {
   /** Right click on the collapsed island: tucks it to the edge like the minus button (tuckRules.ts). */
   onContextTuck: () => void;
   onReveal: () => void;
-  clickTuckedToOpen?: boolean;
-  onClickTucked?: () => void;
+  onClickTucked: () => void;
   onPageChange: (page: IslandPage) => void;
   children: ReactNode;
 };
@@ -173,7 +172,6 @@ export function IslandShell({
   onTuck,
   onContextTuck,
   onReveal,
-  clickTuckedToOpen = false,
   onClickTucked,
   onPageChange,
   children,
@@ -228,11 +226,13 @@ export function IslandShell({
       className={className}
       aria-label={collapsedLabel}
       onClick={(event) => {
-        if (isTucked && clickTuckedToOpen) {
-          onClickTucked?.();
+        if (isTucked) {
+          onClickTucked();
           return;
         }
-        if (!isExpanded && event.target === event.currentTarget) {
+        // During a peek, a click on the strip can land on the shell before the bar is visible.
+        if (!isExpanded && (event.target === event.currentTarget
+          || (event.target instanceof Element && event.target.matches(".island__surface, .island__surface-contents")))) {
           onOpenPage(page);
         }
       }}
