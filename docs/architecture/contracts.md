@@ -333,5 +333,6 @@ Antigravity 额度缓存升级为版本 2，在原字段外增加 `fiveHour`、`
 - `get_message_source_status`：返回六个桌面消息源的 `{ source, running }`。`detect_message_client(source)` 返回该桌面客户端是否运行或拥有可检测的安装入口；邮箱连接状态由 IMAP 服务提供。
 - 文件传输历史：`app_data_dir()/file-transfer/history.json` 保存最近 50 条记录，状态为 `completed | failed | cancelled`，文件列表只含实际传成的文件。已落盘文件以 CF_HDROP 文件列表写入剪贴板。`reveal_file_transfer_path`、`open_file_transfer_receive_dir`、`copy_file_transfer_paths_to_clipboard` 提供查看和手动复制。
 - 文件传输命令：`get_file_transfer_state`、`enqueue_file_transfer_paths`、`remove_file_transfer_item`、`clear_file_transfer_queue`、`refresh_file_transfer_devices`、`send_file_transfer`、`cancel_file_transfer_send`、`cancel_file_transfer_receive`、`answer_file_transfer_receive`、`set_file_transfer_settings`、`open_file_receive_window`。`answer_file_transfer_receive` 的可选参数 `fileIds` 和 `receiveDir` 只作用于本次接收。事件 `file-transfer-changed` 携带完整快照，按 `revision` 判定新旧，接收进度为所选文件的总字节数。新接收历史的 `id` 与接收 `sessionId` 一致。
+- `set_file_receive_window_theme(dark)` 只允许收件窗口调用，更新原生标题栏与窗口底色。
 - 文件传输身份与设置：`app_data_dir()/file-transfer/identity.json`（证书、私钥、fingerprint）与 `settings.json`（alias、port、receiveDir）。默认接收目录为 Downloads/AI Native Island。快照的 `configuredPort` 是保存的端口，`port` 是监听端口。默认 53317，占用时由系统分配端口。设备名和端口重启后生效。
 - LocalSend 协议与 TLS 由 `src-tauri/vendor/localsend-core` 负责，Windows 安装包包含 Apache-2.0 许可。发送端为 HTTPS 对端校验证书指纹。接收端关闭网页分享，使用 Core 要求客户端证书的 HTTPS 模式。

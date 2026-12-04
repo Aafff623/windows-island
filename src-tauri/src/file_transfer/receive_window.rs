@@ -1,14 +1,15 @@
 use std::sync::{Arc, Mutex};
 
 use tauri::{
-    Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
-    WindowEvent,
+    window::Color, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder, WindowEvent,
 };
 
 use super::{answer_receive, receiving, snapshot, Service};
 use crate::{system::window_focus, win32::window};
 
 const LABEL: &str = "transfer-receive";
+const WIDTH: f64 = 512.0;
 static OPEN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 static SHOWN_SESSION: Mutex<Option<String>> = Mutex::new(None);
 
@@ -31,11 +32,12 @@ pub(super) async fn open(service: &Arc<Service>, expected: Option<&str>) -> Resu
             .flatten()
         })
         .or_else(|| app.primary_monitor().ok().flatten());
+    let height = preferred_height(request.files.len());
     let existing = app.get_webview_window(LABEL);
     let created = existing.is_none();
     let dialog = match existing {
         Some(dialog) => dialog,
-        None => prepare(service)?,
+        None => prepare(service, height)?,
     };
     if snapshot(service)?
         .receive
@@ -48,8 +50,8 @@ pub(super) async fn open(service: &Arc<Service>, expected: Option<&str>) -> Resu
     }
     if let Some(monitor) = monitor {
         let area = monitor.work_area();
-        let width = (512.0 * monitor.scale_factor()).round() as u32;
-        let height = (494.0 * monitor.scale_factor()).round() as u32;
+        let width = (WIDTH * monitor.scale_factor()).round() as u32;
+        let height = (height * monitor.scale_factor()).round() as u32;
         dialog
             .set_position(centered(
                 area.position,
@@ -68,9 +70,6 @@ pub(super) async fn open(service: &Arc<Service>, expected: Option<&str>) -> Resu
             .set_position(centered(area.position, area.size, outer))
             .map_err(|error| error.to_string())?;
     }
-    dialog
-        .set_always_on_top(true)
-        .map_err(|error| error.to_string())?;
     dialog.unminimize().map_err(|error| error.to_string())?;
     dialog
         .set_always_on_top(!request.accepted)
@@ -88,14 +87,34 @@ pub(super) fn receiving_started(service: &Service) {
     }
 }
 
-fn prepare(service: &Arc<Service>) -> Result<WebviewWindow, String> {
+fn preferred_height(files: usize) -> f64 {
+    336.0 + files.saturating_sub(1).min(4) as f64 * 40.0
+}
+
+pub(super) fn set_theme(window: &WebviewWindow, dark: bool) -> Result<(), String> {
+    if window.label() != LABEL {
+        return Err("Only the receive window can set its appearance.".into());
+    }
+    let hwnd = window.hwnd().map_err(|error| error.to_string())?;
+    crate::win32::window::set_dark_title_bar(hwnd, dark);
+    let color = if dark {
+        Color(0x17, 0x19, 0x1d, 0xff)
+    } else {
+        Color(0xf3, 0xf3, 0xf6, 0xff)
+    };
+    window
+        .set_background_color(Some(color))
+        .map_err(|error| error.to_string())
+}
+
+fn prepare(service: &Arc<Service>, height: f64) -> Result<WebviewWindow, String> {
     let dialog = WebviewWindowBuilder::new(
         &service.app,
         LABEL,
         WebviewUrl::App("index.html?window=transfer-receive".into()),
     )
     .title("AI Native Island")
-    .inner_size(512.0, 494.0)
+    .inner_size(WIDTH, height)
     .visible(false)
     .focused(false)
     .build()
@@ -155,4 +174,10 @@ mod tests {
             PhysicalPosition::new(-1216, 310)
         );
     }
+}
+#[test]
+fn one_file_stays_compact_and_large_batches_have_a_height_limit() {
+    assert_eq!(preferred_height(1), 336.0);
+    assert_eq!(preferred_height(2), 376.0);
+    assert_eq!(preferred_height(100), preferred_height(5));
 }

@@ -12,9 +12,12 @@ import { TransferReceiveWindow } from "../../src/windows/transfer-receive/Transf
 
 const query = new URLSearchParams(location.search);
 const preview = query.has("preview");
+const receiptPreview = query.get("receipt");
 Object.assign(globalThis, { isTauri: true, IS_REACT_ACT_ENVIRONMENT: true });
 localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
-document.documentElement.dataset.theme = query.get("theme") === "light" ? "light" : "dark";
+const theme = query.get("theme") === "light" ? "light" : "dark";
+localStorage.setItem("fly-island-settings", JSON.stringify({ colorScheme: theme }));
+document.documentElement.dataset.theme = theme;
 const fixture = document.getElementById("fixture")!;
 const results = document.getElementById("results")!;
 const root = createRoot(fixture);
@@ -80,6 +83,30 @@ function check(pass: boolean, text: string) {
 }
 
 async function run() {
+  if (receiptPreview) {
+    const count = receiptPreview === "batch" ? 12 : 1;
+    const incoming = Array.from({ length: count }, (_, index) => ({
+      id: `file-${index}`,
+      name: index === 1 ? "2026 年度资料归档与交付记录（已核对）-超长文件名示例.pdf" : `传输资料-${index + 1}.jpg`,
+      size: 886_784 + index * 8_192,
+    }));
+    const totalBytes = incoming.reduce((sum, file) => sum + file.size, 0);
+    snapshot = { ...snapshot, receive: {
+      sessionId: "preview", senderAlias: "随身手机", senderModel: "Vivo", senderDeviceType: "Mobile",
+      totalBytes, accepted: receiptPreview === "complete", receivedBytes: 0, files: incoming,
+    } };
+    await act(async () => { root.render(<I18nProvider><TransferReceiveWindow /></I18nProvider>); });
+    if (receiptPreview === "complete") {
+      await act(async () => {
+        snapshot = { ...snapshot, revision: 2, receive: null, history: [{
+          id: "preview", direction: "receive", peer: "随身手机", totalBytes, finishedAt: Date.now(), outcome: "completed",
+          files: incoming.map(({ name, size }) => ({ name, size, path: `D:\\Received\\${name}` })),
+        }] };
+        await emit(FILE_TRANSFER_CHANGED_EVENT, snapshot);
+      });
+    }
+    return;
+  }
   await act(async () => {
     root.render(<I18nProvider><TransferPanel shelf={shelf} isDropTarget={false} revealOnDoubleClick={false} /></I18nProvider>);
   });
@@ -163,7 +190,8 @@ async function run() {
     && fixture.textContent!.includes("已保存"), "settings show feedback after saving");
 
   const request = {
-    sessionId: "incoming", senderAlias: "随身手机", senderModel: "Android", accepted: false, receivedBytes: 0, totalBytes: 500,
+    sessionId: "incoming", senderAlias: "随身手机", senderModel: "Android", senderDeviceType: "Mobile",
+    accepted: false, receivedBytes: 0, totalBytes: 500,
     files: [{ id: "incoming-file", name: "handoff.md", size: 400 }, { id: "skipped", name: "skip.txt", size: 100 }],
   };
   await click("局域网设置");
@@ -179,11 +207,13 @@ async function run() {
   check(calls.some(({ command }) => command === "open_file_receive_window"), "the LAN page can refocus the independent receive window");
   await act(async () => { root.render(<I18nProvider><TransferReceiveWindow /></I18nProvider>); });
   check(fixture.textContent!.includes("随身手机") && fixture.textContent!.includes("Android")
-    && fixture.textContent!.includes("handoff.md") && button("接收").isConnected && button("拒绝").isConnected,
+    && Boolean(fixture.querySelector(".lucide-smartphone")) && fixture.textContent!.includes("handoff.md")
+    && calls.some(({ command, args }) => command === "set_file_receive_window_theme" && args.dark === (theme === "dark"))
+    && button("接收").isConnected && button("拒绝").isConnected,
   "the independent receive window shows the sender, files and both decisions");
   await act(async () => { fixture.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[1].click(); });
   dialogResult = "D:\\Selected";
-  await click("接收目录");
+  await click("更改目录");
   await click("接收");
   const accepted = calls.find(({ command, args }) => command === "answer_file_transfer_receive" && args.accepted);
   check(accepted?.args.receiveDir === "D:\\Selected" && JSON.stringify(accepted?.args.fileIds) === '["incoming-file"]'
@@ -193,11 +223,34 @@ async function run() {
     files: [{ name: "handoff.md", path: "D:\\Selected\\handoff.md", size: 400 }],
   }] };
   await act(async () => { await emit(FILE_TRANSFER_CHANGED_EVENT, snapshot); });
-  check(fixture.textContent!.includes("接收完成") && button("在文件夹中显示").isConnected, "the matching completion opens the saved-file location");
+  check(fixture.querySelector("h1")?.textContent === "接收完成" && !fixture.textContent!.includes("收到文件请求")
+    && fixture.textContent!.includes("handoff.md") && button("在文件夹中显示").isConnected,
+  "completion replaces the request heading and keeps the saved file visible");
+  await click("复制文件");
+  check(calls.some(({ command, args }) => command === "copy_file_transfer_paths_to_clipboard"
+    && JSON.stringify(args.paths) === '["D:\\\\Selected\\\\handoff.md"]') && button("已复制").isConnected,
+  "copy uses only the actual saved files and confirms success in place");
+  const batchId = "batch";
+  const saved = request.files.map(({ name, size }) => ({ name, size, path: `D:\\Selected\\${name}` }));
+  await act(async () => {
+    snapshot = { ...snapshot, revision: snapshot.revision + 1, receive: { ...request, sessionId: batchId, accepted: true } };
+    await emit(FILE_TRANSFER_CHANGED_EVENT, snapshot);
+  });
+  await act(async () => {
+    snapshot = { ...snapshot, revision: snapshot.revision + 1, receive: null, history: [{
+      ...snapshot.history[0], id: batchId, files: saved, totalBytes: request.totalBytes,
+    }] };
+    await emit(FILE_TRANSFER_CHANGED_EVENT, snapshot);
+  });
+  await click("复制文件");
+  const copies = calls.filter(({ command }) => command === "copy_file_transfer_paths_to_clipboard");
+  check(JSON.stringify(copies[copies.length - 1]?.args.paths) === JSON.stringify(saved.map(({ path }) => path))
+    && fixture.querySelectorAll(".transfer-receive__files li").length === 2,
+  "batch completion keeps every file visible and copies the saved batch in one operation");
 }
 
 void run().catch((error: unknown) => { checks.push(`FAIL ${String(error)}`); }).finally(() => {
-  if (preview) return;
+  if (preview || receiptPreview) return;
   results.textContent = checks.join("\n");
   document.documentElement.dataset.testResult = checks.some((line) => line.startsWith("FAIL")) ? "failed" : "passed";
 });

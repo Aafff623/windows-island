@@ -50,7 +50,7 @@ pub(super) async fn pump(service: Arc<Service>, mut events: mpsc::Receiver<Serve
         match event {
             ServerEventV2::Register { ip, info } => observe_registration(&service, &ip, &info),
             ServerEventV2::PrepareUpload { session_id, info, files, decision_tx, .. } => {
-                on_prepare(&service, session_id, info.alias, info.device_model, files, decision_tx);
+                on_prepare(&service, session_id, info, files, decision_tx);
             }
             ServerEventV2::FileUpload { session_id, file_id, file, target_tx } => {
                 on_file(&service, session_id, file_id, file, target_tx);
@@ -105,8 +105,7 @@ pub(super) async fn cancel_receive(service: &Service, id: &str) -> bool {
 fn on_prepare(
     service: &Arc<Service>,
     session_id: String,
-    sender_alias: String,
-    sender_model: Option<String>,
+    info: localsend::http::dto_v2::RegisterDtoV2,
     files: HashMap<String, FileDto>,
     decision: oneshot::Sender<PrepareUploadDecisionV2>,
 ) {
@@ -122,7 +121,8 @@ fn on_prepare(
     files.sort_by_key(|file| file.name.to_lowercase());
     let total_bytes = files.iter().map(|file| file.size).fold(0, u64::saturating_add);
     state.receive = Some(ReceiveSession {
-        view: ReceiveRequestView { session_id: session_id.clone(), sender_alias, sender_model,
+        view: ReceiveRequestView { session_id: session_id.clone(), sender_alias: info.alias, sender_model: info.device_model,
+            sender_device_type: info.device_type.map(|kind| format!("{kind:?}")),
             receive_dir: state.settings.receive_dir.clone(), files, total_bytes, accepted: false, received_bytes: 0 },
         directory: PathBuf::from(&state.settings.receive_dir),
         decision: Some(decision),

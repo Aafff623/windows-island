@@ -964,6 +964,8 @@ const es: Translations = {
     networkRestart: 'Reinicia la aplicación para aplicar el nombre y el puerto.',
     cancelReceive: 'Cancelar recepción',
     receiveDir: 'Carpeta de recepción',
+    changeReceiveDir: "Cambiar carpeta",
+    copyFiles: "Copiar archivos",
     saveSettings: 'Guardar ajustes',
     settingsLabel: 'Ajustes de red local',
     settingsSaved: 'Guardado; reinicia la app para aplicar el puerto y el nombre',

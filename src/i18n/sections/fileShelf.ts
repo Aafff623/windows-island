@@ -59,6 +59,8 @@ export type FileShelfText = {
   networkRestart: string;
   cancelReceive: string;
   receiveDir: string;
+  changeReceiveDir: string;
+  copyFiles: string;
   saveSettings: string;
   settingsLabel: string;
   settingsSaved: string;
@@ -146,6 +148,8 @@ export const zhCN: FileShelfText = {
   networkRestart: "设备名和端口在重启应用后生效。",
   cancelReceive: "取消接收",
   receiveDir: "接收目录",
+  changeReceiveDir: "更改目录",
+  copyFiles: "复制文件",
   saveSettings: "保存设置",
   settingsLabel: "局域网设置",
   settingsSaved: "已保存，重启应用后端口和名称生效",
@@ -238,6 +242,8 @@ Remove this note from the shelf once you have read it; it will not come back.
   networkRestart: "Restart the app to apply the device name and port.",
   cancelReceive: "Cancel receiving",
   receiveDir: "Receive folder",
+  changeReceiveDir: "Change folder",
+  copyFiles: "Copy files",
   saveSettings: "Save settings",
   settingsLabel: "LAN settings",
   settingsSaved: "Saved; restart the app to apply the port and name",

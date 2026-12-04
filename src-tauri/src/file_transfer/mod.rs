@@ -69,6 +69,7 @@ pub struct ReceiveRequestView {
     pub session_id: String,
     pub sender_alias: String,
     pub sender_model: Option<String>,
+    pub sender_device_type: Option<String>,
     pub receive_dir: String,
     pub files: Vec<ReceiveFileView>,
     pub total_bytes: u64,
@@ -322,6 +323,11 @@ pub async fn open_file_receive_window() -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn set_file_receive_window_theme(window: tauri::WebviewWindow, dark: bool) -> Result<(), String> {
+    receive_window::set_theme(&window, dark)
+}
+
+#[tauri::command]
 pub async fn set_file_transfer_settings(alias: String, port: u16, receive_dir: String) -> Result<FileTransferSnapshot, String> {
     let service = service()?;
     let alias = alias.trim();
@@ -462,6 +468,7 @@ macro_rules! tauri_commands {
             crate::file_transfer::cancel_file_transfer_receive,
             crate::file_transfer::answer_file_transfer_receive,
             crate::file_transfer::open_file_receive_window,
+            crate::file_transfer::set_file_receive_window_theme,
             crate::file_transfer::set_file_transfer_settings,
             crate::file_transfer::reveal_file_transfer_path,
             crate::file_transfer::open_file_transfer_receive_dir,

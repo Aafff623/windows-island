@@ -964,6 +964,8 @@ const ja: Translations = {
     networkRestart: 'デバイス名とポートはアプリの再起動後に反映されます。',
     cancelReceive: '受信をキャンセル',
     receiveDir: '受信フォルダー',
+    changeReceiveDir: "フォルダーを変更",
+    copyFiles: "ファイルをコピー",
     saveSettings: '設定を保存',
     settingsLabel: 'LAN 設定',
     settingsSaved: '保存しました。ポートと名前はアプリ再起動後に反映されます',

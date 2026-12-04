@@ -1,19 +1,88 @@
 import { useEffect, useState } from "react";
+import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
-import { ArrowDownToLine, Check, File, FolderOpen, Monitor } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, Check, CircleAlert, Copy, File, FolderOpen, Monitor, Smartphone } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { formatBytes } from "../../utils/bytes";
 import { useDocumentTheme, useStoredTheme } from "../../features/appearance/useDocumentTheme";
 import { useFileTransfer } from "../../features/file-transfer/useFileTransfer";
-import type { ReceiveRequest } from "../../features/file-transfer/api";
+import { setFileReceiveWindowTheme, type ReceiveFile, type ReceiveRequest, type TransferRecord } from "../../features/file-transfer/api";
 import "./TransferReceiveWindow.css";
 
-function IncomingFiles({ request, transfer, close }: {
-  request: ReceiveRequest;
-  transfer: ReturnType<typeof useFileTransfer>;
-  close: () => Promise<void>;
+type Transfer = ReturnType<typeof useFileTransfer>;
+type WindowClose = () => Promise<void>;
+
+function ReceiptHeader({ title, sender, model, mobile, state = "incoming" }: {
+  title: string;
+  sender?: string;
+  model?: string | null;
+  mobile?: boolean;
+  state?: "incoming" | "success" | "stopped";
 }) {
+  const Icon = state === "success" ? Check : state === "stopped" ? CircleAlert : ArrowDownToLine;
+  const Device = mobile ? Smartphone : Monitor;
+  return (
+    <header className="transfer-receive__header" data-state={state}>
+      <span className="transfer-receive__mark"><Icon size={21} aria-hidden="true" /></span>
+      <div>
+        <h1 id="transfer-receive-title">{title}</h1>
+        {sender && <p className="transfer-receive__sender"><Device size={14} aria-hidden="true" />
+          <span>{sender}</span>{model && <small>{model}</small>}
+        </p>}
+      </div>
+    </header>
+  );
+}
+
+function FileList({ files, count, size, selection }: {
+  files: ReceiveFile[];
+  count: number;
+  size: number;
+  selection?: { excluded: ReadonlySet<string>; disabled: boolean; toggle: (id: string, checked: boolean) => void };
+}) {
+  const t = useTranslation().fileShelf;
+  const visibleCount = selection && count !== files.length ? t.selectedCount(count) : t.fileCount(count);
+  return (
+    <section className="transfer-receive__inventory" aria-label={t.fileCount(files.length)}>
+      <div className="transfer-receive__summary">
+        <strong aria-live={selection ? "polite" : undefined}>{visibleCount}</strong>
+        {(files.length > 1 || count === 0) && <span>{formatBytes(size)}</span>}
+      </div>
+      <ul className="transfer-receive__files" tabIndex={files.length > 4 ? 0 : undefined}>
+        {files.map((file) => (
+          <li key={file.id}>
+            {selection ? (
+              <label className="transfer-receive__file" data-included={!selection.excluded.has(file.id)}>
+                <input type="checkbox" checked={!selection.excluded.has(file.id)} disabled={selection.disabled}
+                  aria-label={file.name} onChange={(event) => selection.toggle(file.id, event.currentTarget.checked)} />
+                <File size={15} aria-hidden="true" /><span>{file.name}</span><small>{formatBytes(file.size)}</small>
+              </label>
+            ) : (
+              <div className="transfer-receive__file">
+                <File size={15} aria-hidden="true" /><span>{file.name}</span><small>{formatBytes(file.size)}</small>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ReceiveFolder({ directory, onChange, busy }: { directory: string; onChange?: () => void; busy?: boolean }) {
+  const t = useTranslation().fileShelf;
+  return (
+    <div className="transfer-receive__location">
+      <FolderOpen size={17} aria-hidden="true" />
+      <div><strong>{t.receiveDir}</strong><p title={directory}>{directory}</p></div>
+      {onChange && <button className="transfer-receive__quiet" type="button" aria-label={t.changeReceiveDir}
+        disabled={busy} onClick={onChange}>{t.changeReceiveDir}</button>}
+    </div>
+  );
+}
+
+function IncomingFiles({ request, transfer, close }: { request: ReceiveRequest; transfer: Transfer; close: WindowClose }) {
   const t = useTranslation().fileShelf;
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set());
   const [destination, setDestination] = useState<string>();
@@ -36,91 +105,109 @@ function IncomingFiles({ request, transfer, close }: {
     }
   };
   return <>
-    <div className="transfer-receive__sender">
-      <span className="transfer-receive__sender-icon"><Monitor size={28} aria-hidden="true" /></span>
-      <div><h2>{request.senderAlias}</h2>{request.senderModel && <p>{request.senderModel}</p>}</div>
-    </div>
-    <div className="transfer-receive__summary"><strong>{t.fileCount(selected.length)}</strong><span>{formatBytes(total)}</span></div>
-    <ul className="transfer-receive__files">
-      {request.files.map((file) => (
-        <li key={file.id}>
-          <label>
-            {!request.accepted && <input type="checkbox" checked={!excluded.has(file.id)} disabled={busy} onChange={(event) => {
-              const checked = event.currentTarget.checked;
-              setExcluded((current) => {
-                const next = new Set(current);
-                if (checked) next.delete(file.id);
-                else next.add(file.id);
-                return next;
-              });
-            }} />}
-            <File size={15} aria-hidden="true" /><span>{file.name}</span><small>{formatBytes(file.size)}</small>
-          </label>
-        </li>
-      ))}
-    </ul>
-    <div className="transfer-receive__directory">
-      <span title={directory}>{directory}</span>
-      {!request.accepted && <button className="transfer-receive__secondary" type="button" onClick={() => void pickDirectory()} disabled={busy}>
-        <FolderOpen size={15} aria-hidden="true" />{t.receiveDir}
-      </button>}
-    </div>
+    <ReceiptHeader title={request.accepted ? t.receiving : t.incoming} sender={request.senderAlias}
+      model={request.senderModel} mobile={request.senderDeviceType === "Mobile"} />
+    <FileList files={request.files} count={selected.length} size={total} selection={request.accepted ? undefined : {
+      excluded, disabled: busy, toggle: (id, checked) => setExcluded((current) => {
+        const next = new Set(current);
+        if (checked) next.delete(id);
+        else next.add(id);
+        return next;
+      }),
+    }} />
+    {request.accepted && <div className="transfer-receive__progress" role="status">
+      <strong>{t.receivedOf(formatBytes(request.receivedBytes), formatBytes(request.totalBytes))}</strong>
+      <progress aria-label={t.receiving} value={request.receivedBytes} max={request.totalBytes || 1} />
+    </div>}
     {(directoryError || transfer.error) && <p className="transfer-receive__error" role="alert">{directoryError || transfer.error}</p>}
-    {request.accepted ? <>
-      <div className="transfer-receive__progress" role="status">
-        <div><strong>{t.receiving}</strong><span>{t.receivedOf(formatBytes(request.receivedBytes), formatBytes(request.totalBytes))}</span></div>
-        <progress aria-label={t.receiving} value={request.receivedBytes} max={request.totalBytes || 1} />
+    <footer className="transfer-receive__footer">
+      <ReceiveFolder directory={directory} busy={busy} onChange={request.accepted ? undefined : () => void pickDirectory()} />
+      <div className="transfer-receive__actions">
+        {request.accepted ? <button className="transfer-receive__quiet" type="button" disabled={busy}
+          onClick={() => void transfer.cancelReceive(request.sessionId)}>{t.cancelReceive}</button> : <>
+          <button className="transfer-receive__quiet" type="button" disabled={busy}
+            onClick={() => void transfer.answer(request.sessionId, false).then((ok) => { if (ok) return close(); })}>{t.decline}</button>
+          <button className="transfer-receive__primary" type="button" disabled={busy || selected.length === 0}
+            onClick={() => void transfer.answer(request.sessionId, true, selected.map(({ id }) => id), destination)}>
+            <ArrowDownToLine size={16} aria-hidden="true" />{t.accept}
+          </button>
+        </>}
       </div>
-      <footer><button className="transfer-receive__secondary" type="button" disabled={busy}
-        onClick={() => void transfer.cancelReceive(request.sessionId)}>{t.cancelReceive}</button></footer>
-    </> : <footer>
-      <button className="transfer-receive__secondary" type="button" disabled={busy}
-        onClick={() => void transfer.answer(request.sessionId, false).then((ok) => { if (ok) return close(); })}>{t.decline}</button>
-      <button className="transfer-receive__primary" type="button" disabled={busy || selected.length === 0}
-        onClick={() => void transfer.answer(request.sessionId, true, selected.map(({ id }) => id), destination)}>
-        <Check size={16} aria-hidden="true" />{t.accept}
-      </button>
-    </footer>}
+    </footer>
+  </>;
+}
+
+function ReceiveResult({ result, transfer, close, model, mobile }: {
+  result: TransferRecord; transfer: Transfer; close: WindowClose; model?: string | null; mobile?: boolean;
+}) {
+  const t = useTranslation();
+  const text = t.fileShelf;
+  const [copied, setCopied] = useState(false);
+  const [openError, setOpenError] = useState("");
+  const firstFile = result.files[0];
+  const completed = result.outcome === "completed";
+  const outcome = completed ? text.receivedDone : result.outcome === "failed" ? text.failed : text.cancelled;
+  const directory = firstFile?.path.replace(/[^\\/]+$/, "");
+  return <>
+    <ReceiptHeader title={outcome} sender={result.peer} model={model} mobile={mobile} state={completed ? "success" : "stopped"} />
+    {firstFile && <FileList files={result.files.map((file) => ({ ...file, id: file.path }))}
+      count={result.files.length} size={result.totalBytes} />}
+    {(openError || transfer.error) && <p className="transfer-receive__error" role="alert">{openError || transfer.error}</p>}
+    <footer className="transfer-receive__footer">
+      {directory && <ReceiveFolder directory={directory} />}
+      <div className="transfer-receive__actions">
+        {firstFile && <button className="transfer-receive__quiet" type="button" disabled={transfer.busy}
+          onClick={() => { setCopied(false); void transfer.copyReceived(result.files.map(({ path }) => path)).then(setCopied); }}>
+          {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+          <span aria-live="polite">{copied ? text.copied : text.copyFiles}</span>
+        </button>}
+        <button className={firstFile ? "transfer-receive__quiet" : "transfer-receive__primary"} type="button"
+          onClick={() => void close()}>{t.common.close}</button>
+        {firstFile && <button className="transfer-receive__primary" type="button" onClick={() => {
+          setOpenError("");
+          void transfer.reveal(firstFile.path).catch((reason: unknown) => setOpenError(String(reason)));
+        }}><ArrowUpRight size={16} aria-hidden="true" />{text.revealInFolder}</button>}
+      </div>
+    </footer>
   </>;
 }
 
 export function TransferReceiveWindow() {
   const t = useTranslation();
   const text = t.fileShelf;
-  useDocumentTheme(useStoredTheme());
+  const scheme = useDocumentTheme(useStoredTheme());
   const transfer = useFileTransfer();
   const { receive, history, revision } = transfer.snapshot;
-  const [lastSessionId, setLastSessionId] = useState<string>();
+  const [lastRequest, setLastRequest] = useState<{ id: string; accepted: boolean; model?: string | null; mobile: boolean }>();
   const [windowError, setWindowError] = useState("");
-  const currentId = receive?.sessionId;
+  const id = receive?.sessionId;
+  const accepted = receive?.accepted ?? false;
+  const model = receive?.senderModel;
+  const mobile = receive?.senderDeviceType === "Mobile";
+  useEffect(() => { if (id) setLastRequest({ id, accepted, model, mobile }); }, [id, accepted, model, mobile]);
   useEffect(() => {
-    if (currentId) setLastSessionId(currentId);
-  }, [currentId]);
-  const result = lastSessionId ? history.find(({ id, direction }) => id === lastSessionId && direction === "receive") : undefined;
-  const firstFile = result?.files[0];
+    if (isTauri()) void setFileReceiveWindowTheme(scheme === "dark").catch((error: unknown) => {
+      console.error("Could not apply the incoming transfer window theme", error);
+    });
+  }, [scheme]);
+  const result = lastRequest && history.find(({ id, direction }) => id === lastRequest.id && direction === "receive");
+  const settling = lastRequest?.accepted && !result;
   const close = () => getCurrentWindow().close().catch((reason: unknown) => setWindowError(String(reason)));
   return (
-    <main className="transfer-receive" aria-label={text.incoming}>
-      <header><ArrowDownToLine size={22} aria-hidden="true" /><h1>{text.incoming}</h1></header>
-      {receive ? <IncomingFiles key={receive.sessionId} request={receive} transfer={transfer} close={close} /> : (
-        <>
-          <div className="transfer-receive__result" role="status">
-            <h2>{result?.outcome === "completed" ? text.receivedDone
-              : result?.outcome === "failed" ? text.failed : revision > 0 ? text.cancelled : text.serviceStarting}</h2>
-            {result && <p>{result.peer} · {text.fileCount(result.files.length)} · {formatBytes(result.totalBytes)}</p>}
-            {firstFile && <p>{firstFile.path}</p>}
-          </div>
-          {transfer.error && <p className="transfer-receive__error" role="alert">{transfer.error}</p>}
-          <footer>
-            {firstFile && <button className="transfer-receive__secondary" type="button"
-              onClick={() => void transfer.reveal(firstFile.path).catch((reason: unknown) => setWindowError(String(reason)))}>
-              <FolderOpen size={15} aria-hidden="true" />{text.revealInFolder}
-            </button>}
-            <button className="transfer-receive__primary" type="button" onClick={() => void close()}>{t.common.close}</button>
-          </footer>
-        </>
-      )}
-      {windowError && <p className="transfer-receive__error" role="alert">{windowError}</p>}
+    <main className="transfer-receive" aria-labelledby="transfer-receive-title">
+      <div className="transfer-receive__body">
+        {receive ? <IncomingFiles key={receive.sessionId} request={receive} transfer={transfer} close={close} />
+          : result ? <ReceiveResult key={result.id} result={result} transfer={transfer} close={close}
+            model={lastRequest?.model} mobile={lastRequest?.mobile} /> : <>
+            <ReceiptHeader title={settling ? text.receiving : revision > 0 ? text.cancelled : text.serviceStarting}
+              state={revision > 0 && !settling ? "stopped" : "incoming"} />
+            {transfer.error && <p className="transfer-receive__error" role="alert">{transfer.error}</p>}
+            <footer className="transfer-receive__footer"><div className="transfer-receive__actions">
+              <button className="transfer-receive__quiet" type="button" onClick={() => void close()}>{t.common.close}</button>
+            </div></footer>
+          </>}
+        {windowError && <p className="transfer-receive__error" role="alert">{windowError}</p>}
+      </div>
     </main>
   );
 }

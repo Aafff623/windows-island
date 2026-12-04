@@ -964,6 +964,8 @@ const ko: Translations = {
     networkRestart: '기기 이름과 포트는 앱을 다시 시작하면 적용됩니다.',
     cancelReceive: '수신 취소',
     receiveDir: '수신 폴더',
+    changeReceiveDir: "폴더 변경",
+    copyFiles: "파일 복사",
     saveSettings: '설정 저장',
     settingsLabel: 'LAN 설정',
     settingsSaved: '저장되었습니다. 포트와 이름은 앱을 다시 시작한 후 적용됩니다',
