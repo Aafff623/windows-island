@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from "react";
 import {
   OPEN_SETTINGS_PAGE_EVENT,
+  listenDockedSettingsRequested,
   listenSettingsOpenRequested,
   openStandaloneSettingsWindow,
   prepareStandaloneSettingsWindow,
@@ -27,8 +28,14 @@ export function useSettingsNavigation(openIslandPage: (page: IslandPage) => void
     return () => window.clearTimeout(timer);
   }, []);
   const openSettings = useCallback(() => {
-    if (loadDetachedSettings()) void openStandaloneSettingsWindow().catch(reportFailure);
-    else openIslandPage("settings");
+    if (loadDetachedSettings()) {
+      void openStandaloneSettingsWindow().catch((error) => {
+        reportFailure(error);
+        openIslandPage("settings");
+      });
+    } else {
+      openIslandPage("settings");
+    }
   }, [openIslandPage]);
 
   /** Moving settings out opens the window and leaves the island's settings page. */
@@ -46,19 +53,21 @@ export function useSettingsNavigation(openIslandPage: (page: IslandPage) => void
   useEffect(() => {
     window.addEventListener(OPEN_SETTINGS_PAGE_EVENT, openSettings);
     let cancelled = false;
-    let unlisten: (() => void) | undefined;
-    void listenSettingsOpenRequested(openSettings)
+    const unlisten: (() => void)[] = [];
+    const track = (subscription: Promise<() => void>) => void subscription
       .then((stop) => {
         if (cancelled) stop();
-        else unlisten = stop;
+        else unlisten.push(stop);
       })
       .catch((error) => console.error("Failed to listen for settings requests", error));
+    track(listenSettingsOpenRequested(openSettings));
+    track(listenDockedSettingsRequested(() => openIslandPage("settings")));
     return () => {
       cancelled = true;
-      unlisten?.();
+      unlisten.forEach((stop) => stop());
       window.removeEventListener(OPEN_SETTINGS_PAGE_EVENT, openSettings);
     };
-  }, [openSettings]);
+  }, [openSettings, openIslandPage]);
 
   return { openSettings, changePresentation };
 }

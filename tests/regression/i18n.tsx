@@ -1,12 +1,13 @@
 // pnpm dev, then open /tests/i18n.html?test=1. Omit ?test=1 for interactive QA.
 // The island and the settings window share one page and one I18nProvider here.
-import { act, StrictMode } from "react";
+import { act, StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import "../../src/styles/tokens.css";
 import { IslandApp } from "../../src/windows/island/IslandApp";
 import { TranslationWindow } from "../../src/windows/translation/TranslationWindow";
 import { SettingsWindow } from "../../src/windows/settings/SettingsWindow";
+import { installSameWindowStorageEvents } from "../../src/lib/sameWindowStorageEvents";
 import { EMPTY_TRANSFER } from "../../src/features/file-transfer/api";
 import { I18nProvider, LOCALE_STORAGE_KEY, TRANSLATIONS, useLocale } from "../../src/i18n";
 
@@ -14,6 +15,7 @@ const query = new URLSearchParams(location.search);
 const automated = query.has("test");
 const translation = query.has("translation");
 Object.assign(globalThis, { isTauri: true, IS_REACT_ACT_ENVIRONMENT: automated });
+if (automated) installSameWindowStorageEvents();
 const original = new Map(Object.entries(localStorage).filter(([key]) => key.startsWith("fly-island-")));
 const restore = () => {
   for (const key of Object.keys(localStorage).filter(key => key.startsWith("fly-island-"))) {
@@ -36,11 +38,17 @@ if (!translation) {
 }
 let revision = 0;
 let reads = 0;
+let rejectSettingsWindow = false;
+let showStandaloneSettings: (show: boolean) => void;
 const commands: string[] = [];
 mockIPC((command, payload) => {
   commands.push(command);
   const args = (payload ?? {}) as Record<string, unknown>;
   switch (command) {
+    case "open_settings_window": {
+      if (rejectSettingsWindow) throw new Error("Native settings window unavailable");
+      return;
+    }
     case "get_launch_at_startup": return false;
     case "get_default_todo_save_directory": return "";
     case "get_file_transfer_state": return EMPTY_TRANSFER;
@@ -71,8 +79,10 @@ mockWindows(translation ? "translation" : "main");
 let changeLocale: ReturnType<typeof useLocale>["setLocale"];
 function Fixture() {
   const { setLocale } = useLocale();
+  const [showSettings, setShowSettings] = useState(true);
+  showStandaloneSettings = setShowSettings;
   changeLocale = setLocale;
-  return translation ? <TranslationWindow /> : <><IslandApp /><SettingsWindow /></>;
+  return translation ? <TranslationWindow /> : <><IslandApp />{showSettings && <SettingsWindow />}</>;
 }
 const root = createRoot(document.getElementById("root")!);
 const mount = () => root.render(<StrictMode><I18nProvider><Fixture /></I18nProvider></StrictMode>);
@@ -151,9 +161,24 @@ else {
       && getComputedStyle(island.querySelector(".island__expanded")!).maskImage === "none",
     "A 96px island and its action row fit even when the requested height exceeds the viewport");
     stage.style.setProperty("--expanded-island-height", expandedHeight);
+    const messageButton = "button.dot-button--messages[aria-label^='Messages']";
+    rejectSettingsWindow = true;
+    localStorage.setItem("fly-island-detached-settings", "true");
+    await act(async () => showStandaloneSettings(false));
+    await click(".island-settings-button");
+    check(document.querySelector(".island-settings .settings-page__title")?.textContent === "General",
+      "The gear opens settings inside the island if Windows cannot open the separate window");
+    await click(".dot-button--translation");
+    await click(".ai-panel__setup button");
+    check(document.querySelector(".island-settings .settings-sidebar__item[data-category='llm']")?.getAttribute("aria-current") === "page",
+      "The AI setup link still lands on LLM Providers when the separate settings window fails");
+    check(localStorage.getItem("fly-island-detached-settings") === "true",
+      "Opening settings in the island for a failed request preserves the separate-window preference");
+    rejectSettingsWindow = false;
+    await act(async () => showStandaloneSettings(true));
     for (const [page, selector] of [
       ["shelf", ".dot-button--shelf"],
-      ["qq", "button.dot-button--messages[aria-label^='Messages']"],
+      ["qq", messageButton],
     ]) {
       await click(selector);
       const surface = document.querySelector(`.island--expanded.island--${page} .island__surface`)!;

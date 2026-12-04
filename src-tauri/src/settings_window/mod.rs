@@ -13,6 +13,7 @@ use tauri::{
 pub const WINDOW_LABEL: &str = "settings";
 // Mirrored by SETTINGS_OPEN_REQUESTED_EVENT in src/windows/settings/api.ts.
 const SETTINGS_OPEN_REQUESTED_EVENT: &str = "settings-open-requested";
+const DOCKED_SETTINGS_REQUESTED_EVENT: &str = "docked-settings-requested";
 
 /// Shows a new settings window even if its page never reports in (a load failure),
 /// so it cannot stay invisible. Normally the page asks well before this.
@@ -23,6 +24,7 @@ static OPEN_REQUESTED: AtomicBool = AtomicBool::new(false);
 
 fn prepare(app: &AppHandle) -> Result<WebviewWindow, String> {
     if let Some(window) = app.get_webview_window(WINDOW_LABEL) {
+        ensure_native_window(&window)?;
         return Ok(window);
     }
 
@@ -64,6 +66,7 @@ fn prepare(app: &AppHandle) -> Result<WebviewWindow, String> {
         .visible(false)
         .build()
         .map_err(|error| error.to_string())?;
+    ensure_native_window(&window)?;
     match (saved, saved_screen, screen.as_ref()) {
         (Some(saved), Some(_), _) => {
             let _ = window.set_position(PhysicalPosition::new(saved.x, saved.y));
@@ -83,6 +86,10 @@ fn prepare(app: &AppHandle) -> Result<WebviewWindow, String> {
         }
     });
     Ok(window)
+}
+
+fn ensure_native_window(window: &WebviewWindow) -> Result<(), String> {
+    window.hwnd().map(|_| ()).map_err(|error| error.to_string())
 }
 
 /// The screen the island is on, so settings open where the user is looking;
@@ -175,6 +182,13 @@ pub fn request(app: &AppHandle) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
+#[tauri::command]
+pub async fn request_docked_settings(app: AppHandle) -> Result<(), String> {
+    crate::island::show_island(&app)?;
+    app.emit_to("main", DOCKED_SETTINGS_REQUESTED_EVENT, ())
+        .map_err(|error| error.to_string())
+}
+
 /// Settings move back into the island: it opens its settings page, and this window closes.
 #[tauri::command]
 pub async fn dock_settings_window(app: AppHandle) -> Result<(), String> {
@@ -224,6 +238,7 @@ macro_rules! tauri_commands {
             crate::settings_window::open_settings_window,
             crate::settings_window::prepare_settings_window,
             crate::settings_window::show_settings_window,
+            crate::settings_window::request_docked_settings,
             crate::settings_window::dock_settings_window,
             crate::settings_window::quit_island,
             crate::settings_window::set_settings_window_theme,

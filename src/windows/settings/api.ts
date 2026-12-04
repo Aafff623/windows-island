@@ -1,12 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
-import { emitTo, listen } from "@tauri-apps/api/event";
+import { listen } from "@tauri-apps/api/event";
 import type { LocaleCode } from "../../i18n";
 import { loadDetachedSettings, requestSettingsFocus, type SettingsFocusSection } from "./storage";
 
 // Mirrors SETTINGS_OPEN_REQUESTED_EVENT in src-tauri/src/settings_window/mod.rs: the tray
 // and other windows ask the island to open settings where the user keeps them.
 export const SETTINGS_OPEN_REQUESTED_EVENT = "settings-open-requested";
-/** Same-window request from a part of the island to open its settings page. */
+export const DOCKED_SETTINGS_REQUESTED_EVENT = "docked-settings-requested";
+/** Same-window request for the island to open settings using the saved presentation. */
 export const OPEN_SETTINGS_PAGE_EVENT = "fly-island-open-settings-page";
 // Mirrors src-tauri/src/tray.rs. Timeout fallback does not emit a saved preference.
 export const TRAY_VISIBILITY_EVENT = "tray-visibility-changed";
@@ -31,16 +32,20 @@ export function listenTrayCheckUpdates(handler: () => void) {
 const isMainWindow = new URLSearchParams(window.location.search).get("window") === null;
 
 /**
- * Opens settings, on `section` when given: as a page of the island by default, or in
- * the standalone settings window when the user chose that (General → Separate window).
+ * Queues the destination before handing navigation to the island or its standalone window.
  */
 export function openSettingsWindow(section?: SettingsFocusSection) {
   if (section) requestSettingsFocus(section);
+  if (isMainWindow) {
+    window.dispatchEvent(new Event(OPEN_SETTINGS_PAGE_EVENT));
+    return;
+  }
   const opened = loadDetachedSettings()
-    ? invoke<void>("open_settings_window")
-    : isMainWindow
-      ? Promise.resolve(void window.dispatchEvent(new Event(OPEN_SETTINGS_PAGE_EVENT)))
-      : emitTo("main", SETTINGS_OPEN_REQUESTED_EVENT);
+    ? openStandaloneSettingsWindow().catch((error) => {
+      console.error("Failed to open standalone settings", error);
+      return invoke<void>("request_docked_settings");
+    })
+    : invoke<void>("request_docked_settings");
   void opened.catch((error) => {
     console.error("Failed to open settings", error);
   });
@@ -62,6 +67,10 @@ export function dockSettingsWindow() {
 
 export function listenSettingsOpenRequested(handler: () => void) {
   return listen(SETTINGS_OPEN_REQUESTED_EVENT, handler);
+}
+
+export function listenDockedSettingsRequested(handler: () => void) {
+  return listen(DOCKED_SETTINGS_REQUESTED_EVENT, handler);
 }
 
 /** Draws this window's title bar and background in the page's colour scheme (settings_window/mod.rs). */
