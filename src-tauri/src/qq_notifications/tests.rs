@@ -1,6 +1,6 @@
 use super::history::{NotificationBuffer, MAX_ITEMS};
 use super::launcher::{
-    activate_existing_qq, existing_qq_windows, preferred_qq_window, qq_executable, QQWindow,
+    activate_existing_qq, existing_qq_windows, preferred_qq_window, QQWindow,
 };
 use super::listener::{read_notifications, registration_error, should_repair_registration};
 use super::*;
@@ -88,7 +88,7 @@ fn foreground_main_is_preferred_over_a_larger_preloaded_window() {
 #[test]
 #[ignore = "Invokes QQ's tray double-click handler and verifies the original main process"]
 fn window_activation_reuses_the_existing_qq_process() {
-    let executable = qq_executable().unwrap();
+    let executable = std::path::PathBuf::from(crate::win32::process::running_executable(&["QQ.exe"]).unwrap());
     let before = existing_qq_windows(&executable).unwrap();
     // SAFETY: GetForegroundWindow takes no arguments.
     let original = preferred_qq_window(&before.windows, unsafe { GetForegroundWindow() })

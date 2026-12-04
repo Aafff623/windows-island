@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import type { MessageSource } from "./messagePreview";
 import { getMessageSourceStatus } from "./api";
@@ -16,8 +16,9 @@ async function readStatus(): Promise<Partial<Record<MessageSource, boolean>>> {
  * while the document is visible. A failed read keeps the previous answer instead of
  * flickering every source to offline.
  */
-export function useMessageSourceStatus(): Partial<Record<MessageSource, boolean>> {
+export function useMessageSourceStatus() {
   const [running, setRunning] = useState<Partial<Record<MessageSource, boolean>>>({});
+  const requestRefresh = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -26,6 +27,7 @@ export function useMessageSourceStatus(): Partial<Record<MessageSource, boolean>
     let timer: number | undefined;
     const refresh = () => {
       if (polling || document.visibilityState !== "visible") return;
+      window.clearTimeout(timer);
       polling = true;
       void readStatus()
         .then((next) => { if (!disposed) setRunning(next); })
@@ -37,6 +39,7 @@ export function useMessageSourceStatus(): Partial<Record<MessageSource, boolean>
           }
         });
     };
+    requestRefresh.current = refresh;
     const onVisibility = () => {
       window.clearTimeout(timer);
       refresh();
@@ -45,10 +48,12 @@ export function useMessageSourceStatus(): Partial<Record<MessageSource, boolean>
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       disposed = true;
+      requestRefresh.current = () => {};
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 
-  return running;
+  const refresh = useCallback(() => requestRefresh.current(), []);
+  return { running, refresh };
 }

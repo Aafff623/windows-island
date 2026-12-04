@@ -216,6 +216,7 @@ export function installDemoMocks(data: DemoContent) {
       case "get_qq_mail_state": return mail();
       case "get_message_source_status": return ["wechat", "qq", "telegram", "dingtalk", "feishu", "wecom"]
         .map((source) => ({ source, running: source === "wechat" || source === "qq" }));
+      case "detect_message_client": return ["wechat", "qq", "telegram"].includes(String(args.source));
       case "read_qq_mail": return { id: String(args.messageId), attachments: [], contentType: "text/plain", content: mailBody(args.messageId) };
       case "mark_qq_mail_read": mails = mails.map((item) => (item.id === args.messageId ? { ...item, unread: false } : item)); return mail()[0];
       case "set_qq_mail_enabled": return mail()[0];

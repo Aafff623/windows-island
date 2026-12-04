@@ -6,9 +6,10 @@ import type { TelegramNotificationsController } from "./useTelegramNotifications
 import "../qq-notifications/QQNotifications.css";
 import "../wechat/WeChatReminders.css";
 
-export function TelegramMessages({ controller, navigation }: {
+export function TelegramMessages({ controller, navigation, sourceHealth }: {
   controller: TelegramNotificationsController;
   navigation: ReactNode;
+  sourceHealth?: ReactNode;
 }) {
   const t = useTranslation();
   const { snapshot, actionError, busy, openApp, openNotice } = controller;
@@ -18,6 +19,7 @@ export function TelegramMessages({ controller, navigation }: {
     : t.qq.status[snapshot.status];
   return <section className="qq-panel" aria-label={t.messages.sourceLabels.telegram}>
     <header className="qq-panel__header">{navigation}</header>
+    {sourceHealth}
     {error && <p className="qq-panel__error" role="alert">{error}</p>}
     {snapshot.items.length > 0 ? <div className="qq-panel__list message-card-list" role="list">
       {snapshot.items.map((item) => <MessageCard key={item.id} messageId={item.id} source="telegram"

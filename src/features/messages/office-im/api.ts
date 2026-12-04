@@ -5,7 +5,7 @@ import type { OfficeSource } from "../messagePreview";
 // Mirrors ClientState / OfficeImSnapshot in src-tauri/src/office_im/mod.rs.
 export type OfficeClientState = {
   enabled: boolean;
-  status: "disabled" | "listening" | "error";
+  status: "disabled" | "waiting" | "listening" | "error";
   pending: boolean;
   lastAttentionAt: number | null;
   error: string | null;

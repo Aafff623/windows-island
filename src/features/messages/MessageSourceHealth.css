@@ -1,0 +1,41 @@
+.message-source-health {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  min-height: 30px;
+  margin-bottom: var(--space-xs);
+  padding-inline: var(--space-xs);
+  color: var(--text-2);
+  font-size: calc(11px * var(--island-font-scale, 1));
+}
+
+.message-source-health__labels {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+}
+
+.message-source-health__badge {
+  padding: 3px var(--space-sm);
+  border: 1px solid var(--color-white-a10);
+  border-radius: var(--radius-pill);
+  color: var(--text-2);
+  background: var(--color-white-a04);
+}
+
+.message-source-health__badge[data-live="true"] {
+  color: var(--text-1);
+}
+
+.message-source-health__receiver[data-live="true"] {
+  color: color-mix(in srgb, var(--color-success) 52%, var(--text-1));
+}
+
+.message-source-health .message-action {
+  min-height: 25px;
+  padding: 0 var(--space-sm);
+}

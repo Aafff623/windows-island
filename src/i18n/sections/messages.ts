@@ -8,6 +8,7 @@ export type MessagesText = {
   wechatReminders: string;
   newReminder: string;
   clientNotRunning: string;
+  client: { running: string; missing: string; checking: string; error: string; receiving: string; opening: string; recheck: string };
   yesterday: string;
   clearAll: string;
   markAllRead: string;
@@ -34,7 +35,7 @@ export type MessagesText = {
     open: (name: string) => string;
     noReminders: string;
     clickToOpen: string;
-    status: { disabled: string; listening: string; error: string };
+    status: { disabled: string; waiting: string; listening: string; error: string };
   };
   reorderHint: string;
   collapsedTask: (title: string) => string;
@@ -58,6 +59,7 @@ export const zhCN: MessagesText = {
   wechatReminders: "微信提醒",
   newReminder: "有新提醒",
   clientNotRunning: "应用未运行",
+  client: { running: "应用运行中", missing: "未检测到桌面客户端", checking: "正在检测客户端…", error: "暂时无法检测客户端", receiving: "正在接收提醒", opening: "正在打开…", recheck: "重新检测" },
   yesterday: "昨天",
   clearAll: "全部已读并清空",
   markAllRead: "全部标为已读",
@@ -84,7 +86,7 @@ export const zhCN: MessagesText = {
     open: (name) => `打开${name}`,
     noReminders: "暂无新提醒",
     clickToOpen: "点击打开",
-    status: { disabled: "已关闭", listening: "暂无新提醒", error: "无法监听" },
+    status: { disabled: "已关闭", waiting: "正在连接提醒", listening: "暂无新提醒", error: "无法监听" },
   },
   reorderHint: "长按拖动可调整顺序",
   collapsedTask: (title) => `待办：${title}`,
@@ -107,6 +109,7 @@ export const en: MessagesText = {
   wechatReminders: "WeChat reminders",
   newReminder: "New reminder",
   clientNotRunning: "App not running",
+  client: { running: "App running", missing: "Desktop app not detected", checking: "Checking for desktop app…", error: "Unable to check for the desktop app", receiving: "Receiving notifications", opening: "Opening…", recheck: "Check again" },
   yesterday: "Yesterday",
   clearAll: "Mark all read and clear",
   markAllRead: "Mark all read",
@@ -133,7 +136,7 @@ export const en: MessagesText = {
     open: (name) => `Open ${name}`,
     noReminders: "No new reminders",
     clickToOpen: "Click to open",
-    status: { disabled: "Off", listening: "No new reminders", error: "Can't listen" },
+    status: { disabled: "Off", waiting: "Connecting notifications", listening: "No new reminders", error: "Can't listen" },
   },
   reorderHint: "Press and hold to drag into a new order",
   collapsedTask: (title) => `Task: ${title}`,

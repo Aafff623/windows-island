@@ -41,6 +41,8 @@ let telegram = { revision, enabled: true, status: "listening", error: null,
 const telegramOpened: unknown[] = [];
 let telegramAppOpened = 0;
 let telegramAvailable = false;
+let qqRunning = false;
+const clientProbes: string[] = [];
 let failMail = true;
 const marked: string[] = [];
 let concurrent = 0;
@@ -50,7 +52,14 @@ mockIPC(async (command, payload) => {
   if (command === "request_qq_notification_access") return "allowed";
   if (command === "set_qq_notifications_enabled" || command === "get_qq_notification_state") return qq;
   if (command === "set_wechat_reminders_enabled" || command === "get_wechat_reminder_state") return wechat;
-  if (command === "open_qq" || command === "open_wechat_conversation") return command === "open_qq" ? null : true;
+  if (command === "get_message_source_status") return ["wechat", "qq", "telegram", "dingtalk", "feishu", "wecom"]
+    .map((source) => ({ source, running: source === "wechat" || source === "qq" && qqRunning }));
+  if (command === "detect_message_client") {
+    clientProbes.push(String(args.source));
+    return ["wechat", "qq", "telegram"].includes(String(args.source));
+  }
+  if (command === "open_qq") { qqRunning = true; return null; }
+  if (command === "open_wechat_conversation") return true;
   if (command === "dismiss_qq_contact") return (qq = { ...qq, revision: ++revision, items: qq.items.filter((item) => item.title !== args.title) });
   if (command === "dismiss_wechat_conversation") {
     const contact = wechat.messages.find((item) => item.id === args.messageId)?.contact;
@@ -106,6 +115,21 @@ try {
   await act(async () => root.render(<StrictMode><I18nProvider><Fixture /></I18nProvider></StrictMode>));
   if (!preview) {
     const fixture = document.getElementById("fixture")!;
+    const tab = (source: string) => document.querySelector<HTMLButtonElement>(`[data-message-source="${source}"]`)!;
+    const health = () => document.querySelector(".message-source-health");
+    check(clientProbes.includes("qq") && tab("qq").dataset.receiving === "false" && health()?.querySelector("button"),
+      "Selecting QQ detects an installed but closed client and offers an open action");
+    await act(async () => health()?.querySelector("button")?.click());
+    check(qqRunning && tab("qq").dataset.running === "true" && tab("qq").dataset.receiving === "true",
+      "One-click open starts QQ then shows the live receiver status");
+    check(tab("wechat").dataset.running === "true" && tab("wechat").dataset.receiving === "true",
+      "WeChat process and listener readiness are both reflected");
+    await act(async () => tab("feishu").click());
+    const checksBefore = clientProbes.length;
+    await act(async () => health()?.querySelector("button")?.click());
+    check(clientProbes.length === checksBefore + 1 && clientProbes[clientProbes.length - 1] === "feishu"
+      && health()?.textContent?.includes(en ? "Desktop app not detected" : "未检测到桌面客户端"),
+      "An undetected client offers a repeatable detection check");
     for (const source of ["qq", "wechat", "qqMail"] as const) {
       await act(async () => setSource(source));
       for (const width of [300, 400, 520]) {

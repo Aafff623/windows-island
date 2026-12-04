@@ -78,9 +78,10 @@ function formatMailTime(time: number, locale: string) {
   return new Date(time).toLocaleString(locale, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettings }: {
+export function MailPanel({ controller, navigation, sourceHealth, onRead, onBack, onOpenSettings }: {
   controller: MailController;
   navigation: ReactNode;
+  sourceHealth?: ReactNode;
   /** Opens the mail settings page, where mailboxes are added and re-authorized. */
   onOpenSettings?: () => void;
   onRead?: (message: MailMessage) => void;
@@ -168,6 +169,7 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
         </div>
       </header>
       {mailboxes.length > 0 && <MailAccountTabs mailboxes={mailboxes} selected={snapshot.email} busy={busy} onSelect={selectMailbox} onAdd={onOpenSettings} />}
+      {sourceHealth}
       {error && <p className="qq-panel__error" role="alert">{error}</p>}
       {mailboxes.length === 0 ? (
         <div className="qq-panel__empty qq-mail-setup" role="status">

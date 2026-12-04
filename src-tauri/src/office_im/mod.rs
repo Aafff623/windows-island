@@ -30,7 +30,7 @@ const SHELL_POLL: Duration = Duration::from_millis(250);
 #[serde(rename_all = "camelCase")]
 pub struct ClientState {
     enabled: bool,
-    /// `disabled` / `listening` / `error`.
+    /// `disabled` / `waiting` / `listening` / `error`.
     status: &'static str,
     pending: bool,
     last_attention_at: Option<u64>,
@@ -88,6 +88,19 @@ impl OfficeImSnapshot {
             self.revision += 1;
         }
         changed
+    }
+
+    fn set_enabled(&mut self, client: Client, enabled: bool) -> bool {
+        let entry = self.client(client);
+        if entry.enabled == enabled {
+            return false;
+        }
+        entry.enabled = enabled;
+        entry.pending &= enabled;
+        entry.status = if enabled { "waiting" } else { "disabled" };
+        entry.error = None;
+        self.revision += 1;
+        true
     }
 
     fn set_status(&mut self, error: Option<String>) -> bool {
@@ -178,18 +191,7 @@ pub fn get_office_im_state() -> Result<OfficeImSnapshot, String> {
 pub fn set_office_im_enabled(client: String, enabled: bool) -> Result<OfficeImSnapshot, String> {
     let client = parse_client(&client)?;
     let service = service()?;
-    let snapshot = update(service, |state| {
-        let entry = state.client(client);
-        if entry.enabled == enabled {
-            return false;
-        }
-        entry.enabled = enabled;
-        entry.pending &= enabled;
-        entry.status = if enabled { "listening" } else { "disabled" };
-        entry.error = None;
-        state.revision += 1;
-        true
-    })?;
+    let snapshot = update(service, |state| state.set_enabled(client, enabled))?;
     let _ = service.wake.try_send(());
     Ok(snapshot)
 }
@@ -209,6 +211,9 @@ pub fn clear_office_im(client: String) -> Result<OfficeImSnapshot, String> {
 #[tauri::command]
 pub async fn open_office_im(client: String) -> Result<(), String> {
     let client = parse_client(&client)?;
+    tauri::async_runtime::spawn_blocking(move || desktop::open(client))
+        .await
+        .map_err(|error| error.to_string())??;
     if let Ok(service) = service() {
         let _ = update(service, |state| {
             let cleared = std::mem::replace(&mut state.client(client).pending, false);
@@ -218,9 +223,7 @@ pub async fn open_office_im(client: String) -> Result<(), String> {
             cleared
         });
     }
-    tauri::async_runtime::spawn_blocking(move || desktop::open(client))
-        .await
-        .map_err(|error| error.to_string())?
+    Ok(())
 }
 
 fn monitor(service: Arc<Service>, receiver: mpsc::Receiver<()>) {
@@ -243,8 +246,10 @@ fn monitor(service: Arc<Service>, receiver: mpsc::Receiver<()>) {
                     for signal in signals.try_iter() {
                         let _ = update(&service, |state| state.apply(signal, now_ms()));
                     }
-                    if receiver.recv_timeout(SHELL_POLL) == Err(mpsc::RecvTimeoutError::Disconnected) {
-                        return;
+                    match receiver.recv_timeout(SHELL_POLL) {
+                        Ok(()) => { let _ = update(&service, |state| state.set_status(None)); }
+                        Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                        Err(mpsc::RecvTimeoutError::Timeout) => {}
                     }
                 }
             }
@@ -298,5 +303,18 @@ mod tests {
         assert!(!snapshot.wecom.pending);
         snapshot.set_status(Some("boom".into()));
         assert_eq!((snapshot.feishu.status, snapshot.wecom.status), ("error", "disabled"));
+    }
+
+    #[test]
+    fn a_new_receiver_waits_until_the_shell_listener_is_ready() {
+        let mut snapshot = OfficeImSnapshot::default();
+        assert!(snapshot.set_enabled(Client::Dingtalk, true));
+        assert_eq!(snapshot.dingtalk.status, "waiting");
+        assert!(snapshot.set_status(None));
+        assert_eq!(snapshot.dingtalk.status, "listening");
+        assert!(snapshot.set_enabled(Client::Feishu, true));
+        assert_eq!(snapshot.feishu.status, "waiting");
+        assert!(snapshot.set_status(Some("hook failed".into())));
+        assert_eq!(snapshot.feishu.status, "error");
     }
 }

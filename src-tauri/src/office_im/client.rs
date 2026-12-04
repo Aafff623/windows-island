@@ -34,7 +34,15 @@ impl Client {
         }
     }
 
-    fn executable(self) -> &'static str {
+    pub(super) fn source(self) -> &'static str {
+        match self {
+            Client::Dingtalk => "dingtalk",
+            Client::Feishu => "feishu",
+            Client::Wecom => "wecom",
+        }
+    }
+
+    pub(super) fn executable(self) -> &'static str {
         match self {
             Client::Dingtalk => "dingtalk.exe",
             Client::Feishu => "feishu.exe",

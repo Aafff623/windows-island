@@ -25,6 +25,7 @@ const ja: Translations = {
     wechatReminders: "WeChatリマインダー",
     newReminder: "新しいリマインダー",
     clientNotRunning: "アプリが起動していません",
+    client: { running: "アプリ起動中", missing: "デスクトップアプリが見つかりません", checking: "デスクトップアプリを確認中…", error: "アプリを確認できませんでした", receiving: "通知を受信中", opening: "起動中…", recheck: "再確認" },
     yesterday: "昨日",
     clearAll: "すべて既読およびクリアのマークを付ける",
     markAllRead: "すべて既読としてマークする",
@@ -53,6 +54,7 @@ const ja: Translations = {
       clickToOpen: "クリックして開きます",
       status: {
         disabled: "オフ",
+        waiting: "通知に接続中",
         listening: "新しいリマインダーはありません",
         error: "聞こえない",
       },

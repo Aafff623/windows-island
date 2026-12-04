@@ -25,6 +25,7 @@ const ko: Translations = {
     wechatReminders: "위챗 알림",
     newReminder: "새 알림",
     clientNotRunning: "앱이 실행 중이 아님",
+    client: { running: "앱 실행 중", missing: "데스크톱 앱을 찾을 수 없음", checking: "데스크톱 앱 확인 중…", error: "앱을 확인할 수 없음", receiving: "알림 수신 중", opening: "여는 중…", recheck: "다시 확인" },
     yesterday: "어제",
     clearAll: "모두 읽음 및 지우기로 표시",
     markAllRead: "모두 읽은 것으로 표시",
@@ -53,6 +54,7 @@ const ko: Translations = {
       clickToOpen: "열려면 클릭하세요",
       status: {
         disabled: "끄기",
+        waiting: "알림 연결 중",
         listening: "새로운 알림 없음",
         error: "들을 수 없다",
       },

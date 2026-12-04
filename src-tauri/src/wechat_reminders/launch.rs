@@ -69,8 +69,9 @@ fn common_install_paths() -> Vec<PathBuf> {
 }
 
 /// An installed WeChat executable: registry first, then the default folders.
-pub(super) fn installed_executable() -> Option<PathBuf> {
+pub(crate) fn installed_executable() -> Option<PathBuf> {
     registry_executable().or_else(|| common_install_paths().into_iter().find(|path| path.is_file()))
+        .or_else(|| crate::message_sources::installed_executable("wechat"))
 }
 
 fn start(executable: &Path) -> bool {

@@ -3,6 +3,7 @@
 mod accessibility;
 mod conversations;
 mod launch;
+pub(crate) use launch::installed_executable as installed_wechat;
 mod preview_reader;
 mod qt_accessibility_pattern;
 mod source;

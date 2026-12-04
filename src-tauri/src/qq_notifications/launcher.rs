@@ -1,42 +1,16 @@
 //! Finds and activates the running QQ window, or starts QQ.
 
 use crate::messenger_activation::{activate_existing_window, is_interactive_window};
-use crate::win32::{self, process, registry};
+use crate::win32::{self, process};
 use std::{
-    path::{Path, PathBuf},
+    path::Path,
     thread,
     time::{Duration, Instant},
 };
 use windows::Win32::{
     Foundation::HWND,
-    System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE},
     UI::WindowsAndMessaging::{WM_APP, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP},
 };
-
-pub(super) fn qq_executable() -> Result<PathBuf, String> {
-    for root in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
-        for key in [
-            "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\QQ",
-            "Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\QQ",
-        ] {
-            if let Some(icon) = registry::read_string(root, key, "DisplayIcon") {
-                let path = PathBuf::from(registry::display_icon_path(&icon));
-                if path.is_absolute()
-                    && path.is_file()
-                    && path
-                        .file_name()
-                        .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("QQ.exe"))
-                {
-                    return Ok(path);
-                }
-            }
-        }
-    }
-    // Portable copies and copies moved to another folder have no uninstall entry.
-    process::running_executable(&["QQ.exe"])
-        .map(PathBuf::from)
-        .ok_or_else(|| "未找到 QQ 安装路径。请先打开 QQ，再试一次。".into())
-}
 
 pub(super) struct QQWindowSearch<'a> {
     executable: &'a Path,

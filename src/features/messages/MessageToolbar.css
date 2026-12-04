@@ -82,6 +82,17 @@
   place-items: center;
 }
 
+.message-source-connected {
+  position: absolute;
+  inset-block-end: -2px;
+  inset-inline-start: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-circle);
+  background: var(--color-success);
+  box-shadow: 0 0 0 1px var(--color-surface-dark);
+}
+
 .message-source-count {
   color: var(--text-3);
   font-size: calc(10px * var(--island-font-scale, 1));

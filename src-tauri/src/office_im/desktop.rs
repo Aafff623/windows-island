@@ -63,7 +63,10 @@ fn main_window(client: Client) -> Option<(HWND, u32)> {
 pub(super) fn open(client: Client) -> Result<(), String> {
     let name = client.name();
     let Some((handle, pid)) = main_window(client) else {
-        return Err(format!("没有找到正在运行的{name}，请先打开{name}。"));
+        if process::running_executable(&[client.executable()]).is_some() {
+            return Err(format!("{name}已在运行，请从系统托盘打开。"));
+        }
+        return crate::message_sources::start_client(client.source());
     };
     match wake_route(client, window::is_visible(handle), window::is_minimized(handle)) {
         WakeRoute::Focus => {}

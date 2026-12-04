@@ -12,7 +12,7 @@ import "../wechat/WeChatReminders.css";
  * A DingTalk / Feishu / WeCom page, laid out like the WeChat one: a content-free reminder card
  * while the client flashes, otherwise the big icon that opens the client.
  */
-export function OfficeImPanel({ source, navigation }: { source: OfficeSource; navigation: ReactNode }) {
+export function OfficeImPanel({ source, navigation, sourceHealth }: { source: OfficeSource; navigation: ReactNode; sourceHealth?: ReactNode }) {
   const t = useTranslation();
   const name = t.messages.sourceLabels[source];
   const state = useOfficeImSnapshot()[source];
@@ -41,6 +41,7 @@ export function OfficeImPanel({ source, navigation }: { source: OfficeSource; na
         </div>
       </div>
     </header>
+    {sourceHealth}
     {(error || state.error) && <p className="qq-panel__error" role="alert">{error || state.error}</p>}
     {displayed.items.length > 0 ? <div className="qq-panel__list message-card-list" role="list">
       {displayed.items.map(({ id, receivedAt }) => <MessageCard key={id} source={source} messageId={id} name={name} timestamp={receivedAt}

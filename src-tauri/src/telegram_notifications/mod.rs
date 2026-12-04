@@ -190,10 +190,12 @@ pub async fn open_telegram() -> Result<(), String> {
                 .spawn()
                 .map(|_| ())
                 .map_err(|error| format!("Cannot open TG: {error}"))
-        } else if crate::win32::shell_open::open_url_without_ui("tg://") {
-            Ok(())
         } else {
-            Err("Cannot find TG Desktop or its tg: protocol handler.".into())
+            match crate::message_sources::start_client("telegram") {
+                Err(error) if error == "message-client:not-found"
+                    && crate::win32::shell_open::open_url_without_ui("tg://") => Ok(()),
+                result => result,
+            }
         }
     })
     .await

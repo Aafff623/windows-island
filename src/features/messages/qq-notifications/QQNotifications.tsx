@@ -32,7 +32,7 @@ export function QQNotificationControls({ controller, compact = false }: { contro
   </div>;
 }
 
-export function QQNotificationPanel({ controller, navigation }: { controller: QQNotificationsController; navigation: ReactNode }) {
+export function QQNotificationPanel({ controller, navigation, sourceHealth }: { controller: QQNotificationsController; navigation: ReactNode; sourceHealth?: ReactNode }) {
   const { snapshot, busy, actionError, refresh, clear, openQQ } = controller;
   const t = useTranslation();
   const displayed = useMessageCardExit(snapshot.items, snapshot.enabled);
@@ -44,10 +44,11 @@ export function QQNotificationPanel({ controller, navigation }: { controller: QQ
         <div className="qq-panel__toolbar">
           <button className="icon-button" type="button" aria-label={t.messages.clearAll} title={t.messages.clearAll} disabled={busy || snapshot.items.length === 0} onClick={() => void clear()}><CheckCheck size={16} strokeWidth={1.5} absoluteStrokeWidth /></button>
           <QQNotificationControls controller={controller} compact />
-          <button className="icon-button" type="button" aria-label={t.qq.open} disabled={busy} onClick={() => void openQQ()}><ArrowUpRight size={16} strokeWidth={1.8} /></button>
+          {!sourceHealth && <button className="icon-button" type="button" aria-label={t.qq.open} disabled={busy} onClick={() => void openQQ()}><ArrowUpRight size={16} strokeWidth={1.8} /></button>}
           <button className="icon-button" type="button" aria-label={t.qq.refresh} disabled={busy} onClick={() => void refresh()}><RefreshCw size={16} strokeWidth={1.8} /></button>
         </div>
       </header>
+      {sourceHealth}
       {error && <p className="qq-panel__error" role="alert">{error}</p>}
       <div className="qq-panel__list message-card-list" role="list" aria-label={t.qq.list} aria-busy={busy}>
         {displayed.items.length === 0 ? (

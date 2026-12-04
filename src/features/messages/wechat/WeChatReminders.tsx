@@ -25,7 +25,7 @@ export function WeChatReminderControls({ controller, compact = false }: { contro
 }
 
 /** Previews and content-free reminders share the notification card surface. */
-export function WeChatReminderPanel({ controller, navigation }: { controller: WeChatRemindersController; navigation: ReactNode }) {
+export function WeChatReminderPanel({ controller, navigation, sourceHealth }: { controller: WeChatRemindersController; navigation: ReactNode; sourceHealth?: ReactNode }) {
   const { snapshot, busy, actionError, openWeChat, clear } = controller;
   const t = useTranslation();
   const pending = snapshot.enabled && snapshot.status === "listening" && snapshot.pending;
@@ -48,6 +48,7 @@ export function WeChatReminderPanel({ controller, navigation }: { controller: We
           <WeChatReminderControls controller={controller} compact />
         </div>
       </header>
+      {sourceHealth}
       {(actionError || snapshot.error) && <p className="qq-panel__error" role="alert">{actionError || snapshot.error}</p>}
       {displayed.items.length > 0 ? (
         <div className="qq-panel__list message-card-list" role="list" aria-label={t.wechat.messageList} aria-busy={busy}>
