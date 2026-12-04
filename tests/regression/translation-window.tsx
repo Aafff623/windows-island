@@ -70,13 +70,23 @@ if (query.has("test")) {
   stage.style.height = "380px";
   check(result.offsetTop < composer.offsetTop, "窄窗口里对话在上、编辑栏在下");
   check(composer.scrollWidth <= composer.clientWidth && result.scrollWidth <= result.clientWidth, "窄窗口没有横向溢出");
-  const provider = composer.querySelector<HTMLSelectElement>(".ai-panel__provider select")!;
-  const composeActions = composer.querySelectorAll("button, select, .ai-search-status");
+  const provider = composer.querySelector<HTMLButtonElement>(".ai-panel__provider .select-control__trigger")!;
+  const composeActions = composer.querySelectorAll("button, .ai-search-status");
   const bounds = composer.getBoundingClientRect();
   check(provider && Array.from(composeActions).every((control) => {
     const rect = control.getBoundingClientRect();
     return rect.left >= bounds.left && rect.right <= bounds.right && rect.bottom <= bounds.bottom;
   }), "窄窗口中模型、快捷入口、联网状态和发送都完整显示");
+  await act(async () => { provider.click(); });
+  const menu = composer.querySelector<HTMLElement>(".select-control__menu")!;
+  const menuBounds = menu.getBoundingClientRect();
+  check(menuBounds.bottom <= provider.getBoundingClientRect().top && menuBounds.top >= result.getBoundingClientRect().top
+    && menu.closest('.select-control[data-placement="above"]') && menu.querySelector('[role="option"][aria-selected="true"]'),
+  "模型选项沿用项目菜单并向上展开");
+  await act(async () => { provider.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })); });
+  await act(async () => { provider.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+  check(provider.textContent?.includes("another-model") && !composer.querySelector(".select-control__menu"),
+    "键盘可选择模型并关闭菜单");
   stage.style.width = "820px";
   check(composer.scrollWidth <= composer.clientWidth && result.scrollWidth <= result.clientWidth, "宽窗口中的会话和编辑栏仍完整容纳");
   stage.style.removeProperty("width");
@@ -87,7 +97,6 @@ if (query.has("test")) {
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   const submit = () => act(async () => document.querySelector<HTMLButtonElement>(".ai-panel__primary")!.click());
-  await act(async () => { provider.value = "other"; provider.dispatchEvent(new Event("change", { bubbles: true })); });
   await type("Translate this");
   const translate = composer.querySelector<HTMLButtonElement>(".ai-panel__shortcut button")!;
   await act(async () => { translate.click(); });

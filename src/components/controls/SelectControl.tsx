@@ -13,6 +13,7 @@ export function SelectControl<T extends string>({
   options,
   ariaLabel,
   disabled = false,
+  placement = "below",
   onOpen,
   onChange,
 }: {
@@ -20,6 +21,7 @@ export function SelectControl<T extends string>({
   options: readonly SelectOption<T>[];
   ariaLabel: string;
   disabled?: boolean;
+  placement?: "above" | "below";
   onOpen?: () => void;
   onChange: (value: T) => void;
 }) {
@@ -70,7 +72,7 @@ export function SelectControl<T extends string>({
   };
 
   return (
-    <div className={`select-control${isOpen ? " select-control--open" : ""}`}>
+    <div className={`select-control${isOpen ? " select-control--open" : ""}`} data-placement={placement}>
       <button
         type="button"
         className="select-control__trigger"

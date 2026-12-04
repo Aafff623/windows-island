@@ -114,44 +114,26 @@
 }
 
 .ai-panel__provider {
-  display: grid;
   flex: 0 1 220px;
   min-width: 0;
-  align-items: center;
-  grid-template-columns: 26px minmax(0, 1fr) 24px;
-  color: var(--text-2);
-  background: var(--ai-surface);
-  border: 1px solid var(--ai-line);
-  border-radius: var(--corner-md);
 }
 
-.ai-panel__provider svg {
-  grid-row: 1;
-  grid-column: 1;
-  justify-self: center;
-  pointer-events: none;
+.ai-panel__provider .select-control__trigger {
+  height: var(--ai-control-height);
+  font-weight: 650;
 }
 
-.ai-panel__provider svg:last-child {
-  grid-column: 3;
+.ai-panel__provider .select-control__menu {
+  max-height: min(232px, 43vh);
 }
 
-.ai-panel__provider select {
-  grid-row: 1;
-  grid-column: 1 / -1;
-  min-width: 0;
-  min-height: calc(var(--ai-control-height) - 2px);
-  padding: 0 24px 0 26px;
-  color: inherit;
-  background: transparent;
-  border: 0;
-  border-radius: inherit;
-  appearance: none;
-  text-overflow: ellipsis;
-  font: inherit;
-  font-size: calc(12px * var(--island-font-scale, 1));
-  cursor: pointer;
-  color-scheme: var(--color-scheme);
+.ai-panel__provider .select-control__option {
+  padding-block: var(--space-xs);
+}
+
+.ai-panel__provider .select-control__option span {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .ai-panel__primary {

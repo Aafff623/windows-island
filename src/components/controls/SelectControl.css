@@ -97,6 +97,11 @@
   cursor: pointer;
 }
 
+.select-control[data-placement="above"] .select-control__menu {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
 .select-control__option span {
   min-width: 0;
   overflow: hidden;

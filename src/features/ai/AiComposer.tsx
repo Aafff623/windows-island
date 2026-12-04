@@ -1,5 +1,6 @@
 import { useId, type RefObject } from "react";
-import { ChevronDown, Cpu, Globe2, Languages, Lightbulb, Send, Square } from "lucide-react";
+import { Globe2, Languages, Lightbulb, Send, Square } from "lucide-react";
+import { SelectControl } from "../../components/controls/SelectControl";
 import { useTranslation } from "../../i18n";
 import { AiSearchStatus } from "./AiSearchStatus";
 import type { LlmProvider } from "./providers";
@@ -74,13 +75,11 @@ export function AiComposer({ input, inputRef, focusInput, busy, listening, error
             : <AiSearchStatus onOpenSettings={onOpenSearchSettings} />}
         </div>
         <div className="ai-panel__delivery">
-          {provider && <label className="ai-panel__provider" title={`${provider.name} · ${provider.model}`}>
-            <Cpu size={14} aria-hidden="true" />
-            <select aria-label={text.provider} value={provider.id} disabled={busy} onChange={(event) => onProvider(event.target.value)}>
-              {providers.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.model}</option>)}
-            </select>
-            <ChevronDown size={12} aria-hidden="true" />
-          </label>}
+          {provider && <div className="ai-panel__provider">
+            <SelectControl ariaLabel={text.provider} value={provider.id} disabled={busy} placement="above"
+              options={providers.map(({ id, name, model }) => ({ value: id, label: `${name} · ${model}` }))}
+              onChange={onProvider} />
+          </div>}
           {busy
             ? <button type="button" className="ai-panel__primary ai-panel__primary--stop" onClick={onStop}><Square size={13} aria-hidden="true" />{text.stop}</button>
             : <button type="button" className="ai-panel__primary" onClick={submit} disabled={!canSend}>
