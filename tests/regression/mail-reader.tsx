@@ -176,8 +176,8 @@ try {
     fixture.style.width = "340px";
     const sourceStrip = document.querySelector<HTMLElement>(".message-sources")!;
     check(sourceStrip.scrollWidth <= sourceStrip.clientWidth
-      && getComputedStyle(sourceTab("wechat").querySelector(".message-source-label")!).display !== "none"
-      && getComputedStyle(sourceTab("qq").querySelector(".message-source-label")!).display === "none", "窄面板保留七个入口和选中的来源名称");
+      && getComputedStyle(sourceTab("wechat").querySelector(".message-source-label")!).visibility === "visible"
+      && getComputedStyle(sourceTab("qq").querySelector(".message-source-label")!).visibility === "hidden", "窄面板保留七个入口和选中的来源名称");
     for (const scale of [0.85, 1, 1.2]) {
       fixture.style.transform = `scale(${scale})`;
       const surface = preview!.querySelector<HTMLElement>('.message-card__surface')!;

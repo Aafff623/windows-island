@@ -1,15 +1,20 @@
 .qq-panel { container-type: inline-size; }
 
 .qq-panel__header:has(> .message-sources) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 118px;
   gap: var(--space-md);
   min-height: 0;
   margin-bottom: var(--space-sm);
   padding-bottom: var(--space-sm);
 }
 
+.qq-panel__header:has(> .message-sources) > .qq-panel__toolbar {
+  justify-content: flex-end;
+}
+
 .message-sources {
   display: flex;
-  flex: 0 1 auto;
   align-items: center;
   gap: 2px;
   min-width: 0;
@@ -37,7 +42,7 @@
   border: 0;
   border-radius: var(--corner-md);
   corner-shape: var(--corner-shape);
-  font: 500 calc(12px * var(--island-font-scale, 1)) / 1.2 var(--font-ui);
+  font: 600 calc(12px * var(--island-font-scale, 1)) / 1.2 var(--font-ui);
   white-space: nowrap;
   cursor: pointer;
   transition: background 140ms ease, color 140ms ease;
@@ -52,7 +57,6 @@
   color: var(--text-1);
   background: var(--color-white-a12);
   box-shadow: inset 0 0 0 1px var(--color-white-a08);
-  font-weight: 650;
 }
 
 .message-sources .message-source:focus-visible {
@@ -126,26 +130,22 @@
   text-align: center;
 }
 
-@container (max-width: 620px) {
-  .message-source:not([aria-pressed="true"]) .message-source-label {
-    display: none;
-  }
-
-  .message-source:not([aria-pressed="true"]) {
-    flex: 0 0 34px;
+@container (width < 460px) {
+  .message-source {
+    flex: 1 0 29px;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 39px;
     padding: 0;
+    font-size: calc(10px * var(--island-font-scale, 1));
   }
 
-  .message-source[aria-pressed="true"] {
-    gap: var(--space-md);
-  }
+  .message-source-label { max-width: 100%; }
+  .message-source:not([aria-pressed="true"]) .message-source-label { visibility: hidden; }
 }
 
-@container (min-width: 460px) and (max-width: 620px) {
-  .message-sources { flex: 1 1 auto; }
-
-  .message-source[aria-pressed="true"],
-  .message-source:not([aria-pressed="true"]) {
+@container (460px <= width <= 620px) {
+  .message-source {
     flex: 1 1 auto;
     flex-direction: column;
     gap: 2px;
@@ -154,33 +154,20 @@
     font-size: calc(11px * var(--island-font-scale, 1));
   }
 
-  .message-source .message-source-label,
-  .message-source:not([aria-pressed="true"]) .message-source-label {
-    display: block;
+  .message-source-label {
     max-width: 100%;
   }
 }
 
-@container (max-width: 425px) {
-  .message-source:not([aria-pressed="true"]) { flex-basis: 30px; }
-}
-
 @container (max-width: 370px) {
   .qq-panel__header:has(> .message-sources) {
-    flex-wrap: wrap;
-    justify-content: flex-end;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 28px;
     gap: var(--space-xs);
   }
 
-  .message-sources { flex: 1 1 100%; }
-  .message-source:not([aria-pressed="true"]) {
-    flex-basis: 26px;
+  .message-source {
     min-width: 26px;
-  }
-
-  .message-source[aria-pressed="true"] {
-    gap: var(--space-xs);
-    padding-inline: var(--space-xs);
   }
 }
 

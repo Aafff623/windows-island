@@ -19,6 +19,6 @@
 ## 七来源导航
 
 - 七个来源常驻导航条。选中项用底色与文字标识，已确认未运行的客户端和未连接的邮箱只降低图标色彩，提醒标记仍清楚可见。可计数的来源显示数字，仅能判断有无新提醒的来源显示圆点。
-- 常用岛屿宽度在每个图标下方显示来源名称。紧凑宽度显示当前来源名称及其他来源的品牌图标，极窄时操作按钮移到下一行。Tab 进入来源栏后，方向键切换来源，Home 和 End 到队列两端，再按 Tab 到当前来源的操作。辅助技术可读取完整来源名和状态。
+- 常用岛屿宽度显示图标和来源名称，紧凑宽度保留各来源图标和当前来源名称。右侧操作区宽度固定，极窄时操作按钮移到下一行。切换来源时标签与导航条尺寸保持稳定。Tab 进入来源栏后，方向键切换来源，Home 和 End 到队列两端，再按 Tab 到当前来源的操作。辅助技术可读取完整来源名和状态。
 
 English: Adaptive notices are opt-in. They widen before wrapping, then scroll within user limits and the scaled native stage. Mail notices fetch the visible message body on demand, offer selectable text (Ctrl+C) and a separate open action, stay while the cursor is on them, and never mark the message read. Whether a message fits one line is measured on the laid-out bar, not only estimated. Game notices have their own opt-in and duration, display without taking focus, and keep native click-through enabled.

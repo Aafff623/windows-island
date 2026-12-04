@@ -97,7 +97,7 @@ function Fixture() {
   const qqController = useQQNotifications(false);
   const wechatController = useWeChatReminders(false);
   const telegramController = useTelegramNotifications();
-  return <MessagesPanel source={source} enabledSources={{ qq: true, wechat: true, qqMail: true, telegram: source === "telegram" }}
+  return <MessagesPanel source={source} enabledSources={{ qq: true, wechat: true, qqMail: true, telegram: true }}
     onSourceChange={changeSource} qqMail={mail} qqNotifications={qqController} wechatReminders={wechatController} telegram={telegramController} />;
 }
 const root = createRoot(document.getElementById("fixture")!);
@@ -116,6 +116,21 @@ try {
   if (!preview) {
     const fixture = document.getElementById("fixture")!;
     const tab = (source: string) => document.querySelector<HTMLButtonElement>(`[data-message-source="${source}"]`)!;
+    for (const width of [300, 400, 520, 660]) {
+      fixture.style.width = `${width}px`;
+      const bounds = () => JSON.stringify(
+        [...fixture.querySelectorAll(".message-sources, .message-source")].map((element) => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          return [x, y, width, height];
+        }),
+      );
+      const expected = bounds();
+      for (const source of ["wechat", "qqMail", "telegram", "dingtalk", "feishu", "wecom", "qq"]) {
+        await act(async () => tab(source).click());
+        check(tab(source).getAttribute("aria-pressed") === "true" && bounds() === expected,
+          `${width}px: ${source} selection preserves the source bar and all seven button bounds`);
+      }
+    }
     const health = () => document.querySelector(".message-source-health");
     check(clientProbes.includes("qq") && tab("qq").dataset.receiving === "false" && health()?.querySelector("button"),
       "Selecting QQ detects an installed but closed client and offers an open action");
