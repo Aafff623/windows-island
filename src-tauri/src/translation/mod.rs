@@ -68,7 +68,7 @@ pub fn init(app: &AppHandle) {
     }
 }
 
-fn toggle(app: &AppHandle) -> Result<(), String> {
+fn show_window(app: &AppHandle, expanded: bool) -> Result<(), String> {
     let window = if let Some(window) = app.get_webview_window(WINDOW_LABEL) {
         window
     } else {
@@ -86,12 +86,7 @@ fn toggle(app: &AppHandle) -> Result<(), String> {
             .build()
             .map_err(|error| error.to_string())?
     };
-    if window.is_visible().map_err(|error| error.to_string())? {
-        let _ = win32::webview_memory::set_low(&window, true);
-        return window.hide().map_err(|error| error.to_string());
-    }
-
-    if !HAS_POSITIONED_WINDOW.load(Ordering::Relaxed) {
+    if expanded || !HAS_POSITIONED_WINDOW.load(Ordering::Relaxed) {
         let monitors = window
             .available_monitors()
             .map_err(|error| error.to_string())?;
@@ -106,8 +101,9 @@ fn toggle(app: &AppHandle) -> Result<(), String> {
             .into_iter()
             .find(|monitor| {
                 center.is_some_and(|(x, y)| {
-                    let origin = monitor.position();
-                    let size = monitor.size();
+                    let area = monitor.work_area();
+                    let origin = area.position;
+                    let size = area.size;
                     x >= origin.x
                         && x < origin.x + size.width as i32
                         && y >= origin.y
@@ -118,22 +114,24 @@ fn toggle(app: &AppHandle) -> Result<(), String> {
                 .primary_monitor()
                 .map_err(|error| error.to_string())?)
             .ok_or_else(|| "No monitor is available for translation.".to_string())?;
-        let logical_width = 480.0;
+        let area = monitor.work_area();
+        let scale = monitor.scale_factor();
+        let logical_width = if expanded { (f64::from(area.size.width) / scale - 32.0).clamp(480.0, 820.0) } else { 480.0 };
         let logical_height =
-            (monitor.size().height as f64 / monitor.scale_factor() - 32.0).clamp(380.0, 640.0);
+            (f64::from(area.size.height) / scale - 32.0).clamp(380.0, if expanded { 720.0 } else { 640.0 });
         window
             .set_size(Size::Logical(LogicalSize::new(
                 logical_width,
                 logical_height,
             )))
             .map_err(|error| error.to_string())?;
-        let width = (logical_width * monitor.scale_factor()).round() as i32;
-        let height = (logical_height * monitor.scale_factor()).round() as i32;
-        let origin = monitor.position();
+        let width = (logical_width * scale).round() as i32;
+        let height = (logical_height * scale).round() as i32;
+        let origin = area.position;
         window
             .set_position(Position::Physical(PhysicalPosition::new(
-                origin.x + (monitor.size().width as i32 - width) / 2,
-                origin.y + (monitor.size().height as i32 - height) / 2,
+                origin.x + (area.size.width as i32 - width).max(0) / 2,
+                origin.y + (area.size.height as i32 - height).max(0) / 2,
             )))
             .map_err(|error| error.to_string())?;
         HAS_POSITIONED_WINDOW.store(true, Ordering::Relaxed);
@@ -148,6 +146,20 @@ fn toggle(app: &AppHandle) -> Result<(), String> {
     crate::system::window_focus::focus_window(&window)?;
     let _ = app.emit("translation-window-opened", ());
     Ok(())
+}
+
+fn toggle(app: &AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(WINDOW_LABEL) {
+        if window.is_visible().map_err(|error| error.to_string())? {
+            return hide_translation_window(app.clone());
+        }
+    }
+    show_window(app, false)
+}
+
+#[tauri::command]
+pub async fn open_expanded_assistant_window(app: AppHandle) -> Result<(), String> {
+    show_window(&app, true)
 }
 
 #[tauri::command]
@@ -435,6 +447,7 @@ macro_rules! tauri_commands {
     ($next:ident [$($done:tt)*] $($rest:tt)*) => {
         $next!([$($done)*
             crate::translation::toggle_translation_window,
+            crate::translation::open_expanded_assistant_window,
             crate::translation::hide_translation_window,
             crate::translation::read_translation_clipboard,
             crate::translation::copy_translation_result,

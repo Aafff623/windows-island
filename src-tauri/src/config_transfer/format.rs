@@ -18,7 +18,8 @@ pub(crate) struct Backup {
 
 pub(super) fn storage_key(key: &str) -> bool {
     key.starts_with("fly-island-") && !matches!(key,
-        "fly-island-position" | "fly-island-settings-focus" | "fly-island-position-reset" | "fly-island-panel-preview")
+        "fly-island-position" | "fly-island-settings-focus" | "fly-island-position-reset" | "fly-island-panel-preview"
+        | "fly-island-assistant-window-handoff")
 }
 
 impl Backup {

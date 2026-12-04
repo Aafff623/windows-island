@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
-import { Bot, Grip, Settings2, X } from "lucide-react";
+import { Bot, Grip, Pin, PinOff, Settings2, X } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useTranslation } from "../../i18n";
 import { AiPanel } from "../../features/ai/AiPanel";
@@ -15,6 +15,9 @@ export function TranslationWindow() {
   useDocumentTheme(useStoredTheme());
   const [focusSignal, setFocusSignal] = useState(0);
   const [shortcutError, setShortcutError] = useState("");
+  const [pinned, setPinned] = useState(false);
+  const [pinPending, setPinPending] = useState(false);
+  const [pinError, setPinError] = useState(false);
   const opener = useRef(0);
 
   useEffect(() => {
@@ -29,6 +32,15 @@ export function TranslationWindow() {
     opener.current += 1;
     setFocusSignal((value) => value + 1);
   }, []);
+
+  const togglePinned = () => {
+    if (pinPending) return;
+    setPinPending(true);
+    void getCurrentWindow().setAlwaysOnTop(!pinned).then(() => {
+      setPinned(!pinned);
+      setPinError(false);
+    }).catch(() => setPinError(true)).finally(() => setPinPending(false));
+  };
 
   useEffect(() => {
     let unlisten: (() => void) | null = null;
@@ -59,6 +71,10 @@ export function TranslationWindow() {
           <kbd className="translation-window__shortcut">{settings.shortcut}</kbd>
           <div className="translation-window__actions">
             <button type="button" aria-label={t.translator.settings} onClick={() => openSettingsWindow("llm")}><Settings2 size={18} /></button>
+            <button type="button" aria-label={t.translator.pinWindow} title={t.translator.pinWindow}
+              aria-pressed={pinned} disabled={pinPending} onClick={togglePinned}>
+              {pinned ? <PinOff size={17} aria-hidden="true" /> : <Pin size={17} aria-hidden="true" />}
+            </button>
             <button type="button" aria-label={t.translator.closeLabel} onClick={close}><X size={18} /></button>
           </div>
         </header>
@@ -67,6 +83,7 @@ export function TranslationWindow() {
             onOpenSearchSettings={() => openSettingsWindow("webSearch")} />
         </div>
         {shortcutError && <p className="translation-window__shortcut-error" role="alert">{shortcutError}</p>}
+        {pinError && <p className="translation-window__shortcut-error" role="alert">{t.translator.pinFailed}</p>}
         <div className="translation-window__resize translation-window__resize--east" onPointerDown={(event) => startResize(event, "East")} aria-hidden="true" />
         <div className="translation-window__resize translation-window__resize--south" onPointerDown={(event) => startResize(event, "South")} aria-hidden="true" />
         <div className="translation-window__resize translation-window__resize--corner" onPointerDown={(event) => startResize(event, "SouthEast")} aria-hidden="true"><Grip size={12} /></div>

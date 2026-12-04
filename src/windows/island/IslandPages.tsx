@@ -11,6 +11,7 @@ import { openSettingsWindow } from "../settings/api";
 import { SettingsPanel } from "../settings/SettingsPanel";
 import "../settings/IslandSettingsPage.css";
 import { AiPanel } from "../../features/ai/AiPanel";
+import { openExpandedAssistantWindow } from "../../features/translation/api";
 import { AgentSessionsPanel } from "../../features/agent-status/AgentSessionsPanel";
 import type { AgentProvider, AgentSessionSummary } from "../../features/agent-status/api";
 import type { UnseenSessions } from "../../features/agent-status/useUnseenSessions";
@@ -108,7 +109,7 @@ export function IslandPages({
       )}
       {page === "translation" && (
         <div className="island-ai-page">
-          <AiPanel variant="island" isOpen={mode === "expanded"} onOpenSettings={() => openSettingsWindow("llm")}
+          <AiPanel variant="island" isOpen={mode === "expanded"} onExpand={openExpandedAssistantWindow} onOpenSettings={() => openSettingsWindow("llm")}
             onOpenSearchSettings={() => openSettingsWindow("webSearch")} />
         </div>
       )}

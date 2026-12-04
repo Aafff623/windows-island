@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Copy, ExternalLink, Globe2, LoaderCircle } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -20,6 +20,16 @@ function CopyAnswer({ content }: { content: string }) {
     </button>
     {status === "error" && <span className="ai-panel__copy-error" role="alert">{t.translator.copyFailed}</span>}
   </>;
+}
+
+function Reasoning({ content, streaming, label }: { content: string; streaming: boolean; label: string }) {
+  const [open, setOpen] = useState(streaming);
+  useEffect(() => { setOpen(streaming); }, [streaming]);
+  return <details className="ai-panel__thinking" open={open}
+    onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>{label}</summary>
+    <p>{content}</p>
+  </details>;
 }
 
 export function AiWorkspace({ messages, busy, sources, toolNames, children }: {
@@ -56,10 +66,8 @@ export function AiWorkspace({ messages, busy, sources, toolNames, children }: {
               if (message.role === "user") return <p key={index} className="ai-panel__question">{message.content}</p>;
               if (message.role !== "assistant") return null;
               return <div key={index} className="ai-panel__assistant-turn">
-                {message.reasoning_content && <details className="ai-panel__thinking" open={busy && index === messages.length - 1 ? undefined : false}>
-                  <summary>{text.thinking}</summary>
-                  <p>{message.reasoning_content}</p>
-                </details>}
+                {message.reasoning_content && <Reasoning content={message.reasoning_content}
+                  streaming={busy && index === messages.length - 1 && !message.content} label={text.thinking} />}
                 {message.content && <AiMarkdown className="ai-panel__answer">{message.content}</AiMarkdown>}
                 {busy && index === messages.length - 1 && !message.content && <LoaderCircle className="ai-panel__spinner" size={15} aria-hidden="true" />}
                 {!busy && message === latestAnswer && message.content && <CopyAnswer key={message.content} content={message.content} />}

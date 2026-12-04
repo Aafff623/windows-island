@@ -35,6 +35,7 @@ if (!translation) {
   localStorage.setItem("fly-island-archives", JSON.stringify([{ date: "2026-10-21", todos: [], dailyNote: "历史笔记", savedAt: now.getTime(), savedToDisk: false }]));
   localStorage.setItem("fly-island-save-directory", "");
   localStorage.setItem("fly-island-qq-notification-access-requested", "true");
+  localStorage.setItem("fly-island-llm-providers", JSON.stringify({ providers: [], defaultProviderId: null }));
 }
 let revision = 0;
 let reads = 0;
@@ -153,6 +154,9 @@ else {
     const actions = composer.querySelector<HTMLElement>(".ai-panel__actions")!;
     const send = actions.querySelector<HTMLButtonElement>(".ai-panel__primary")!;
     const sendBounds = send.getBoundingClientRect();
+    await click(".ai-panel__toolbar button:nth-child(2)");
+    check(commands.includes("open_expanded_assistant_window"), "The island assistant opens its expanded standalone window");
+    localStorage.removeItem("fly-island-assistant-window-handoff");
     check(composer.querySelector("textarea")?.getAttribute("placeholder") === TRANSLATIONS.en.translator.ask,
       "The unified assistant opens with its localized chat placeholder");
     check(island.getBoundingClientRect().bottom <= window.innerHeight - 7

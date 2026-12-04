@@ -64,6 +64,10 @@ export type TranslatorText = {
   translatePrompt: string;
   explainPrompt: string;
   newChat: string;
+  expandWindow: string;
+  expandFailed: string;
+  pinWindow: string;
+  pinFailed: string;
   copyFailed: string;
   history: string;
   historyEmpty: string;
@@ -192,6 +196,10 @@ export const zhCN: TranslatorText = {
   translatePrompt: "请翻译下面的内容，并说明关键表达的取舍：\n",
   explainPrompt: "请用通俗但准确的语言解释这个概念，并给一个直观的例子：\n",
   newChat: "新对话",
+  expandWindow: "在独立窗口展开",
+  expandFailed: "无法打开独立窗口，请重试。",
+  pinWindow: "窗口置顶",
+  pinFailed: "无法更改窗口置顶状态，请重试。",
   copyFailed: "复制失败",
   history: "历史会话",
   historyEmpty: "还没有历史会话。",
@@ -320,6 +328,10 @@ export const en: TranslatorText = {
   translatePrompt: "Translate the following and explain the key wording choices:\n",
   explainPrompt: "Explain this concept in plain, accurate language and give a concrete example:\n",
   newChat: "New conversation",
+  expandWindow: "Expand into a separate window",
+  expandFailed: "Could not open a separate window. Try again.",
+  pinWindow: "Pin window on top",
+  pinFailed: "Could not change the window pin. Try again.",
   copyFailed: "Could not copy",
   history: "Conversation history",
   historyEmpty: "No saved conversations yet.",

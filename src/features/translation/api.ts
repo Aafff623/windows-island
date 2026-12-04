@@ -62,6 +62,10 @@ export function toggleTranslationWindow() {
   return invoke("toggle_translation_window");
 }
 
+export function openExpandedAssistantWindow() {
+  return invoke<void>("open_expanded_assistant_window");
+}
+
 /** Shows the translation window without hiding it when it is already open. */
 export function listenTranslationIslandShortcut(handler: EventCallback<unknown>) {
   return listen(TRANSLATION_ISLAND_SHORTCUT_EVENT, handler);

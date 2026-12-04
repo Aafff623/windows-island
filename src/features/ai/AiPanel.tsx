@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { History, Plus } from "lucide-react";
+import { History, Maximize2, Plus } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { hasLlmSecret, type ChatMessage } from "./api";
 import { requestConversation, withoutLocalToolCalls } from "./assistantTurn";
@@ -12,6 +12,7 @@ import { AiComposer } from "./AiComposer";
 import { AiWorkspace } from "./AiWorkspace";
 import { AiConversationHistory } from "./AiConversationHistory";
 import { conversationToolNames, useAiConversations, type Conversation } from "./useAiConversations";
+import { clearAssistantWindowHandoff, stageAssistantWindow, takeAssistantWindowHandoff } from "./windowHandoff";
 import "./AiPanel.css";
 
 function updateReply(messages: ChatMessage[], part: "content" | "reasoning_content", value: string) {
@@ -19,11 +20,12 @@ function updateReply(messages: ChatMessage[], part: "content" | "reasoning_conte
   return last?.role === "assistant" ? [...messages.slice(0, -1), { ...last, [part]: value }] : messages;
 }
 
-export function AiPanel({ variant, isOpen, onOpenSettings, onOpenSearchSettings, focusSignal = 0 }: {
+export function AiPanel({ variant, isOpen, onOpenSettings, onOpenSearchSettings, onExpand, focusSignal = 0 }: {
   variant: "island" | "window";
   isOpen: boolean;
   onOpenSettings: () => void;
   onOpenSearchSettings?: () => void;
+  onExpand?: () => Promise<void>;
   focusSignal?: number;
 }) {
   const text = useTranslation().translator;
@@ -37,6 +39,7 @@ export function AiPanel({ variant, isOpen, onOpenSettings, onOpenSearchSettings,
   const [historyOpen, setHistoryOpen] = useState(false);
   const history = useAiConversations();
   const [error, setError] = useState("");
+  const [expanding, setExpanding] = useState(false);
   const [keyProvider, setKeyProvider] = useState<string | null>(null);
   const hasKey = keyProvider !== null && keyProvider === provider?.id;
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -58,7 +61,7 @@ export function AiPanel({ variant, isOpen, onOpenSettings, onOpenSearchSettings,
       else chatAttempt.current = null;
     },
   });
-  const { busy, listening } = turn;
+  const { busy, listening, stop: stopTurn, clearTranscript } = turn;
   const visibleMessages = useMemo(() => messages.filter(({ role, content, reasoning_content, tool_calls }) =>
     role === "user" || (role === "assistant" && (Boolean(content) || Boolean(reasoning_content) || !tool_calls?.length)),
   ), [messages]);
@@ -85,6 +88,39 @@ export function AiPanel({ variant, isOpen, onOpenSettings, onOpenSearchSettings,
   useEffect(() => {
     if (isOpen && variant === "window") focusInput();
   }, [focusInput, focusSignal, isOpen, variant]);
+
+  useEffect(() => {
+    if (!isOpen || variant !== "window") return;
+    const incoming = takeAssistantWindowHandoff();
+    if (!incoming) return;
+    stopTurn();
+    clearTranscript();
+    setInput(incoming.input);
+    setMessages(incoming.thread?.messages ?? []);
+    setSources(incoming.thread?.sources ?? []);
+    setConversationId(incoming.unsaved ? undefined : incoming.thread?.id);
+    setHistoryOpen(false);
+    setError("");
+    chatAttempt.current = null;
+    if (incoming.providerId) setPrefs((current) => ({ ...current, providerId: incoming.providerId }));
+  }, [clearTranscript, focusSignal, isOpen, stopTurn, variant]);
+
+  const expand = async () => {
+    if (!onExpand || busy || expanding) return;
+    setExpanding(true);
+    try {
+      if (!stageAssistantWindow(input, {
+        id: conversationId ?? "draft", mode: "chat", providerId: provider?.id ?? "",
+        messages: requestConversation(messages), sources,
+      })) throw new Error(text.expandFailed);
+      await onExpand();
+    } catch {
+      clearAssistantWindowHandoff();
+      setError(text.expandFailed);
+    } finally {
+      setExpanding(false);
+    }
+  };
 
   const stop = () => {
     turn.stop();
@@ -143,6 +179,8 @@ export function AiPanel({ variant, isOpen, onOpenSettings, onOpenSearchSettings,
       <header className="ai-panel__toolbar">
         <button type="button" className="ai-panel__icon" aria-label={text.newChat} title={text.newChat}
           onClick={newChat} disabled={!input && !messages.length && !error}><Plus size={16} aria-hidden="true" /></button>
+        {onExpand && <button type="button" className="ai-panel__icon" aria-label={text.expandWindow} title={text.expandWindow}
+          onClick={() => void expand()} disabled={busy || expanding}><Maximize2 size={16} aria-hidden="true" /></button>}
         <button type="button" className="ai-panel__icon" aria-label={text.history} title={text.history}
           onClick={() => { stop(); setHistoryOpen(true); }}><History size={16} aria-hidden="true" /></button>
       </header>

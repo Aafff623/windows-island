@@ -321,6 +321,7 @@ Antigravity 额度缓存升级为版本 2，在原字段外增加 `fiveHour`、`
 - `fly-island-ai-preferences`：`{ mode, providerId, source, target }`。旧模式和语言字段兼容读取，界面统一打开对话，新写入的 `mode` 为 `chat`。
 - `fly-island-ai-prompts`：当前只读取并编辑 `chat` 的自定义系统提示词。旧版本写入的 `translate`、`explain` 字段不再影响提示卡，并会在下一次保存时移除；缺失或留空时使用内置对话提示词。
 - `fly-island-ai-conversations`：`{ threads: [{ id, title, mode: "chat" | "butler", providerId, created, updated, messages, sources }] }`。历史同时读取普通对话和旧管家会话。继续旧管家会话时保留文本和网页工具历史，移除本地工具请求及结果。新保存的会话使用 `chat`。`messages` 可包含 `user`、`assistant` 与 `tool`，保留 `reasoning_content`、`tool_calls`、`tool_call_id` 和 `name`。最多 50 个会话，读取时丢弃 `system`、畸形工具链和超过容量上限的记录。
+- `open_expanded_assistant_window()` 打开或放大现有独立助手窗口，并在当前屏幕工作区居中。`fly-island-assistant-window-handoff` 在两个窗口之间传递草稿、当前会话及供应商 ID，由独立窗口一次性读取，30 秒后失效，排除在配置备份之外。
 - LLM 命令：`has_llm_secret`、`save_llm_secret`、`delete_llm_secret`、`list_llm_models`、`test_llm_provider`、`start_ai_stream`、`cancel_ai_stream`。模型列表命令接受 `providerId`、`baseUrl`、可选的 `apiKey` 和 `requiresKey`，返回同一 API 根地址下的模型 ID 数组。模型列表、连接测试和流式请求的 `requiresKey` 省略时默认使用凭据，显式 `false` 时不发送认证。事件 `ai-stream` 的 payload 为 `delta | done | error | cancelled`，带 `requestId`。
 
 ## 网页搜索

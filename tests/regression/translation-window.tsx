@@ -24,11 +24,15 @@ localStorage.setItem("fly-island-ai-preferences", JSON.stringify({ mode: "transl
 localStorage.setItem("fly-island-web-search", JSON.stringify({ enabled: false }));
 const requests: { requestId: string; providerId: string; messages: ChatMessage[]; options?: unknown }[] = [];
 mockWindows("translation");
+let nativePinned = false;
 mockIPC((command, args) => {
   switch (command) {
     case "has_llm_secret": return false;
     case "start_ai_stream": requests.push(args as (typeof requests)[number]); return undefined;
     case "set_translation_shortcut": return "Ctrl+Alt+T";
+    case "plugin:window|set_always_on_top":
+      nativePinned = (args as { value: boolean }).value;
+      return;
     default: return null;
   }
 }, { shouldMockEvents: true });
@@ -46,6 +50,19 @@ if (query.has("test")) {
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
   const messages: string[] = [];
   const check = (ok: unknown, label: string) => { messages.push(`${ok ? "PASS" : "FAIL"} ${label}`); };
+  const pin = document.querySelector<HTMLButtonElement>(".translation-window__actions button[aria-pressed]")!;
+  await act(async () => pin.click());
+  check(nativePinned && pin.getAttribute("aria-pressed") === "true", "置顶按钮调用原生窗口并显示选中状态");
+  await act(async () => pin.click());
+  check(!nativePinned && pin.getAttribute("aria-pressed") === "false", "再次点击取消置顶");
+  const { stageAssistantWindow, ASSISTANT_WINDOW_HANDOFF_KEY } = await import("../../src/features/ai/windowHandoff");
+  stageAssistantWindow("继续对话的草稿", {
+    id: "draft", mode: "chat", providerId: "test", messages: [], sources: [],
+  });
+  await act(async () => { await emit("translation-window-opened"); });
+  const transferredInput = document.querySelector<HTMLTextAreaElement>(".ai-panel__input")!;
+  check(transferredInput.value === "继续对话的草稿" && localStorage.getItem(ASSISTANT_WINDOW_HANDOFF_KEY) === null,
+    "独立窗口读取并清理一次性草稿");
   const luminance = (color: string) => {
     // color-mix() values come back as color(srgb r g b) on a 0-1 scale.
     const scale = color.startsWith("color(") ? 1 : 255;

@@ -16,6 +16,7 @@ export const DEVICE_STORAGE_KEYS = ["fly-island-position"] as const;
 export const TRANSIENT_STORAGE_KEYS = [
   "fly-island-settings-focus", "fly-island-position-reset", "fly-island-panel-preview",
   "fly-island-first-launch-defaults-v1",
+  "fly-island-assistant-window-handoff",
 ] as const;
 
 export function isAppStorageKey(key: string): boolean {
