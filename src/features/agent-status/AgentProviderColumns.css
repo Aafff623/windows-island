@@ -47,44 +47,35 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.agent-sessions__provider .agent-sessions__computer {
-  grid-column: 1 / -1;
+.agent-sessions__list--providers .agent-session--provider-row {
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 28px;
+  padding-block: 3px;
 }
 
-.agent-sessions__list--providers :is(.agent-session__heading, .agent-card__heading) {
-  flex-wrap: wrap;
-  height: auto;
-  min-height: 20px;
-  gap: 2px 6px;
+.agent-session--provider-row .agent-session__title {
+  font-size: calc(13px * var(--island-font-scale, 1));
 }
 
-.agent-sessions__list--providers :is(.agent-session__title, .agent-card__title) {
-  flex-basis: 100%;
+.agent-session--provider-row .agent-session__dot {
+  margin-block-start: 0;
 }
 
-.agent-sessions__list--providers .agent-card {
-  height: auto;
-  min-height: 62px;
-  padding-block: 6px;
-}
-
-.agent-sessions__list--providers .agent-card--compact {
-  min-height: 42px;
-}
-
-.agent-sessions__list--providers .agent-card__bar {
-  position: absolute;
-  inset-inline-start: 4px;
-  top: 8px;
-}
-
-.agent-sessions__list--providers :is(.agent-session__meta, .agent-session__mode, .agent-session__not-found,
-  .agent-card__meta, .agent-card__mode, .agent-card__model, .agent-card__not-found) {
-  max-width: 100%;
+.agent-session--provider-row .agent-session__not-found {
+  flex: 0 1 auto;
+  max-width: 50%;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.agent-sessions__list--providers :is(.agent-session__heading, .agent-card__heading) > .agent-provider-icon {
-  display: none;
+.agent-sessions__provider .agent-session__archive {
+  top: 50%;
+  opacity: 0;
+  transform: translateY(-50%);
+}
+
+.agent-sessions__provider li:is(:hover, :focus-within) .agent-session__archive {
+  opacity: 1;
 }

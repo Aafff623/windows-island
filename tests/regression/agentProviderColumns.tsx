@@ -40,6 +40,18 @@ export async function checkAgentProviderColumns(
   check(left.querySelectorAll("[data-session-key]").length === 2 && right.querySelectorAll("[data-session-key]").length === 1
     && left.getBoundingClientRect().right < right.getBoundingClientRect().left,
   "Codex 和 Antigravity 并排，各自保留自己的会话");
+  const detailed = { ...antigravity, updatedAt: codex.updatedAt + 99_000,
+    lastMessage: "Streaming reply", lastPrompt: "Last prompt", currentTool: { name: "exec_command", detail: "npm run test" } };
+  await render([detailed, nextCodex, { ...codex, updatedAt: codex.updatedAt - 200 }]);
+  const rows = document.querySelectorAll(".agent-session--provider-row");
+  check(document.querySelector('[data-provider-group="codex"]') === left
+    && document.querySelector('[data-provider-group="antigravity"]') === right
+    && left.getBoundingClientRect().right < right.getBoundingClientRect().left,
+  "Streaming updates and reversed input order keep both provider groups in their columns");
+  check(rows.length === 3 && Array.from(rows).every((row) => row.getBoundingClientRect().height <= 34
+    && row.querySelector(".agent-session__dot") && row.querySelector(".agent-session__title"))
+    && !right.textContent?.includes("Streaming reply") && !right.textContent?.includes("exec_command"),
+  "Provider rows keep only the status and session title on one line");
   await render([codex, nextCodex], false);
   const lone = document.querySelector('[data-provider-group="codex"]')!;
   const [first, second] = [...lone.querySelectorAll("[data-session-key]")].map((item) => item.getBoundingClientRect());

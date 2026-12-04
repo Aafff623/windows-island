@@ -174,7 +174,8 @@ export function AgentSessionsPanel({
   const columns = providerColumns && !reveal;
   const grouped = new Map<AgentProvider, AgentSessionSummary[]>();
   if (columns) {
-    for (const session of arrangeSessions(sessions, sort, "none")[0]?.sessions ?? []) {
+    for (const session of [...sessions].sort((left, right) =>
+      (right.ownerPromptAt ?? 0) - (left.ownerPromptAt ?? 0) || sessionKey(left).localeCompare(sessionKey(right)))) {
       const members = grouped.get(session.provider) ?? [];
       members.push(session);
       grouped.set(session.provider, members);
@@ -182,9 +183,10 @@ export function AgentSessionsPanel({
   }
 
   const renderRows = (entries: AgentSessionSummary[]) =>
-    arrangeSessions(entries, sort, group).flatMap(({ key: groupKey, host, project, sessions: members }, _, groups) => [
+    (columns ? [{ key: "provider", host: null, project: null, sessions: entries }] : arrangeSessions(entries, sort, group))
+      .flatMap(({ key: groupKey, host, project, sessions: members }, _, groups) => [
           // By computer, headings only once another computer is listed; never on an alert's card.
-          !reveal && (group === "project" || (group === "computer" && (groups.length > 1 || host !== null))) ? (
+          !columns && !reveal && (group === "project" || (group === "computer" && (groups.length > 1 || host !== null))) ? (
             <li key={`group:${groupKey}`} className="agent-sessions__computer" aria-hidden="true">
               {group === "project"
                 ? [project ?? t.agent.sessions.noProject, host].filter(Boolean).join(" · ")
@@ -194,8 +196,6 @@ export function AgentSessionsPanel({
           ...members.map((session) => {
           const project = sessionProject(session.cwd);
           const title = session.title ?? project ?? AGENT_PROVIDER_LABELS[session.provider];
-          const model = modelLabel(session.model, shownEffort(session.provider, session.effort, effortLabels));
-          const mode = session.permissionMode && session.permissionMode !== "default" ? t.agent.sessions.permissionModes[session.permissionMode] : null;
           const key = sessionKey(session);
           const notFound = notFoundId === session.sessionId
             ? session.remoteHost ? t.agent.sessions.remoteOnly(session.remoteHost) : isActivePhase(session.phase) ? t.agent.sessions.notFound : t.agent.sessions.notFoundEnded
@@ -207,6 +207,25 @@ export function AgentSessionsPanel({
               <Archive size={14} strokeWidth={2} aria-hidden="true" />
             </button>
           );
+          const light = sessionLight(session);
+          const phaseLabel = session.compacting ? t.agent.sessions.compacting
+            : light === "yourTurn" ? t.agent.sessions.yourTurn
+            : light === "working" ? getAgentPhaseLabel("running", t) : getAgentPhaseLabel(session.phase, t);
+          if (columns) {
+            return (
+              <li key={key} data-session-key={key}>
+                <button className={`agent-session agent-session--provider-row agent-session--light-${light}`} type="button"
+                  title={`${phaseLabel} · ${title}`} aria-label={`${phaseLabel} · ${title}`} onClick={() => focus(session)}>
+                  <span className="agent-session__dot" aria-hidden="true" />
+                  <span className="agent-session__title">{title}</span>
+                  {notFound && <span className="agent-session__not-found" role="status">{notFound}</span>}
+                </button>
+                {archive}
+              </li>
+            );
+          }
+          const model = modelLabel(session.model, shownEffort(session.provider, session.effort, effortLabels));
+          const mode = session.permissionMode && session.permissionMode !== "default" ? t.agent.sessions.permissionModes[session.permissionMode] : null;
           if (view !== "list") {
             return (
               <li key={`${session.provider}:${session.sessionId}`} ref={reveal ? cardRef : undefined} data-session-key={key}>
@@ -236,9 +255,7 @@ export function AgentSessionsPanel({
           const cardReply = reveal && !active ? session.lastMessage : null;
           const full = Boolean(cardReply) || (active && Boolean(session.lastMessage || (showActivity && (session.lastPrompt || session.currentTool))));
           // A finished turn that asked something (the marker, or a reply ending in a question).
-          const light = sessionLight(session);
           const yourTurn = light === "yourTurn";
-          const phaseLabel = session.compacting ? t.agent.sessions.compacting : yourTurn ? t.agent.sessions.yourTurn : getAgentPhaseLabel(session.phase, t);
           // Running and done are told apart by the dot; the other states need words.
           const showPhase = session.compacting || yourTurn || (session.phase !== "running" && session.phase !== "completed");
           const elapsed = showElapsed && session.turnStartedAt !== null;
@@ -315,12 +332,16 @@ export function AgentSessionsPanel({
         data-fade-bottom={list.fade.bottom || undefined}
         onScroll={list.onScroll}
       >
-        {columns ? [...grouped].map(([provider, members]) => (
+        {columns ? (Object.keys(AGENT_PROVIDER_LABELS) as AgentProvider[]).flatMap((provider) => {
+          const members = grouped.get(provider);
+          if (!members) return [];
+          return (
           <li key={provider} className="agent-sessions__provider" data-provider-group={provider}>
             <h3><AgentProviderIcon provider={provider} size={13} />{AGENT_PROVIDER_LABELS[provider]} <small>{members.length}</small></h3>
             <ul>{renderRows(members)}</ul>
           </li>
-        )) : renderRows(sessions)}
+          );
+        }) : renderRows(sessions)}
       </ul>
       {removedNotice}
     </section>
