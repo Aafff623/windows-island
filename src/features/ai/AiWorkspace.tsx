@@ -7,6 +7,7 @@ import { SEARCH_PROVIDER_NAMES } from "../web-search/settings";
 import type { ChatMessage } from "./api";
 import type { AiMode } from "./modes";
 import type { UsedSource } from "./useAssistantTurn";
+import { AiMarkdown } from "./AiMarkdown";
 import "./AiWebSources.css";
 
 type WorkspaceProps = {
@@ -136,7 +137,7 @@ export function AiWorkspace({
                   <summary>{text.thinking}</summary>
                   <p>{message.reasoning_content}</p>
                 </details>}
-                {message.content && <p className="ai-panel__answer">{message.content}</p>}
+                {message.content && <AiMarkdown className="ai-panel__answer">{message.content}</AiMarkdown>}
                 {busy && index === messages.length - 1 && !message.content && <LoaderCircle className="ai-panel__spinner" size={15} aria-hidden="true" />}
               </div>;
               if (busy && index === messages.length - 1) return <LoaderCircle key={index} className="ai-panel__spinner" size={15} aria-hidden="true" />;
@@ -145,7 +146,7 @@ export function AiWorkspace({
           </div>
         ) : (
           <>
-            {output ? <div className="ai-panel__translation">{output}</div>
+            {output ? <AiMarkdown className="ai-panel__translation">{output}</AiMarkdown>
               : <div className="ai-panel__empty">
                 {busy && <LoaderCircle className="ai-panel__spinner" size={15} aria-hidden="true" />}
                 {translation ? busy ? text.loading : text.emptyResult : null}

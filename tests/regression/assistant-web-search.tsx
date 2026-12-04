@@ -60,6 +60,8 @@ const searchCall = (requestId: string) => event({
   type: "done", requestId, finishReason: "tool_calls", reasoningContent: "Need a source",
   toolCalls: [{ id: "search", name: "web_search", arguments: '{"query":"public release notes"}' }],
 });
+const answer = (text: string) => Array.from(document.querySelectorAll(".ai-panel__answer"))
+  .find((element) => element.textContent?.includes(text));
 
 async function run() {
   await act(async () => root.render(<I18nProvider><div className="island-ai-page"><AiPanel variant="island" isOpen onOpenSettings={() => undefined} /></div></I18nProvider>));
@@ -93,7 +95,38 @@ async function run() {
     const resumed = lastStream();
     check(resumed.requestId !== request.requestId && resumed.messages.some((message) => message.tool_call_id === "search"
       && message.content?.includes("Evidence")) && resumed.messages.some((message) => message.reasoning_content === "Need a source"), `${name} resumes with sources and reasoning`);
-    await event({ type: "delta", requestId: resumed.requestId, seq: 1, channel: "content", text: "Verified answer." });
+    const heading = `### ${name}：翻译结果`;
+    const continuation = [
+      "系统**。",
+      "- 保留 `Linux`",
+      "",
+      "> 以语境为准",
+      "",
+      "[参考资料](https://example.com/linux) [本机文件](file:///C:/example.txt) <img alt=\"远程图片\">",
+      "",
+      "```sh",
+      `echo ${"long-command-argument-".repeat(16)}`,
+      "```",
+      "",
+      "| 原词 | 译文 |",
+      "| --- | --- |",
+      "| Linux | Linux 操作系统 |",
+    ].join("\n");
+    await event({ type: "delta", requestId: resumed.requestId, seq: 1, channel: "content", text: `${heading}\n\n- **Linux 操作` });
+    check(answer(`${name}：翻译结果`)?.querySelector("h3"), `${name} renders Markdown while the reply is streaming`);
+    await event({ type: "delta", requestId: resumed.requestId, seq: 2, channel: "content", text: continuation });
+    const rendered = answer(`${name}：翻译结果`);
+    check(rendered?.querySelector("ul li strong")?.textContent === "Linux 操作系统"
+      && rendered.querySelector("li code")?.textContent === "Linux"
+      && rendered.querySelector("blockquote")?.textContent?.includes("以语境为准")
+      && rendered.querySelector("pre code")?.textContent?.startsWith("echo ")
+      && rendered.querySelector("table tbody td")?.textContent === "Linux", `${name} renders lists, emphasis, quotes, code and tables`);
+    check(rendered?.querySelectorAll("a[href]").length === 1
+      && rendered.querySelector("a[href]")?.getAttribute("href") === "https://example.com/linux"
+      && !rendered.querySelector("img"), `${name} displays web links without loading images or allowing local links`);
+    const codeBlock = rendered?.querySelector("pre");
+    check(codeBlock && codeBlock.scrollWidth > codeBlock.clientWidth
+      && panel.scrollWidth <= panel.clientWidth, `${name} keeps wide code inside the island`);
     await event({ type: "done", requestId: resumed.requestId, finishReason: "stop", toolCalls: [] });
     check(document.querySelector(".ai-panel__web-sources a")?.getAttribute("href") === "https://example.com/fact"
       && document.querySelector(".ai-panel__thinking")?.textContent?.includes("Need a source")
@@ -103,11 +136,13 @@ async function run() {
         threads?: Array<{ messages?: ChatMessage[] }>;
       };
       check(stored.threads?.[0]?.messages?.some((message) => message.tool_call_id === "search")
-        && stored.threads[0].messages.some((message) => message.reasoning_content === "Need a source"),
-      "finished conversations persist their full tool chain for app restarts");
+        && stored.threads[0].messages.some((message) => message.reasoning_content === "Need a source")
+        && stored.threads[0].messages.some((message) => message.content?.startsWith(heading)),
+      "finished conversations persist the raw Markdown and full tool chain for app restarts");
       await act(async () => (document.querySelector('button[aria-label="历史会话"]') as HTMLButtonElement).click());
       check(document.querySelector(".ai-history__list")?.textContent?.includes("Check public release notes"), "finished conversation appears in time-sorted history");
       await act(async () => (document.querySelector(".ai-history__open") as HTMLButtonElement).click());
+      check(answer(`${name}：翻译结果`)?.querySelector("ul li strong"), "reopened history renders its saved Markdown");
     }
   }
   holdSearch = true;

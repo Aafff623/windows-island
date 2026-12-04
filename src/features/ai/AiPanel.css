@@ -339,7 +339,6 @@
   color: var(--text-3);
 }
 
-.ai-panel__translation,
 .ai-panel__chat,
 .ai-panel__analysis p {
   color: var(--text-1);
@@ -362,10 +361,6 @@
   padding: var(--space-sm) var(--space-lg);
   background: var(--color-white-a10);
   border-radius: var(--corner-lg);
-}
-
-.ai-panel__answer {
-  margin: 0;
 }
 
 .ai-panel__analysis {
