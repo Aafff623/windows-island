@@ -1,7 +1,8 @@
 //! Incoming LocalSend sessions, verified files, and aggregate progress.
 
-use std::{collections::HashMap, io, path::{Path, PathBuf}, sync::Arc, time::{Duration, Instant}};
+use std::{collections::HashMap, fs::File, io::{self, Read}, path::{Path, PathBuf}, sync::Arc, time::{Duration, Instant}};
 
+use image::{guess_format, ImageFormat};
 use localsend::{
     http::server::{
         common::save::FileUploadTarget,
@@ -280,8 +281,8 @@ fn publish_outcome(service: &Service, finished: Option<ReceiveSession>) {
             finished_at: now_ms(),
             outcome: outcome.to_owned(),
         };
-        if !record.files.is_empty() {
-            let paths: Vec<String> = record.files.iter().map(|file| file.path.clone()).collect();
+        let paths = clipboard_image_paths(&record.files);
+        if !paths.is_empty() {
             if let Err(error) = copy_paths_to_clipboard(&paths) {
                 if let Ok(mut state) = service.state.lock() { state.error = Some(error); }
             }
@@ -290,6 +291,16 @@ fn publish_outcome(service: &Service, finished: Option<ReceiveSession>) {
         return;
     }
     emit_snapshot(service);
+}
+
+fn clipboard_image_paths(files: &[HistoryFile]) -> Vec<String> {
+    files.iter().filter_map(|file| {
+        let path = Path::new(&file.path);
+        let expected = ImageFormat::from_path(path).ok()?;
+        let mut header = Vec::with_capacity(32);
+        File::open(path).ok()?.take(32).read_to_end(&mut header).ok()?;
+        (guess_format(&header).ok()? == expected).then(|| file.path.clone())
+    }).collect()
 }
 
 fn publish(mut temporary: TempPath, dir: &Path, name: &str) -> io::Result<PathBuf> {
@@ -318,6 +329,34 @@ fn publish(mut temporary: TempPath, dir: &Path, name: &str) -> io::Result<PathBu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn automatic_copy_keeps_only_saved_images_with_matching_file_signatures() {
+        let dir = tempfile::tempdir().unwrap();
+        let png = b"\x89PNG\r\n\x1a\nplaceholder";
+        let gif = b"GIF89aplaceholder";
+        let files = [
+            ("photo.PNG", Some(png.as_slice())),
+            ("installer.exe", Some(b"MZ executable".as_slice())),
+            ("fake.png", Some(b"MZ executable".as_slice())),
+            ("renamed.exe", Some(png.as_slice())),
+            ("animation.gif", Some(gif.as_slice())),
+            ("notes.pdf", Some(b"%PDF-1.7".as_slice())),
+            ("missing.png", None),
+        ].map(|(name, bytes)| {
+            let path = dir.path().join(name);
+            if let Some(bytes) = bytes {
+                std::fs::write(&path, bytes).unwrap();
+            }
+            HistoryFile {
+                name: name.to_string(),
+                path: path.to_string_lossy().into_owned(),
+                size: bytes.map_or(0, |data| data.len() as u64),
+            }
+        });
+        assert_eq!(clipboard_image_paths(&files), vec![files[0].path.clone(), files[4].path.clone()]);
+        assert!(clipboard_image_paths(&files[1..4]).is_empty());
+    }
 
     #[test]
     fn publishing_same_name_preserves_both_files() {
