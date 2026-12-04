@@ -420,6 +420,8 @@ const es: Translations = {
       anywhere: "Escritorio DSH (en cualquier lugar)",
     },
     running: (provider) => `${provider} se está ejecutando`,
+    appClosed: (provider) => `${provider} no está en ejecución`,
+    monitoredApps: "Aplicaciones supervisadas",
     failed: (provider) => `${provider} falló`,
     stale: (provider) => `Es posible que ${provider} se haya detenido`,
     idleOrDone: "Agente de IA inactivo o finalizado",

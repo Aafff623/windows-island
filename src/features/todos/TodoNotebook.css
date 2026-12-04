@@ -4,7 +4,7 @@
   position: relative;
   height: 100%;
   display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   gap: var(--space-md);
   overflow: hidden;
   padding: 12px 0;
@@ -12,12 +12,41 @@
   background: transparent;
 }
 
-.todo-notebook:not(.todo-notebook--today) {
+.todo-notebook--today {
   grid-template-rows: auto minmax(0, 1fr);
+  padding: var(--space-sm) 0 0;
 }
 
-.todo-notebook--today:not(:has(.todo-reminder-banner)) {
+.todo-notebook--today:has(.todo-form, .todo-reminder-banner) {
   grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+.todo-notebook--today:has(.todo-form):has(.todo-reminder-banner) {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+
+.todo-notebook__add {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--color-accent-line);
+  border-radius: var(--radius-circle);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  cursor: pointer;
+}
+
+.todo-notebook__add:is(:hover, [aria-expanded="true"]) {
+  color: var(--text-1);
+  background: var(--color-white-a12);
+}
+
+.todo-notebook__add:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
 }
 
 .todo-notebook__topline {
@@ -252,9 +281,8 @@
   grid-auto-rows: max-content;
   gap: var(--space-sm);
   overflow-y: auto;
-  /* Room for the scrollbar without making the rows narrower than the add field above them. */
-  margin-right: -4px;
-  padding-right: 4px;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
 }
 
 .todo-list--scroll {

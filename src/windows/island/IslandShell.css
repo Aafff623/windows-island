@@ -129,7 +129,7 @@
  * pools; a matching translucent fill lowers contrast just enough that clipped glyphs read as a
  * soft fade rather than missing text. It follows the configured radius and stays behind the rim.
  */
-.island--expanded:not(.island--translation) .island__surface::after {
+.island--expanded:not(.island--translation, .island--agents, .island--todo:has(.todo-notebook--today)) .island__surface::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -319,6 +319,40 @@
   transform: var(--island-panel-hidden);
 }
 
+.island--agents .island__expanded,
+.island--todo .island__expanded:has(.todo-notebook--today) {
+  --island-expanded-page-bottom-inset: clamp(42px, calc(32px + var(--island-radius) * 0.32), 68px);
+}
+
+.island--agents .island__content,
+.island--todo .island__content:has(.todo-notebook--today) {
+  padding-inline: clamp(5px, calc(var(--island-radius) * 0.12), 12px);
+}
+
+.island__corner-texture {
+  display: none;
+  --corner-texture-x: clamp(34px, calc(var(--island-shape-radius) * 1.28), 148px);
+  --corner-texture-y: clamp(30px, calc(var(--island-shape-radius) * 1.1), 124px);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 0 0 var(--island-shape-radius) var(--island-shape-radius);
+  corner-shape: var(--island-corner-shape, round);
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 23%, transparent),
+    inset 0 0 0 5px color-mix(in srgb, var(--color-accent) 8%, transparent),
+    inset 0 0 0 10px color-mix(in srgb, var(--color-accent) 5%, transparent),
+    inset 0 -9px 26px color-mix(in srgb, var(--color-accent) 13%, transparent);
+  mask-image:
+    radial-gradient(ellipse var(--corner-texture-x) var(--corner-texture-y) at bottom left, #000 22%, transparent 100%),
+    radial-gradient(ellipse var(--corner-texture-x) var(--corner-texture-y) at bottom right, #000 22%, transparent 100%);
+}
+
+.island--expanded:is(.island--agents, .island--todo:has(.todo-notebook--today)) .island__corner-texture {
+  display: block;
+}
+
 .island--preparing.island--collapsed .island__surface {
   overflow: visible;
 }
@@ -338,7 +372,7 @@
     transform var(--island-panel-open-slide-duration) var(--island-spring-open) var(--island-panel-open-slide-delay);
 }
 
-.island--expanded:not(.island--translation) .island__expanded {
+.island--expanded:not(.island--translation, .island--agents, .island--todo:has(.todo-notebook--today)) .island__expanded {
   /* Fade the page itself before the silhouette clips it, so nearby glyph edges stay soft. */
   -webkit-mask-image:
     linear-gradient(#000, #000),

@@ -14,41 +14,48 @@ use super::process::ProcessHandle;
 /// or been reused by a newer one; callers check start times where that matters.
 pub(crate) fn parent_process_ids() -> HashMap<u32, u32> {
     let mut parents = HashMap::new();
+    for_each_process(|entry| {
+        parents.insert(entry.th32ProcessID, entry.th32ParentProcessID);
+    });
+    parents
+}
+
+fn for_each_process(mut visit: impl FnMut(&PROCESSENTRY32W)) {
     // SAFETY: a process snapshot takes no pointers; the returned handle is owned by
     // ProcessHandle, which closes it (CloseHandle closes snapshot handles too).
     let Ok(snapshot) = (unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }).map(ProcessHandle) else {
-        return parents;
+        return;
     };
     let mut entry = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
     // SAFETY: the snapshot handle is live and `entry` is a PROCESSENTRY32W with dwSize set.
     let mut more = unsafe { Process32FirstW(snapshot.0, &mut entry) }.is_ok();
     while more {
-        parents.insert(entry.th32ProcessID, entry.th32ParentProcessID);
+        visit(&entry);
         // SAFETY: as for Process32FirstW.
         more = unsafe { Process32NextW(snapshot.0, &mut entry) }.is_ok();
     }
-    parents
+}
+
+fn executable_name(entry: &PROCESSENTRY32W) -> String {
+    let length = entry.szExeFile.iter().position(|&unit| unit == 0).unwrap_or(entry.szExeFile.len());
+    String::from_utf16_lossy(&entry.szExeFile[..length])
+}
+
+pub(crate) fn process_executables() -> Vec<String> {
+    let mut executables = Vec::new();
+    for_each_process(|entry| executables.push(executable_name(entry)));
+    executables
 }
 
 /// Ids of the running processes whose executable file name is `exe_name` ("codex.exe"), matched
 /// case-insensitively. Empty when the snapshot cannot be taken.
 pub(crate) fn process_ids_named(exe_name: &str) -> Vec<u32> {
     let mut ids = Vec::new();
-    // SAFETY: as in parent_process_ids.
-    let Ok(snapshot) = (unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }).map(ProcessHandle) else {
-        return ids;
-    };
-    let mut entry = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
-    // SAFETY: the snapshot handle is live and `entry` is a PROCESSENTRY32W with dwSize set.
-    let mut more = unsafe { Process32FirstW(snapshot.0, &mut entry) }.is_ok();
-    while more {
-        let length = entry.szExeFile.iter().position(|&unit| unit == 0).unwrap_or(entry.szExeFile.len());
-        if String::from_utf16_lossy(&entry.szExeFile[..length]).eq_ignore_ascii_case(exe_name) {
+    for_each_process(|entry| {
+        if executable_name(entry).eq_ignore_ascii_case(exe_name) {
             ids.push(entry.th32ProcessID);
         }
-        // SAFETY: as for Process32FirstW.
-        more = unsafe { Process32NextW(snapshot.0, &mut entry) }.is_ok();
-    }
+    });
     ids
 }
 

@@ -12,7 +12,7 @@ const noop = () => {};
 let moves: [string, number][] = [];
 function Harness() {
   const list = useTodoList(noop);
-  return <TodoNotebookTasks displayedTodos={list.todos} draft="" draftDate={null}
+  return <TodoNotebookTasks adding={false} onFinishAdding={noop} displayedTodos={list.todos} draft="" draftDate={null}
     currentDate="2026-11-12" activeTodoId={null} enableTodoReorder scrollStartRows={3}
     onDraftChange={noop} onDraftDateChange={noop} onAddTodo={noop} onToggleTodo={noop}
     onUpdateTodo={noop} onStartTodo={noop} onDeleteTodo={noop}

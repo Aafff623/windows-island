@@ -4,14 +4,10 @@
    sizes the island by them for the rows set in Settings. */
 .agent-sessions {
   position: relative;
-  /* Runs on through the island's 20px bottom padding, so a list longer than the page scrolls
-     out under the island's edge instead of stopping short above an empty band. */
-  height: calc(100% + 20px);
+  height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  /* Reaches 6px into the island's 20px side padding, just room for the hovered row's highlight,
-     so the dots, the usage line and the rows' right ends line up with the header above. */
   margin-inline: -6px;
   padding: 4px 0 0;
   /* With no panel of its own, the text follows the island background: light on dark, dark on
@@ -24,6 +20,10 @@
   --text-3: rgba(var(--island-page-ink-rgb, var(--agent-ink)), 0.54);
   --text-placeholder: rgba(var(--island-page-ink-rgb, var(--agent-ink)), 0.42);
   color: var(--text-1);
+}
+
+.island--agents .agent-sessions {
+  margin-inline: 0;
 }
 
 /* Icons that take their colour from a text level keep the island ink (IslandPageText.css). */

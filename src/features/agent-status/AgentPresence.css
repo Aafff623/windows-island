@@ -1,0 +1,46 @@
+.agent-presence {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-xs);
+  height: 32px;
+  margin: 0 var(--space-xs) 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.agent-presence__app {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border: 1px solid transparent;
+  border-radius: var(--corner-sm);
+}
+
+.agent-presence__app[data-running="false"] img {
+  filter: grayscale(1);
+  opacity: 0.58;
+}
+
+.agent-presence__app[data-running="true"] {
+  border-color: var(--color-accent-line);
+  background: var(--color-accent-soft);
+}
+
+.agent-presence__app[data-running="true"]::after {
+  position: absolute;
+  inset-inline-end: 2px;
+  bottom: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: var(--radius-circle);
+  background: var(--color-accent);
+  content: "";
+}
+
+.agent-presence__app:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}

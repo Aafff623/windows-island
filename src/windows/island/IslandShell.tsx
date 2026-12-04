@@ -270,6 +270,7 @@ export function IslandShell({
               {isLiquidGlass && <span className="island__glass-highlight" />}
             </div>
           )}
+          {(page === "agents" || page === "todo") && <div className="island__corner-texture" aria-hidden="true" />}
           <IslandCollapsedBar
             qqMail={qqMail}
             qqNotifications={qqNotifications}

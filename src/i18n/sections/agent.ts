@@ -1,6 +1,8 @@
 export type AgentText = {
   dshHosts: { official: string; desktop: string; dataelement: string; anywhere: string };
   running: (provider: string) => string;
+  appClosed: (provider: string) => string;
+  monitoredApps: string;
   failed: (provider: string) => string;
   stale: (provider: string) => string;
   idleOrDone: string;
@@ -144,6 +146,8 @@ export type AgentText = {
 export const zhCN: AgentText = {
   dshHosts: { official: "DSH", desktop: "DSH Desktop", dataelement: "DSH Desktop (dataelement)", anywhere: "DSH Desktop (anywhere)" },
   running: (provider) => `${provider} 正在运行`,
+  appClosed: (provider) => `${provider} 未运行`,
+  monitoredApps: "监控的应用",
   failed: (provider) => `${provider} 运行失败`,
   stale: (provider) => `${provider} 可能已中断`,
   idleOrDone: "AI Agent 空闲或已完成",
@@ -293,6 +297,8 @@ export const zhCN: AgentText = {
 export const en: AgentText = {
   dshHosts: { official: "DSH", desktop: "DSH Desktop", dataelement: "DSH Desktop (dataelement)", anywhere: "DSH Desktop (anywhere)" },
   running: (provider) => `${provider} is running`,
+  appClosed: (provider) => `${provider} is not running`,
+  monitoredApps: "Monitored apps",
   failed: (provider) => `${provider} failed`,
   stale: (provider) => `${provider} may have stalled`,
   idleOrDone: "AI Agent idle or finished",

@@ -25,7 +25,7 @@ localStorage.setItem(LOCALE_STORAGE_KEY, query.get("lang") === "en" ? "en" : "zh
 localStorage.setItem("fly-island-current-date", today);
 localStorage.setItem("fly-island-last-page", "todo");
 localStorage.setItem("fly-island-todos", JSON.stringify([{ id: "t1", title: "整理录屏素材", completed: false, createdAt: Date.now() }]));
-const settings = { agentStatusEnabled: false, musicEnabled: false, shelfEnabled: false, autoTuck: false,
+const settings = { agentStatusEnabled: false, musicEnabled: false, shelfEnabled: false, autoTuck: false, islandCornerRadius: 96,
   autoCollapseSeconds: 1, expandTrigger: "hover", carryOverIncompleteTodos: false,
   colorScheme: query.get("theme") === "light" ? "light" : "dark", expandedScale: Number(query.get("scale") ?? 1), islandFontPercent: 120 };
 localStorage.setItem("fly-island-settings", JSON.stringify(settings));
@@ -79,6 +79,20 @@ try {
   await update(() => { root.render(<StrictMode><I18nProvider><IslandApp /></I18nProvider></StrictMode>); });
   await click(".island__open-button");
   await settle();
+  if (!manual) {
+    check(!document.querySelector(".todo-form"), "the task editor stays collapsed until requested");
+    const delayed = document.querySelector(".todo-section--delayed .todo-section__head")!.getBoundingClientRect();
+    const progress = document.querySelector(".todo-section--progress .todo-section__head")!.getBoundingClientRect();
+    const list = document.querySelector(".todo-list")!.getBoundingClientRect();
+    const texture = document.querySelector<HTMLElement>(".island__corner-texture")!;
+    const panel = document.querySelector<HTMLElement>(".island__expanded")!;
+    check(Math.abs(delayed.top - progress.top) < 1 && delayed.right < progress.left, "delayed and in-progress labels sit side by side");
+    check(texture.getAttribute("aria-hidden") === "true" && getComputedStyle(texture).pointerEvents === "none"
+      && getComputedStyle(texture).maskImage.includes("radial-gradient")
+      && panel.getBoundingClientRect().bottom - list.bottom >= 40,
+    "the corner texture stays behind a separate task area with a bottom inset");
+  }
+  await click(".todo-notebook__add");
   if (manual) {
     await click(".todo-date-picker__button");
   } else {
@@ -133,6 +147,7 @@ try {
       window.dispatchEvent(new StorageEvent("storage", { key: "fly-island-settings" }));
     });
     await click(".island__open-button");
+    if (!document.querySelector(".todo-form")) await click(".todo-notebook__add");
     await click(".todo-date-picker__button");
     const tomorrow = addDays(today, 1);
     await click(`[data-date="${tomorrow}"]`);
@@ -146,6 +161,7 @@ try {
       }
     });
     await click(".todo-form__submit");
+    check(!document.querySelector(".todo-form"), "saving a task closes the editor");
     const saved = JSON.parse(localStorage.getItem("fly-island-scheduled-todos") ?? "[]") as { remindAt?: number }[];
     check(saved[0]?.remindAt === new Date(`${tomorrow}T09:30:00`).getTime(), "a future task keeps its selected reminder time");
     await update(() => root.unmount());

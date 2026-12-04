@@ -420,6 +420,8 @@ const ja: Translations = {
       anywhere: "DSH デスクトップ (どこでも)",
     },
     running: (provider) => `${provider} が実行中です`,
+    appClosed: (provider) => `${provider} は実行されていません`,
+    monitoredApps: "監視対象のアプリ",
     failed: (provider) => `${provider} が失敗しました`,
     stale: (provider) => `${provider} が停止した可能性があります`,
     idleOrDone: "AI エージェントがアイドル状態または終了しました",

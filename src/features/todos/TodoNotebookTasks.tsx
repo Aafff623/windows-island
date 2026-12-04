@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, ChevronDown, ChevronRight, Plus } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ChevronRight } from "lucide-react";
 import { useTodoDrag } from "./useTodoDrag";
 import { useTodoReorderMotion } from "./useTodoReorderMotion";
 import { useTranslation } from "../../i18n";
@@ -13,6 +13,8 @@ import { useTodoListHeight } from "./useTodoListHeight";
 import "./TodoSections.css";
 
 export function TodoNotebookTasks({
+  adding,
+  onFinishAdding,
   displayedTodos,
   draft,
   draftDate,
@@ -39,6 +41,8 @@ export function TodoNotebookTasks({
   onDeleteTodo,
   onReorderTodo,
 }: {
+  adding: boolean;
+  onFinishAdding: () => void;
   displayedTodos: TodoItem[];
   draft: string;
   draftDate: string | null;
@@ -92,7 +96,8 @@ export function TodoNotebookTasks({
     previewOrder, draggedTodoId, startTodoDrag,
   } = useTodoDrag(listRef, openBase, canReorderTodos, editingTodoId, onReorderTodo);
   const orderedOpen = previewOrder
-    ? previewOrder.flatMap((id) => openBase.filter((todo) => todo.id === id))
+    ? [...previewOrder.flatMap((id) => openBase.filter((todo) => todo.id === id)),
+      ...openBase.filter((todo) => !previewOrder.includes(todo.id))]
     : openBase;
   const delayedTodos = orderedOpen.filter((todo) => todo.delayed);
   const progressTodos = orderedOpen.filter((todo) => !todo.delayed);
@@ -127,7 +132,7 @@ export function TodoNotebookTasks({
 
   return (
     <>
-      <form
+      {adding && <form
         className="todo-form todo-form--dated"
         onSubmit={(event) => {
           event.preventDefault();
@@ -136,9 +141,11 @@ export function TodoNotebookTasks({
           setTime("");
           setEndDate(null);
           setClock({});
+          onFinishAdding();
         }}
       >
         <input
+          autoFocus
           className="todo-form__title"
           value={draft}
           placeholder={inputPlaceholder}
@@ -157,25 +164,24 @@ export function TodoNotebookTasks({
             value={time} onChange={(event) => setTime(event.currentTarget.value)} />}
         </div>
         <button type="submit" className="todo-form__submit" aria-label={t.notebook.addTodo} disabled={!draft.trim()}>
-          <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
+          <Check size={16} strokeWidth={2.2} aria-hidden="true" />
         </button>
-      </form>
+      </form>}
       {scheduledReminders && reminderTitles.length > 0 && <div className="todo-reminder-banner" role="status">
         {t.notebook.reminderDue(reminderTitles.join(t.localeTag.startsWith("zh") || t.localeTag.startsWith("ja") ? "、" : ", "))}
       </div>}
       <div ref={listRef} className={listClassName}>
-        {delayedTodos.length > 0 && (
+        <div className="todo-section-columns">
           <section className="todo-section todo-section--delayed" aria-label={t.notebook.delayed}>
             <header className="todo-section__head"><h3>{t.notebook.delayed}</h3><span>{delayedTodos.length}</span></header>
-            <div role="list">{delayedTodos.map((todo) => item(todo))}</div>
+            {delayedTodos.length > 0 && <div role="list">{delayedTodos.map((todo) => item(todo))}</div>}
           </section>
-        )}
-        <section className="todo-section todo-section--progress" aria-label={t.notebook.inProgress}>
-          <header className="todo-section__head"><h3>{t.notebook.inProgress}</h3><span>{progressTodos.length}</span></header>
-          {progressTodos.length === 0 && delayedTodos.length === 0 ? <div className="todo-empty">{t.todo.empty}</div> : (
-            <div role="list">{progressTodos.map((todo) => item(todo))}</div>
-          )}
-        </section>
+          <section className="todo-section todo-section--progress" aria-label={t.notebook.inProgress}>
+            <header className="todo-section__head"><h3>{t.notebook.inProgress}</h3><span>{progressTodos.length}</span></header>
+            {progressTodos.length > 0 && <div role="list">{progressTodos.map((todo) => item(todo))}</div>}
+          </section>
+          {orderedOpen.length === 0 && archivedTodos.length === 0 && <div className="todo-empty">{t.todo.empty}</div>}
+        </div>
         {archivedTodos.length > 0 && (
           <section className="todo-section todo-section--archive" aria-label={t.notebook.archive}>
             <button className="todo-section__head todo-section__toggle" type="button" aria-expanded={archiveOpen} onClick={() => setArchiveOpen((open) => !open)}>

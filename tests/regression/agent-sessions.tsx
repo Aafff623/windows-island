@@ -13,7 +13,7 @@ import { getAgentPageExpandedHeight } from "../../src/windows/island/layout";
 import { usageLineCount } from "../../src/features/agent-status/usage";
 import { PLUGINS_ENABLED } from "../../src/features/releaseFlags.ts";
 // Island padding, header and gap above the page content; see AGENT_PAGE_CHROME_HEIGHT in layout.ts.
-const ISLAND_CHROME_HEIGHT = 86;
+const ISLAND_CHROME_HEIGHT = 122;
 const fixture = document.getElementById("fixture")!;
 const sizeFor = (rows: number) => { fixture.style.height = `${getAgentPageExpandedHeight(rows) - ISLAND_CHROME_HEIGHT}px`; };
 
@@ -22,6 +22,7 @@ const params = new URLSearchParams(location.search);
 const now = Date.now();
 const focusCalls: Array<Record<string, unknown>> = [];
 mockIPC((command, payload) => {
+  if (command === "running_agent_providers") return ["codex"];
   if (command === "get_dsh_usage") return null;
   if (command === "focus_agent_window") {
     const args = (payload ?? {}) as Record<string, unknown>;
@@ -170,7 +171,7 @@ async function runChecks() {
     const font = (selector: string) => { const style = getComputedStyle(first.querySelector(selector)!); return `${style.fontSize} ${style.fontWeight}`; };
     check(font(".agent-session__title") === "14px 600" && font(".agent-session__message") === "13px 400" && font(".agent-session__meta") === "12px 400" && font(".agent-session__model") === "11px 400", "字号字重：标题 14/600，回复 13/400，状态 12/400，模型 11/400");
     check(list.scrollHeight <= list.clientHeight, "设为 3 条时放下 3 个会话，不滚动");
-    check(Math.abs(list.getBoundingClientRect().bottom - (fixture.getBoundingClientRect().bottom + 20)) < 1, "列表一直延伸到岛屿底边，底部不留空白条");
+    check(Math.abs(list.getBoundingClientRect().bottom - fixture.getBoundingClientRect().bottom) < 1, "列表留在内容区内，不再伸进底角");
     const afterLayout = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
     await afterLayout();
     const masked = () => getComputedStyle(list).maskImage !== "none";
@@ -295,9 +296,10 @@ async function runChecks() {
     });
     check(document.querySelectorAll(".agent-quota__agent").length === 1 && Boolean(document.querySelector(".agent-quota__agent--codex")), "只有 Codex 有额度时只画 Codex 的环");
     await act(async () => {
-      root.render(<StrictMode><I18nProvider><AgentSessionsPanel sort="recent" sessions={sessions} hostDisplay="both" showUsage usages={{ ...usages, claude: null, codex: null }} /></I18nProvider></StrictMode>);
+      root.render(<StrictMode><I18nProvider><AgentSessionsPanel sort="recent" sessions={sessions} hostDisplay="both" showUsage usages={{ ...usages, claude: null, codex: null }} presence={["codex", "claudeCode", "cursor", "dsh"]} /></I18nProvider></StrictMode>);
     });
     check(!document.querySelector(".agent-quota"), "都没有数据时不显示额度环那一行");
+    check(document.querySelectorAll(".agent-presence__app").length === 4 && document.querySelector('[data-provider="codex"][data-running="true"]') && document.querySelector('[data-provider="claudeCode"][data-running="false"]'), "应用随运行状态亮灭，与额度和历史会话无关");
     sizeFor(3);
     await render("both");
 

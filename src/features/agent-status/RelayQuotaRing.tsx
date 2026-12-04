@@ -40,7 +40,7 @@ function RelayQuotaRing({ account, now, updatedAt }: { account: RelayBalance; no
     <IslandHoverCard lines={lines} delayMs={0} alignTo=":scope" anchorClassName="agent-quota__hover">
       <span className={`agent-quota__agent agent-quota__agent--relay${problem ? " agent-quota__agent--problem" : ""}`}
         role="img" aria-label={lines.map((line) => line.text).join(" · ")} tabIndex={0}>
-        <QuotaRings outer={left} inner={left} />
+        <QuotaRings outer={left} inner={left} provider="relay" />
         <span className="agent-quota__values" aria-hidden="true"><b>{headline}</b></span>
       </span>
     </IslandHoverCard>

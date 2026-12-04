@@ -100,6 +100,7 @@ export function TodoNotebook({
   const t = useTranslation();
   const [noteExpanded, setNoteExpanded] = useState(false);
   const [noteError, setNoteError] = useState("");
+  const [adding, setAdding] = useState(false);
   const [templates, setTemplates] = useState(() => allTemplates(loadCustomTemplates()));
   useEffect(() => {
     const refresh = (event: StorageEvent) => {
@@ -127,6 +128,8 @@ export function TodoNotebook({
         scheduledCount={scheduledTodos.length}
         completed={completed}
         total={tasks.length}
+        adding={adding}
+        onToggleAdd={() => setAdding((open) => !open)}
         onSelectView={(view) => ({ today: onShowToday, daily: onShowDaily, calendar: onShowCalendar, linear: onShowLinear })[view]()}
         onShowToday={onShowToday}
         onShowUpcoming={onShowUpcoming}
@@ -134,6 +137,8 @@ export function TodoNotebook({
 
       {pageMode === "today" && (
         <TodoNotebookTasks
+          adding={adding}
+          onFinishAdding={() => setAdding(false)}
           displayedTodos={todos}
           draft={draft}
           draftDate={draftDate}

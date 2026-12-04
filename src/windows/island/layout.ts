@@ -5,10 +5,8 @@ import { getTodoTitleLineCount } from "../../utils/text.ts";
 
 /** Automatic width: the saved lower and upper limit default to these (settingsDefaults.ts). */
 export const AUTO_WIDTH_DEFAULT = { min: 280, max: COLLAPSED_WIDTH.default } as const;
-// The todo page with two rows: the island's padding, header and gap (86), the notebook's padding
-// (24), its tab row (22), the add field (32), two gaps (16) and two rows (70), and 8 to spare
-// (TodoNotebook.css, TodoListItem.css). Keep in step.
-export const BASE_EXPANDED_ISLAND_HEIGHT = 258;
+// The toolbar, two rows and the bottom inset at the largest open corner radius.
+export const BASE_EXPANDED_ISLAND_HEIGHT = 292;
 /** The daily note: a row taller than the list, for a few lines of writing. */
 export const DAILY_NOTE_EXPANDED_ISLAND_HEIGHT = 296;
 export const TODO_ARCHIVE_EXPANDED_ISLAND_HEIGHT = 352;
@@ -18,7 +16,7 @@ export const TODO_ARCHIVE_EXPANDED_ISLAND_HEIGHT = 352;
  */
 export const TODO_CALENDAR_EXPANDED_ISLAND_HEIGHT = 424;
 // Room below the new-task field for a six-week date picker, plus the panel's bottom inset.
-export const TODO_DATE_PICKER_EXPANDED_ISLAND_HEIGHT = 440;
+export const TODO_DATE_PICKER_EXPANDED_ISLAND_HEIGHT = 488;
 export const MUSIC_EXPANDED_ISLAND_HEIGHT = 320;
 // Expanded island around an empty clipboard list: island padding, header and gap (86),
 // then the panel's padding (34), title (30), tabs with search (32), and two gaps (20).
@@ -95,10 +93,9 @@ export function getTodoVisualRows(todoList: TodoItem[]) {
   );
 }
 
-// Expanded island around an empty Agent session list: island padding, header and gap (86), less
-// the bottom padding (20) the list runs on through, then the list's top padding (4) and room
-// below the last row (8). Keep in step with AgentSessionsPanel.css.
-const AGENT_PAGE_CHROME_HEIGHT = 78;
+// Header, list top padding and the corner reserve at the largest panel radius.
+const AGENT_PAGE_CHROME_HEIGHT = 126;
+const AGENT_PRESENCE_HEIGHT = 38;
 // Each view's row and the gap below it: the tallest flat row (78, a two-line reply in
 // AgentSessionsPanel.css; shorter replies and folded rows leave room for more sessions), a card
 // (62) or a compact row (34) in AgentSessionCard.css. Keep in step with those files.
@@ -114,11 +111,12 @@ const AGENT_USAGE_HEIGHT = 30;
  * Expanded height that fits exactly `rows` Agent sessions, shown as `view`, below `usageLines`
  * usage lines (true: one).
  */
-export function getAgentPageExpandedHeight(rows: number, usageLines: number | boolean = 0, view: AgentSessionView = "list", fontScale = 1) {
+export function getAgentPageExpandedHeight(rows: number, usageLines: number | boolean = 0, view: AgentSessionView = "list", fontScale = 1, showPresence = false) {
   const { height, gap } = AGENT_ROWS[view];
   // List rows can have a title and two lines of reply. Reserve the extra leading for larger text.
   const textGrowth = view === "list" ? Math.ceil(60 * Math.max(0, fontScale - 1)) : 0;
-  return AGENT_PAGE_CHROME_HEIGHT + Number(usageLines) * AGENT_USAGE_HEIGHT + rows * (height + gap + textGrowth) - gap;
+  return AGENT_PAGE_CHROME_HEIGHT + (showPresence ? AGENT_PRESENCE_HEIGHT : 0)
+    + Number(usageLines) * AGENT_USAGE_HEIGHT + rows * (height + gap + textGrowth) - gap;
 }
 
 /** Expanded height around an alert's one-session card, whose row measured `rowHeight`. */

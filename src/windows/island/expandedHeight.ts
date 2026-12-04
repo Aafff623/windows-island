@@ -59,6 +59,7 @@ type ExpandedHeightInput = {
   fontScale?: number;
   /** How many usage lines (Claude, Codex) sit above the Agent page's rows. */
   agentUsageLines: number;
+  showAgentPresence?: boolean;
   /** An alert's one-session card instead: the height its row measured, without the usage line. */
   agentAlertRowHeight?: number;
   /** The height the open settings page needs, or null before it is measured. */
@@ -84,6 +85,7 @@ export function getExpandedIslandHeight({
   agentSessionView = "list",
   fontScale = 1,
   agentUsageLines,
+  showAgentPresence,
   agentAlertRowHeight,
   settingsContentHeight = null,
 }: ExpandedHeightInput) {
@@ -123,6 +125,6 @@ export function getExpandedIslandHeight({
       : page === "agents"
         ? agentAlertRowHeight !== undefined
           ? getAgentAlertExpandedHeight(agentAlertRowHeight)
-          : getAgentPageExpandedHeight(agentVisibleRows, agentUsageLines, agentSessionView, fontScale)
+          : getAgentPageExpandedHeight(agentVisibleRows, agentUsageLines, agentSessionView, fontScale, showAgentPresence)
       : Math.min(messagePanelHeight(messageSource, isReadingMail), maxPanelHeight);
 }

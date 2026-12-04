@@ -420,6 +420,8 @@ const ko: Translations = {
       anywhere: "DSH 데스크탑(어디서나)",
     },
     running: (provider) => `${provider}가 실행 중입니다.`,
+    appClosed: (provider) => `${provider}가 실행 중이 아닙니다.`,
+    monitoredApps: "모니터링 중인 앱",
     failed: (provider) => `${provider} 실패`,
     stale: (provider) => `${provider}가 멈췄을 수 있습니다.`,
     idleOrDone: "AI 에이전트 유휴 또는 완료됨",

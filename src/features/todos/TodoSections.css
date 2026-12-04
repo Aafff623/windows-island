@@ -12,7 +12,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  min-height: 20px;
+  min-height: 24px;
   padding: 0 var(--space-md);
   color: var(--text-2);
 }
@@ -33,6 +33,7 @@
   font-family: var(--font-ui);
   font-size: calc(11px * var(--island-font-scale, 1));
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .todo-section__head span:last-child {
@@ -58,4 +59,37 @@
 .todo-section__toggle:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: -2px;
+}
+.todo-section-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-md);
+}
+
+.todo-section-columns > .todo-empty {
+  grid-column: 1 / -1;
+}
+
+.todo-section-columns .todo-section {
+  min-width: 0;
+  min-height: 42px;
+  padding: var(--space-xs);
+  border: 1px solid var(--color-white-a08);
+  border-radius: var(--corner-md);
+  background: var(--color-white-a04);
+}
+
+.todo-section-columns .todo-item {
+  grid-template-columns: 20px minmax(0, 1fr) auto 20px;
+  gap: var(--space-xs);
+  padding-inline: var(--space-xs);
+}
+
+.todo-section-columns .todo-item--reorderable {
+  grid-template-columns: 20px minmax(0, 1fr) auto 20px 20px;
+}
+
+.todo-section-columns :is(.todo-delete, .todo-drag-handle) {
+  width: 20px;
 }

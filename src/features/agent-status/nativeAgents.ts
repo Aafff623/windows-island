@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { IslandSettings } from "../appearance/types";
 import { useNativePlugins } from "../plugins";
-import type { NativeAgentProvider } from "./api";
+import type { AgentProvider, NativeAgentProvider } from "./api";
 
 export type NativeAgentSettings = Pick<IslandSettings, "agentShowCursor" | "agentShowKimiCode" | "agentShowCodeBuddy" | "agentShowHermes" | "agentShowZcode" | "agentShowAntigravity" | "agentShowRelay">;
 
@@ -35,4 +35,15 @@ export function useNativeAgents(settings: NativeAgentSettings): Record<NativeAge
 /** The ones whose sessions the native side should read, as `list_agent_sessions` takes them. */
 export function nativeSessionSources(shown: Record<NativeAgentProvider, boolean>): NativeAgentProvider[] {
   return NATIVE_AGENTS.filter((agent) => agent.sessions && shown[agent.id]).map((agent) => agent.id);
+}
+
+export function agentPresenceProviders(settings: NativeAgentSettings & Pick<IslandSettings,
+  "agentShowCodex" | "agentShowClaudeCode" | "agentShowDsh" | "agentShowWorkbuddy">): AgentProvider[] {
+  return [
+    ...(settings.agentShowCodex ? ["codex" as const] : []),
+    ...(settings.agentShowClaudeCode ? ["claudeCode" as const] : []),
+    ...(settings.agentShowDsh ? ["dsh" as const] : []),
+    ...(settings.agentShowWorkbuddy ? ["workbuddy" as const] : []),
+    ...NATIVE_AGENTS.filter(({ id, setting }) => id !== "relay" && settings[setting]).map(({ id }) => id),
+  ];
 }

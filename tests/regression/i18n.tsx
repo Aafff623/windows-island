@@ -47,6 +47,7 @@ mockIPC((command, payload) => {
     case "get_clipboard_history": return { settings: { enabled: true, captureImages: true, maxItems: 100, shortcut: "Ctrl+X", shortcutEnabled: true }, items: [] };
     // The island polls these every second; null would end the run when the checks take longer.
     case "list_agent_sessions": return [];
+    case "running_agent_providers": return [];
     case "list_plugin_views": return { views: [], status: [] };
     case "get_agent_status": return { codex: { phase: "idle", updatedAt: 0 }, claudeCode: { phase: "idle", updatedAt: 0 }, updatedAt: 0, statusPath: "" };
     // Same values as MediaState::empty() in src-tauri/src/media_control/session.rs.
@@ -103,10 +104,6 @@ else {
   try {
     await act(async () => { mount(); });
     await click(".island__open-button");
-    const panelMask = getComputedStyle(document.querySelector<HTMLElement>(".island__expanded")!).maskImage;
-    const cornerBlur = getComputedStyle(document.querySelector<HTMLElement>(".island__surface")!, "::after").backdropFilter;
-    check(panelMask.includes("radial-gradient") && cornerBlur.includes("blur"),
-      "Text feathers into the lower island arcs with a masked corner blur");
     check(document.querySelector(LANGUAGE_TRIGGER)?.getAttribute("aria-label") === "界面语言", "Chinese language control is reachable");
     const dataKeys = ["fly-island-todos", "fly-island-daily-note", "fly-island-archives", "fly-island-settings", "fly-island-setting-presets"];
     const dataBefore = dataKeys.map(key => localStorage.getItem(key));
@@ -132,6 +129,10 @@ else {
     await click(".island__agent-button");
     check(document.querySelector(".agent-sessions") && !document.querySelector(".island-agent-tabs, .ai-panel"),
       "The Agent page opens the session list directly, without an inner heading or butler tab");
+    const cornerTexture = getComputedStyle(document.querySelector<HTMLElement>(".island__corner-texture")!);
+    const agentPanel = getComputedStyle(document.querySelector<HTMLElement>(".island__expanded")!);
+    check(cornerTexture.display === "block" && cornerTexture.maskImage.includes("radial-gradient") && agentPanel.maskImage === "none",
+      "The Agent page draws the arc texture on its background without masking the text");
     await click(".dot-button--translation");
     await click(".ai-panel__sections button:last-child");
     const stage = document.querySelector<HTMLElement>(".stage")!;

@@ -31,6 +31,7 @@ import { useIslandAgents } from "./useIslandAgents";
 import { useQuotaAlert } from "../../features/agent-status/useQuotaAlert";
 import { useAgentIndicator } from "./useAgentIndicator";
 import { usageLineCount } from "../../features/agent-status/usage";
+import { agentPresenceProviders } from "../../features/agent-status/nativeAgents";
 import { useIslandNavigation } from "./useIslandNavigation";
 import { useFileTransfer } from "../../features/file-transfer/useFileTransfer";
 import { useIslandShelf } from "./useIslandShelf";
@@ -142,6 +143,7 @@ export function IslandApp() {
     collapseIsland,
   });
   const pickerOpen = useIslandPickerOpen();
+  const agentPresence = page === "agents" ? agentPresenceProviders(settings) : [];
   const expandedIslandHeight = Math.max(pickerOpen && page === "todo" ? TODO_DATE_PICKER_EXPANDED_ISLAND_HEIGHT : 0, getExpandedIslandHeight({
     page,
     todoPageMode,
@@ -155,6 +157,7 @@ export function IslandApp() {
     agentSessionView: settings.agentSessionView,
     fontScale: settings.islandFontPercent / 100,
     agentUsageLines: settings.agentShowUsage ? usageLineCount(agentUsages) : 0,
+    showAgentPresence: agentPresence.length > 0,
     agentAlertRowHeight: agentCardHeight,
     settingsContentHeight,
   }));
@@ -274,6 +277,7 @@ export function IslandApp() {
         onPageChange={setPage}
       >
         <IslandPages
+          agentPresence={agentPresence}
           page={page}
           mode={mode}
           settings={settings}

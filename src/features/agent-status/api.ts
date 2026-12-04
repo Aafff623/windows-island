@@ -174,6 +174,10 @@ export function listAgentSessions(windowHours?: number, native: readonly NativeA
   return invoke<AgentSessionSummary[]>("list_agent_sessions", { windowHours, native });
 }
 
+export function runningAgentProviders() {
+  return invoke<AgentProvider[]>("running_agent_providers");
+}
+
 /**
  * Brings the editor or terminal window of a session to the front (in Orca, its terminal tab too);
  * false when none matched. The session id finds a running session's own window.

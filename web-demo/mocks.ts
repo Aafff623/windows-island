@@ -152,6 +152,7 @@ export function installDemoMocks(data: DemoContent) {
       case "set_file_shelf_options": return { items: shelf };
       case "toggle_file_shelf_pin": shelf.forEach((item) => { if (item.id === args.id) item.pinned = !item.pinned; }); return { items: shelf };
       case "list_agent_sessions": return sessions;
+      case "running_agent_providers": return [...new Set(sessions.filter((session) => session.phase === "running" || session.phase === "waiting").map((session) => session.provider))];
       case "agent_sessions_in_front":
       case "agent_approval_pending": return [];
       case "list_plugin_views": return { views: [], status: [] };

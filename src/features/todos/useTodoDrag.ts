@@ -7,6 +7,7 @@ import type { TodoItem } from "./types";
 type Press = {
   id: string; pointerId: number; handle: HTMLButtonElement; row: HTMLElement;
   x: number; y: number; currentY: number; top: number; active: boolean;
+  group: Element;
   original: string[]; order: string[]; scroll: HTMLElement | null;
 };
 
@@ -24,7 +25,7 @@ export function useTodoDrag(listRef: RefObject<HTMLDivElement | null>, todos: To
   }
 
   function update(current: Press) {
-    const rows = [...(listRef.current?.querySelectorAll<HTMLElement>("[data-todo-id]") ?? [])]
+    const rows = [...current.group.querySelectorAll<HTMLElement>("[data-todo-id]")]
       .filter((row) => row.dataset.todoId !== current.id);
     const index = reorderIndex(rows.map((row) => todoLayoutTop(row) + row.offsetHeight / 2), current.currentY,
       current.order.indexOf(current.id));
@@ -97,7 +98,10 @@ export function useTodoDrag(listRef: RefObject<HTMLDivElement | null>, todos: To
       follow(current);
       landing.current = { row: current.row, top: current.row.getBoundingClientRect().top };
       const index = current.order.indexOf(current.id);
-      if (commit && index !== current.original.indexOf(current.id)) onMove(current.id, index);
+      if (commit && index !== current.original.indexOf(current.id)) {
+        const target = todos.findIndex(({ id }) => id === current.original[index]);
+        if (target >= 0) onMove(current.id, target);
+      }
     }
     if (current.handle.hasPointerCapture(current.pointerId)) current.handle.releasePointerCapture(current.pointerId);
     press.current = null;
@@ -139,12 +143,13 @@ export function useTodoDrag(listRef: RefObject<HTMLDivElement | null>, todos: To
     startTodoDrag(event: ReactPointerEvent<HTMLButtonElement>, id: string) {
       if (!enabled || editingId === id || event.button !== 0 || press.current) return;
       const row = event.currentTarget.closest<HTMLElement>("[data-todo-id]");
-      if (!row) return;
+      const group = row?.parentElement;
+      if (!row || !group || !listRef.current?.contains(group)) return;
       event.preventDefault();
       row.getAnimations().forEach((animation) => animation.cancel());
-      const original = todos.map((todo) => todo.id);
+      const original = Array.from(group.querySelectorAll<HTMLElement>("[data-todo-id]"), (item) => item.dataset.todoId!);
       press.current = { id, pointerId: event.pointerId, handle: event.currentTarget, row,
-        x: event.clientX, y: event.clientY, currentY: event.clientY, top: todoLayoutTop(row),
+        x: event.clientX, y: event.clientY, currentY: event.clientY, top: todoLayoutTop(row), group,
         active: false, original, order: original, scroll: todoScrollContainer(row) };
       // 使用指针捕获，避免窗口的原生文件拖放接管 HTML5 拖动。
       try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* 合成事件没有原生指针。 */ }

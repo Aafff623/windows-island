@@ -35,6 +35,7 @@ mod magpie;
 mod markers;
 mod notifications;
 mod orca;
+pub(crate) mod presence;
 mod relay_credential_store;
 pub(crate) mod relay_accounts;
 pub(crate) mod relay_usage;
@@ -556,6 +557,7 @@ macro_rules! tauri_commands {
             crate::agent_status::agent_sessions_in_front,
             crate::agent_status::get_agent_host_icon,
             crate::agent_status::list_agent_sessions,
+            crate::agent_status::presence::running_agent_providers,
             crate::agent_status::get_agent_usage,
             crate::agent_status::get_codex_usage,
             crate::agent_status::dsh_usage::get_dsh_usage,

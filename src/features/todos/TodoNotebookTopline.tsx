@@ -1,4 +1,4 @@
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, Plus, X } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { TodoViewSwitch, type TodoView } from "./TodoViewSwitch";
 import type { TodoPageMode } from "./types";
@@ -9,6 +9,8 @@ export function TodoNotebookTopline({
   scheduledCount,
   completed,
   total,
+  adding,
+  onToggleAdd,
   onSelectView,
   onShowToday,
   onShowUpcoming,
@@ -17,6 +19,8 @@ export function TodoNotebookTopline({
   scheduledCount: number;
   completed: number;
   total: number;
+  adding: boolean;
+  onToggleAdd: () => void;
   onSelectView: (view: TodoView) => void;
   onShowToday: () => void;
   onShowUpcoming: () => void;
@@ -55,6 +59,11 @@ export function TodoNotebookTopline({
               <span aria-hidden="true">{completed}/{total}</span>
             </div>
           )}
+          {!isUpcomingMode && <button type="button" className="todo-notebook__add"
+            aria-label={adding ? t.common.close : t.notebook.addTodo}
+            aria-expanded={adding} onClick={onToggleAdd}>
+            {adding ? <X size={15} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+          </button>}
         </div>
       )}
     </div>

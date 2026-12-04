@@ -7,8 +7,9 @@ import type { AgentArchiveMotion, AgentCardEffects, AgentHostDisplay, AgentSessi
 import { AgentSessionCard } from "./AgentSessionCard";
 import { AgentProviderIcon } from "./AgentProviderIcon";
 import { AgentQuotaRings } from "./AgentQuotaRings";
+import { AgentPresence } from "./AgentPresence";
 import type { AgentUsages } from "./usage";
-import { focusAgentWindow, type AgentSessionSummary } from "./api";
+import { focusAgentWindow, type AgentProvider, type AgentSessionSummary } from "./api";
 import { arrangeSessions, isActivePhase, minutesAgo, modelLabel, sessionProject } from "./sessionList";
 import { shownEffort } from "./effortLabels";
 import { useEffortLabels } from "./useEffortLabels";
@@ -52,6 +53,7 @@ export function AgentSessionsPanel({
   showUsage: usageOn = false,
   usages,
   approvals,
+  presence,
 }: {
   sessions: AgentSessionSummary[];
   /** Flat rows (the default), cards framed in their light, or one-line rows (AgentSessionCard). */
@@ -81,6 +83,7 @@ export function AgentSessionsPanel({
   usages?: AgentUsages;
   /** Permission requests agents wait on; the page shows the first one alone. */
   approvals?: AgentApprovals;
+  presence?: readonly AgentProvider[];
 }) {
   const t = useTranslation();
   // An alert's session alone, kept current from the list; the list may leave it out (only
@@ -150,10 +153,12 @@ export function AgentSessionsPanel({
   }
 
   const removedNotice = removal && !reveal && <ArchivedNotice removed={removal.removed} onUndo={motion.undo} />;
+  const presenceRow = !reveal && !!presence?.length && <AgentPresence providers={presence} />;
 
   if (sessions.length === 0) {
     return (
       <section className="agent-sessions" aria-label={t.agent.sessions.title}>
+        {presenceRow}
         {showUsage && <AgentQuotaRings usages={usages} />}
         <div className="agent-sessions__empty">
           <strong>{t.agent.sessions.empty}</strong>
@@ -166,6 +171,7 @@ export function AgentSessionsPanel({
 
   return (
     <section className="agent-sessions" aria-label={t.agent.sessions.title}>
+      {presenceRow}
       {showUsage && <AgentQuotaRings usages={usages} />}
       <ul
         ref={list.ref}

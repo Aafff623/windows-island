@@ -128,7 +128,9 @@ try {
   check(segments.map((element) => element.getAttribute("aria-label")).join("/") === "待办/笔记/日历/Linear", "分段控件依次是待办 / 笔记 / 日历 / Linear");
   check(segment("today").textContent === "待办" && segments.slice(1).every((element) => element.textContent === ""), "只有当前一段显示文字，其余只有图标");
   check($(".todo-page-toggle:not(.todo-page-toggle--count)") === null, "旧的笔记 / 历史 / 日历单独按钮已去掉");
-  check($(".todo-date-picker") !== null && $(".todo-page-toggle--count") !== null, "待办页右上有已安排数量，输入框旁有日期按钮");
+  check($(".todo-date-picker") === null && $(".todo-page-toggle--count") !== null, "待办页右上有已安排数量，新增表单默认收起");
+  await click($(".todo-notebook__add"));
+  check($(".todo-date-picker") !== null, "圆形加号展开带日期的输入区");
   const progress = $<HTMLProgressElement>(".todo-notebook progress")!;
   check(progress.value === 1 && progress.max === 4, "进度条显示完成数和总数");
   await click(button("完成：核对这周的录屏素材"));
