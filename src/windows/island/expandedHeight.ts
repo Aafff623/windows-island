@@ -8,6 +8,7 @@ import type { IslandPage } from "./types";
 // conversation surface rather than the old two-pane translator.
 const TRANSLATION_EXPANDED_ISLAND_HEIGHT = 490;
 const TODO_LINEAR_EXPANDED_ISLAND_HEIGHT = 430;
+const AGENT_PROVIDER_GROUP_HEIGHT = 32;
 // Settings fit their open page (useSettingsPageHeight): the island's padding, header and gap
 // around it, between a floor that keeps short pages from looking cramped and about the tallest
 // island the window allows, past which the page scrolls. The fallback before the first measure.
@@ -57,9 +58,8 @@ type ExpandedHeightInput = {
   /** How the Agent page shows sessions (Settings); each view has its own row height. */
   agentSessionView?: AgentSessionView;
   fontScale?: number;
-  /** How many usage lines (Claude, Codex) sit above the Agent page's rows. */
-  agentUsageLines: number;
-  showAgentPresence?: boolean;
+  /** Whether the Agent page shows the provider rings. */
+  showAgentRings: boolean;
   /** An alert's one-session card instead: the height its row measured, without the usage line. */
   agentAlertRowHeight?: number;
   /** The height the open settings page needs, or null before it is measured. */
@@ -84,8 +84,7 @@ export function getExpandedIslandHeight({
   agentVisibleRows,
   agentSessionView = "list",
   fontScale = 1,
-  agentUsageLines,
-  showAgentPresence,
+  showAgentRings,
   agentAlertRowHeight,
   settingsContentHeight = null,
 }: ExpandedHeightInput) {
@@ -125,6 +124,6 @@ export function getExpandedIslandHeight({
       : page === "agents"
         ? agentAlertRowHeight !== undefined
           ? getAgentAlertExpandedHeight(agentAlertRowHeight)
-          : getAgentPageExpandedHeight(agentVisibleRows, agentUsageLines, agentSessionView, fontScale, showAgentPresence)
+          : getAgentPageExpandedHeight(agentVisibleRows, showAgentRings, agentSessionView, fontScale) + AGENT_PROVIDER_GROUP_HEIGHT
       : Math.min(messagePanelHeight(messageSource, isReadingMail), maxPanelHeight);
 }

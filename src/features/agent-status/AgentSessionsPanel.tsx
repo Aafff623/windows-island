@@ -7,7 +7,6 @@ import type { AgentArchiveMotion, AgentCardEffects, AgentHostDisplay, AgentSessi
 import { AgentSessionCard } from "./AgentSessionCard";
 import { AgentProviderIcon } from "./AgentProviderIcon";
 import { AgentQuotaRings } from "./AgentQuotaRings";
-import { AgentPresence } from "./AgentPresence";
 import type { AgentUsages } from "./usage";
 import { focusAgentWindow, type AgentProvider, type AgentSessionSummary } from "./api";
 import { arrangeSessions, isActivePhase, minutesAgo, modelLabel, sessionProject } from "./sessionList";
@@ -27,6 +26,7 @@ import { AgentApprovalCard } from "./approvals/AgentApprovalCard";
 import { AgentQuestionCard } from "./approvals/AgentQuestionCard";
 import type { AgentApprovals } from "./approvals/useAgentApprovals";
 import "./AgentSessionsPanel.css";
+import "./AgentProviderColumns.css";
 
 const NOT_FOUND_NOTICE_MS = 3000;
 const AGE_REFRESH_MS = 30_000;
@@ -54,6 +54,7 @@ export function AgentSessionsPanel({
   usages,
   approvals,
   presence,
+  providerColumns = false,
 }: {
   sessions: AgentSessionSummary[];
   /** Flat rows (the default), cards framed in their light, or one-line rows (AgentSessionCard). */
@@ -84,6 +85,7 @@ export function AgentSessionsPanel({
   /** Permission requests agents wait on; the page shows the first one alone. */
   approvals?: AgentApprovals;
   presence?: readonly AgentProvider[];
+  providerColumns?: boolean;
 }) {
   const t = useTranslation();
   // An alert's session alone, kept current from the list; the list may leave it out (only
@@ -153,13 +155,13 @@ export function AgentSessionsPanel({
   }
 
   const removedNotice = removal && !reveal && <ArchivedNotice removed={removal.removed} onUndo={motion.undo} />;
-  const presenceRow = !reveal && !!presence?.length && <AgentPresence providers={presence} />;
+  const rings = !reveal && (showUsage || !!presence?.length)
+    && <AgentQuotaRings providers={presence} showUsage={showUsage} usages={usages} />;
 
   if (sessions.length === 0) {
     return (
       <section className="agent-sessions" aria-label={t.agent.sessions.title}>
-        {presenceRow}
-        {showUsage && <AgentQuotaRings usages={usages} />}
+        {rings}
         <div className="agent-sessions__empty">
           <strong>{t.agent.sessions.empty}</strong>
           <span>{t.agent.sessions.emptyHint}</span>
@@ -169,18 +171,18 @@ export function AgentSessionsPanel({
     );
   }
 
-  return (
-    <section className="agent-sessions" aria-label={t.agent.sessions.title}>
-      {presenceRow}
-      {showUsage && <AgentQuotaRings usages={usages} />}
-      <ul
-        ref={list.ref}
-        className={`agent-sessions__list${view === "list" ? "" : ` agent-sessions__list--${view}`}${removal && !reveal ? " agent-sessions__list--archivable" : ""}`}
-        data-fade-top={list.fade.top || undefined}
-        data-fade-bottom={list.fade.bottom || undefined}
-        onScroll={list.onScroll}
-      >
-        {arrangeSessions(sessions, sort, group).flatMap(({ key: groupKey, host, project, sessions: members }, _, groups) => [
+  const columns = providerColumns && !reveal;
+  const grouped = new Map<AgentProvider, AgentSessionSummary[]>();
+  if (columns) {
+    for (const session of arrangeSessions(sessions, sort, "none")[0]?.sessions ?? []) {
+      const members = grouped.get(session.provider) ?? [];
+      members.push(session);
+      grouped.set(session.provider, members);
+    }
+  }
+
+  const renderRows = (entries: AgentSessionSummary[]) =>
+    arrangeSessions(entries, sort, group).flatMap(({ key: groupKey, host, project, sessions: members }, _, groups) => [
           // By computer, headings only once another computer is listed; never on an alert's card.
           !reveal && (group === "project" || (group === "computer" && (groups.length > 1 || host !== null))) ? (
             <li key={`group:${groupKey}`} className="agent-sessions__computer" aria-hidden="true">
@@ -301,7 +303,24 @@ export function AgentSessionsPanel({
             </li>
           );
           }),
-        ])}
+        ]);
+
+  return (
+    <section className="agent-sessions" aria-label={t.agent.sessions.title}>
+      {rings}
+      <ul
+        ref={list.ref}
+        className={`agent-sessions__list${view === "list" ? "" : ` agent-sessions__list--${view}`}${removal && !reveal ? " agent-sessions__list--archivable" : ""}${columns ? " agent-sessions__list--providers" : ""}`}
+        data-fade-top={list.fade.top || undefined}
+        data-fade-bottom={list.fade.bottom || undefined}
+        onScroll={list.onScroll}
+      >
+        {columns ? [...grouped].map(([provider, members]) => (
+          <li key={provider} className="agent-sessions__provider" data-provider-group={provider}>
+            <h3><AgentProviderIcon provider={provider} size={13} />{AGENT_PROVIDER_LABELS[provider]} <small>{members.length}</small></h3>
+            <ul>{renderRows(members)}</ul>
+          </li>
+        )) : renderRows(sessions)}
       </ul>
       {removedNotice}
     </section>

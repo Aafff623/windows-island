@@ -1,0 +1,90 @@
+.agent-sessions__list--providers {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+.agent-sessions__provider {
+  min-width: 0;
+  align-self: start;
+  padding: 4px;
+  border-radius: var(--corner-md);
+  background: var(--color-white-a04);
+  box-shadow: inset 0 0 0 1px var(--color-white-a08);
+}
+
+.agent-sessions__provider h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin: 0;
+  padding-inline: var(--space-sm);
+  color: var(--text-2);
+  font-size: calc(11px * var(--island-font-scale, 1));
+  font-weight: 600;
+}
+
+.agent-sessions__provider h3 small {
+  margin-inline-start: auto;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-sessions__provider > ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-sessions__provider:only-child {
+  grid-column: 1 / -1;
+}
+
+.agent-sessions__provider:only-child > ul {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.agent-sessions__provider .agent-sessions__computer {
+  grid-column: 1 / -1;
+}
+
+.agent-sessions__list--providers :is(.agent-session__heading, .agent-card__heading) {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 20px;
+  gap: 2px 6px;
+}
+
+.agent-sessions__list--providers :is(.agent-session__title, .agent-card__title) {
+  flex-basis: 100%;
+}
+
+.agent-sessions__list--providers .agent-card {
+  height: auto;
+  min-height: 62px;
+  padding-block: 6px;
+}
+
+.agent-sessions__list--providers .agent-card--compact {
+  min-height: 42px;
+}
+
+.agent-sessions__list--providers .agent-card__bar {
+  position: absolute;
+  inset-inline-start: 4px;
+  top: 8px;
+}
+
+.agent-sessions__list--providers :is(.agent-session__meta, .agent-session__mode, .agent-session__not-found,
+  .agent-card__meta, .agent-card__mode, .agent-card__model, .agent-card__not-found) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agent-sessions__list--providers :is(.agent-session__heading, .agent-card__heading) > .agent-provider-icon {
+  display: none;
+}

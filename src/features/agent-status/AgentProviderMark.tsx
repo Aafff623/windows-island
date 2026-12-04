@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { Plug } from "lucide-react";
 import { AgentProviderIcon } from "./AgentProviderIcon";
 import type { AgentProvider } from "./api";
 import claudeMark from "../../assets/brands/marks/claude.svg";
@@ -17,6 +18,7 @@ const OPTICAL_SCALE: Partial<Record<AgentProvider, number>> = { kimiCode: 0.94, 
 
 /** The brand mark alone, without an app tile or its padding, for the centre of quota arcs. */
 export function AgentProviderMark({ provider, size }: { provider: AgentProvider; size: number }) {
+  if (provider === "relay") return <Plug size={size} aria-hidden="true" />;
   const source = MONOCHROME[provider];
   const className = `agent-provider-mark agent-provider-mark--${provider}`;
   const style = { "--agent-mark-size": `${size}px`, "--agent-mark-scale": OPTICAL_SCALE[provider] ?? 1 } as CSSProperties;

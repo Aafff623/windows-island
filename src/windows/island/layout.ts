@@ -95,7 +95,6 @@ export function getTodoVisualRows(todoList: TodoItem[]) {
 
 // Header, list top padding and the corner reserve at the largest panel radius.
 const AGENT_PAGE_CHROME_HEIGHT = 126;
-const AGENT_PRESENCE_HEIGHT = 38;
 // Each view's row and the gap below it: the tallest flat row (78, a two-line reply in
 // AgentSessionsPanel.css; shorter replies and folded rows leave room for more sessions), a card
 // (62) or a compact row (34) in AgentSessionCard.css. Keep in step with those files.
@@ -111,12 +110,11 @@ const AGENT_USAGE_HEIGHT = 30;
  * Expanded height that fits exactly `rows` Agent sessions, shown as `view`, below `usageLines`
  * usage lines (true: one).
  */
-export function getAgentPageExpandedHeight(rows: number, usageLines: number | boolean = 0, view: AgentSessionView = "list", fontScale = 1, showPresence = false) {
+export function getAgentPageExpandedHeight(rows: number, usageLines: number | boolean = 0, view: AgentSessionView = "list", fontScale = 1) {
   const { height, gap } = AGENT_ROWS[view];
   // List rows can have a title and two lines of reply. Reserve the extra leading for larger text.
   const textGrowth = view === "list" ? Math.ceil(60 * Math.max(0, fontScale - 1)) : 0;
-  return AGENT_PAGE_CHROME_HEIGHT + (showPresence ? AGENT_PRESENCE_HEIGHT : 0)
-    + Number(usageLines) * AGENT_USAGE_HEIGHT + rows * (height + gap + textGrowth) - gap;
+  return AGENT_PAGE_CHROME_HEIGHT + Number(usageLines) * AGENT_USAGE_HEIGHT + rows * (height + gap + textGrowth) - gap;
 }
 
 /** Expanded height around an alert's one-session card, whose row measured `rowHeight`. */

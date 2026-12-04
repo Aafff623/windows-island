@@ -10,7 +10,7 @@ export function QuotaRings({ outer, inner, size = 24, provider, hints }: {
   inner: number | null;
   size?: number;
   provider?: AgentProvider;
-  hints?: readonly [string, string];
+  hints?: readonly string[];
 }) {
   // A balance has no separate windows, so both arcs carry the same line: say it once.
   const lines = [...new Set(hints)];

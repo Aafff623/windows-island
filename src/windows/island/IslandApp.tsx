@@ -156,8 +156,7 @@ export function IslandApp() {
     agentVisibleRows: settings.agentVisibleRows,
     agentSessionView: settings.agentSessionView,
     fontScale: settings.islandFontPercent / 100,
-    agentUsageLines: settings.agentShowUsage ? usageLineCount(agentUsages) : 0,
-    showAgentPresence: agentPresence.length > 0,
+    showAgentRings: agentPresence.length > 0 || (settings.agentShowUsage && usageLineCount(agentUsages) > 0),
     agentAlertRowHeight: agentCardHeight,
     settingsContentHeight,
   }));

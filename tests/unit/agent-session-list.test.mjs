@@ -86,7 +86,6 @@ test("the Agent page fits the session rows set in Settings", async () => {
   const { normalizeSettings, DEFAULT_SETTINGS, MAX_AGENT_VISIBLE_ROWS } = await import("../../src/features/appearance/settings.ts");
   // Flat rows: three full rows take far less room than the old cards (429px).
   assert.equal(getAgentPageExpandedHeight(3), 364);
-  assert.equal(getAgentPageExpandedHeight(3, 0, "list", 1, true) - getAgentPageExpandedHeight(3), 38);
   // Each extra session adds one full row and its gap.
   assert.equal(getAgentPageExpandedHeight(4) - getAgentPageExpandedHeight(3), 80);
   // The tallest choice still fits the native window (656px).

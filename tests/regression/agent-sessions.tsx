@@ -2,6 +2,7 @@
 // Options: &empty=1, &rows=N, &view=cards|compact, &effects=sparkle|gradient.
 import { act, StrictMode } from "react";
 import { checkQuotaHover } from "./quotaRingHover";
+import { checkAgentProviderColumns } from "./agentProviderColumns";
 import { createRoot } from "react-dom/client";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import "../../src/styles/tokens.css";
@@ -298,8 +299,7 @@ async function runChecks() {
     await act(async () => {
       root.render(<StrictMode><I18nProvider><AgentSessionsPanel sort="recent" sessions={sessions} hostDisplay="both" showUsage usages={{ ...usages, claude: null, codex: null }} presence={["codex", "claudeCode", "cursor", "dsh"]} /></I18nProvider></StrictMode>);
     });
-    check(!document.querySelector(".agent-quota"), "都没有数据时不显示额度环那一行");
-    check(document.querySelectorAll(".agent-presence__app").length === 4 && document.querySelector('[data-provider="codex"][data-running="true"]') && document.querySelector('[data-provider="claudeCode"][data-running="false"]'), "应用随运行状态亮灭，与额度和历史会话无关");
+    check(document.querySelectorAll(".agent-quota__source .quota-rings").length === 4 && document.querySelector('[data-provider="codex"][data-running="true"]') && document.querySelector('[data-provider="claudeCode"][data-running="false"]'), "没有额度数据时圆环仍表示应用运行状态");
     sizeFor(3);
     await render("both");
 
@@ -382,6 +382,7 @@ async function runChecks() {
     await act(async () => root.render(<StrictMode><I18nProvider><AgentSessionsPanel sort="recent" sessions={sessions} view="cards" cardEffects="sparkle" hostDisplay="both" /></I18nProvider></StrictMode>));
     check(document.querySelectorAll(".agent-card--sparkle > .agent-card__band").length === 3
       && [...document.querySelectorAll<HTMLElement>(".agent-card--sparkle")].every((card) => card.offsetHeight === 62),"粒子流苏给每张卡片加一条流苏，不改变卡片高度");
+    await checkAgentProviderColumns(root, sessions, usages, check);
     results.textContent = `${messages.join("\n")}\n\n全部 ${messages.length} 项检查通过。`;
     results.dataset.result = "passed";
   } catch (error) {

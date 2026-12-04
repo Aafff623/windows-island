@@ -4,7 +4,7 @@ import type { RelayBalance, RelayUsage } from "./api";
 import { QuotaRings } from "./QuotaRings";
 import { QUOTA_COLORS } from "./quotaColors";
 
-/** One ring per configured relay account; the headline value is money, never a percentage. */
+/** One ring per configured relay account, with balance and spending in its hint. */
 export function RelayQuotaRings({ usage, now }: { usage: RelayUsage; now: number }) {
   return <>{usage.accounts.map((account) => (
     <RelayQuotaRing key={account.id} account={account} now={now} updatedAt={usage.updatedAt} />
@@ -22,10 +22,10 @@ function RelayQuotaRing({ account, now, updatedAt }: { account: RelayBalance; no
     : null;
   const minutes = Math.max(0, Math.floor((now - updatedAt) / 60_000));
   const problem = account.problem ? relay.problem[account.problem as keyof typeof relay.problem] ?? relay.problem.format : null;
-  const headline = problem ? problem.short : account.unlimited ? relay.unlimited : account.remaining === null ? "–" : money(account.remaining);
   const lines: HoverCardLine[] = [
     { text: relay.label(account.name, account.adapter), color: QUOTA_COLORS.relay },
     ...(problem ? [{ text: problem.detail }] : [
+      ...(account.unlimited ? [{ text: relay.unlimited }] : []),
       ...(account.remaining === null ? [] : [{ text: relay.balance(money(account.remaining), account.total === null ? null : money(account.total)) }]),
       ...(account.used === null ? [] : [{ text: relay.used(money(account.used)) }]),
       ...(left === null ? [] : [{ text: relay.percent(Math.round(left)) }]),
@@ -37,11 +37,10 @@ function RelayQuotaRing({ account, now, updatedAt }: { account: RelayBalance; no
     { text: text.updated(text.updatedAgo(minutes), relay.source), muted: true },
   ];
   return (
-    <IslandHoverCard lines={lines} delayMs={0} alignTo=":scope" anchorClassName="agent-quota__hover">
+    <IslandHoverCard lines={lines} delayMs={0} placement="right" compact alignTo=":scope" anchorClassName="agent-quota__hover">
       <span className={`agent-quota__agent agent-quota__agent--relay${problem ? " agent-quota__agent--problem" : ""}`}
         role="img" aria-label={lines.map((line) => line.text).join(" · ")} tabIndex={0}>
         <QuotaRings outer={left} inner={left} provider="relay" />
-        <span className="agent-quota__values" aria-hidden="true"><b>{headline}</b></span>
       </span>
     </IslandHoverCard>
   );

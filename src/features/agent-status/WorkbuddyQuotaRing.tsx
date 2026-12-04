@@ -2,7 +2,7 @@ import { useLocale, useTranslation } from "../../i18n";
 import type { WorkbuddyUsage } from "./api";
 import { QuotaRings } from "./QuotaRings";
 
-export function WorkbuddyQuotaRing({ usage, now }: { usage: WorkbuddyUsage; now: number }) {
+export function WorkbuddyQuotaRing({ usage, now, state }: { usage: WorkbuddyUsage; now: number; state?: string }) {
   const text = useTranslation().agent.usage;
   const { locale } = useLocale();
   const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 4 });
@@ -14,8 +14,8 @@ export function WorkbuddyQuotaRing({ usage, now }: { usage: WorkbuddyUsage; now:
   const updated = text.updated(text.updatedAgo(minutes), text.workbuddy.source);
   return (
       <span className="agent-quota__agent agent-quota__agent--workbuddy" role="group"
-        aria-label={[text.workbuddy.label, ...details, updated].join(" · ")}>
-        <QuotaRings outer={left} inner={left} provider="workbuddy" hints={[text.workbuddy.credits(remaining), text.workbuddy.credits(remaining)]} />
+        aria-label={[state, text.workbuddy.label, ...details, updated].filter(Boolean).join(" · ")}>
+        <QuotaRings outer={left} inner={left} provider="workbuddy" hints={state ? [state, text.workbuddy.credits(remaining)] : [text.workbuddy.credits(remaining)]} />
       </span>
   );
 }
