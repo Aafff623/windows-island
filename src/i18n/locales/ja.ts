@@ -934,7 +934,7 @@ const ja: Translations = {
     clearSelection: "選択をクリア",
     nearby: '近くのデバイス',
     refreshDevices: 'デバイスを更新',
-    noDevices: 'デバイスが見つかりません。同じネットワークでLocalSendが開いているか確認してください',
+    noDevices: 'デバイスが見つかりません。同じローカルネットワークに接続し、相手側で Island または LocalSend を開いてください。',
     send: '送信',
     sending: '送信中',
     waiting: '相手の受信待ち',
@@ -974,6 +974,18 @@ const ja: Translations = {
     backToTransfer: '転送に戻る',
     sentTo: '送信先',
     receivedFrom: 'から',
+    lanHelp: {
+      title: "LAN 転送の使い方",
+      islandDevices: "Island にはファイル転送機能があります。両方の PC で Island を起動すれば、LocalSend の追加インストールは不要です。",
+      otherDevices: "スマートフォン、タブレット、Island のない PC では、公式 LocalSend アプリをインストールして開いてください。",
+      steps: [
+        "両方のデバイスを同じローカルネットワークにつなぎ、Island または LocalSend を開きます。",
+        "Island の LAN デバイス画面でファイルを選び、相手側のデバイスの横にある送信ボタンを押します。",
+        "受信側で承認します。スマートフォンから送信する場合は、LocalSend で Island を選び、Island 側で受信を承認します。",
+        "見つからない場合は一覧を更新し、ファイアウォールやゲスト Wi-Fi の設定を確認してください。",
+      ],
+      officialDownload: "LocalSend 公式ダウンロード",
+    },
   },
   pluginPanel: {
     waiting: "プラグインはまだ何も報告していません。",

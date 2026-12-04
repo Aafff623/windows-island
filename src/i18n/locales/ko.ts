@@ -934,7 +934,7 @@ const ko: Translations = {
     clearSelection: "선택 취소",
     nearby: '주변 기기',
     refreshDevices: '기기 새로고침',
-    noDevices: '기기가 없습니다. 같은 네트워크에서 LocalSend가 열려 있는지 확인하세요.',
+    noDevices: '기기를 찾을 수 없습니다. 두 기기가 같은 로컬 네트워크에 있고, 상대 기기에서 Island 또는 LocalSend를 실행했는지 확인하세요.',
     send: '보내기',
     sending: '보내는 중',
     waiting: '상대방 수락 대기',
@@ -974,6 +974,18 @@ const ko: Translations = {
     backToTransfer: '전송으로 돌아가기',
     sentTo: '보낸 대상',
     receivedFrom: '보낸 사람',
+    lanHelp: {
+      title: "로컬 네트워크 전송 도움말",
+      islandDevices: "Island에는 파일 전송 기능이 내장되어 있습니다. 두 PC에서 Island를 실행하면 LocalSend를 따로 설치하지 않고 바로 전송할 수 있습니다.",
+      otherDevices: "휴대폰, 태블릿 또는 Island가 없는 컴퓨터에서는 공식 LocalSend 앱을 설치하고 실행하세요.",
+      steps: [
+        "두 기기를 같은 로컬 네트워크에 연결하고 Island 또는 LocalSend를 실행하세요.",
+        "Island의 LAN 기기 화면에서 파일을 선택한 뒤 상대 기기 옆의 보내기 버튼을 누르세요.",
+        "받는 기기에서 수락하세요. 휴대폰에서 보낼 때는 LocalSend에서 Island를 선택하고 Island에서 받기를 누르세요.",
+        "기기가 보이지 않으면 목록을 새로 고치고 방화벽이나 게스트 Wi-Fi 설정을 확인하세요.",
+      ],
+      officialDownload: "LocalSend 공식 다운로드",
+    },
   },
   pluginPanel: {
     waiting: "플러그인이 아직 아무 것도 보고하지 않았습니다.",

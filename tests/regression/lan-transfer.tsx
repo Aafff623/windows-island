@@ -75,8 +75,35 @@ async function run() {
   await act(async () => {
     root.render(<I18nProvider><TransferPanel shelf={shelf} isDropTarget={false} revealOnDoubleClick={false} /></I18nProvider>);
   });
-  await click("局域网设备");
   if (query.has("narrow")) fixture.style.width = "328px";
+  if (query.has("help")) {
+    await click("局域网传输帮助");
+    if (preview) return;
+  }
+  if (!preview) {
+    const helpButton = button("局域网传输帮助");
+    const tab = button("局域网设备").getBoundingClientRect();
+    const helpBox = helpButton.getBoundingClientRect();
+    check(helpBox.left > tab.right && helpBox.top < tab.bottom && helpBox.bottom > tab.top,
+      "the help button sits on the right side of the mode row");
+    await click("局域网传输帮助");
+    const help = fixture.querySelector<HTMLElement>(".transfer-help")!;
+    const links = [...help.querySelectorAll("a")];
+    check(help.textContent!.includes("无需另装 LocalSend") && help.textContent!.includes("手机、平板")
+      && help.querySelectorAll("ol li").length === 4 && document.activeElement === help.querySelector("h2"),
+    "help explains which devices need LocalSend and starts at the guide heading");
+    check(links.map((link) => link.href).join(" ") === "https://localsend.org/download https://github.com/localsend/localsend/releases",
+      "the guide links to the official download and GitHub Releases");
+    for (const link of links) await act(async () => { link.click(); });
+    check(links.every(({ href }) => calls.some(({ command, args }) =>
+      command === "plugin:opener|open_url" && args.url === href)), "both links open through the system browser");
+    await act(async () => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    check(!help.isConnected && document.activeElement === helpButton
+      && button("文件中转").getAttribute("aria-pressed") === "true", "Escape restores the shelf and returns focus to the question mark");
+  }
+  await click("局域网设备");
   if (preview) return;
 
   const midpoint = (element: Element) => {
@@ -133,8 +160,12 @@ async function run() {
   };
   await click("局域网设置");
   await click("文件中转");
+  await click("局域网传输帮助");
+  check(fixture.querySelector(".transfer-help")?.scrollWidth === fixture.querySelector(".transfer-help")?.clientWidth,
+    "the help guide stays inside a narrow panel");
   await act(async () => { await emit(FILE_TRANSFER_CHANGED_EVENT, { ...snapshot, revision: snapshot.revision + 1, receive: request }); });
-  check(fixture.querySelector(".file-transfer__receive") !== null, "an incoming request brings the LAN actions into view");
+  check(fixture.querySelector(".file-transfer__receive") !== null && !fixture.querySelector(".transfer-help"),
+    "an incoming request takes priority over the help guide");
 }
 
 void run().catch((error: unknown) => { checks.push(`FAIL ${String(error)}`); }).finally(() => {

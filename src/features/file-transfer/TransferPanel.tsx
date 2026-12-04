@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ArrowLeft, Check, FilePlus2, FolderInput, FolderOpen, History, Laptop, Monitor, Network, Phone, RefreshCw, Send, Settings2, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Check, CircleHelp, FilePlus2, FolderInput, FolderOpen, History, Laptop, Monitor, Network, Phone, RefreshCw, Send, Settings2, Trash2, X } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { formatBytes } from "../../utils/bytes";
 import { FileShelfPanel } from "../file-shelf/FileShelfPanel";
@@ -7,6 +7,7 @@ import type { FileShelfController } from "../file-shelf/useFileShelf";
 import { useFileTransfer } from "./useFileTransfer";
 import { getFileTransferThumbnail } from "./api";
 import { LanSettings } from "./LanSettings";
+import { TransferHelp } from "./TransferHelp";
 import "./TransferPanel.css";
 import "./TransferLanPanel.css";
 
@@ -31,23 +32,38 @@ export function TransferPanel({
   const [mode, setMode] = useState<TransferMode>("shelf");
   const [showHistory, setShowHistory] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
+  const helpButton = useRef<HTMLButtonElement>(null);
   const transfer = useFileTransfer();
   const receive = transfer.snapshot.receive;
 
   // An incoming LocalSend request always needs the LAN view, whichever tab was open.
   useEffect(() => {
-    if (receive && !receive.accepted) setMode("lan");
+    if (receive && !receive.accepted) {
+      setShowHelp(false);
+      setMode("lan");
+    }
   }, [receive]);
 
+  const closeHelp = () => {
+    setShowHelp(false);
+    helpButton.current?.focus();
+  };
+
   return (
-    <section className="file-transfer" aria-label={t.title}>
+    <section className="file-transfer" aria-label={t.title} onKeyDown={(event) => {
+      if (showHelp && event.key === "Escape") {
+        event.stopPropagation();
+        closeHelp();
+      }
+    }}>
       <header className="file-transfer__header">
         <div className="file-transfer__modes" role="group" aria-label={t.title}>
-          <button type="button" aria-pressed={mode === "shelf"} className="file-transfer__mode" onClick={() => setMode("shelf")}><FolderInput size={14} aria-hidden="true" />{t.shelfMode}</button>
-          <button type="button" aria-pressed={mode === "lan"} className="file-transfer__mode" onClick={() => setMode("lan")}><Network size={14} aria-hidden="true" />{t.lanMode}</button>
+          <button type="button" aria-pressed={!showHelp && mode === "shelf"} className="file-transfer__mode" onClick={() => { setMode("shelf"); setShowHelp(false); }}><FolderInput size={14} aria-hidden="true" />{t.shelfMode}</button>
+          <button type="button" aria-pressed={!showHelp && mode === "lan"} className="file-transfer__mode" onClick={() => { setMode("lan"); setShowHelp(false); }}><Network size={14} aria-hidden="true" />{t.lanMode}</button>
         </div>
-        {mode === "lan" && (
-          <div className="file-transfer__header-icons">
+        <div className="file-transfer__header-icons">
+          {mode === "lan" && !showHelp && <>
             {transfer.snapshot.running && <span className="file-transfer__port" title={`${transfer.snapshot.alias} · ${transfer.snapshot.port}`}>{transfer.snapshot.alias} · {transfer.snapshot.port}</span>}
             <button type="button" className="file-transfer__icon" aria-pressed={showHistory} onClick={() => { setShowHistory((open) => !open); setShowSettings(false); }} aria-label={t.history} title={t.history}>
               <History size={15} />
@@ -55,10 +71,15 @@ export function TransferPanel({
             <button type="button" className="file-transfer__icon" aria-expanded={showSettings} onClick={() => { setShowSettings((open) => !open); setShowHistory(false); }} aria-label={t.settingsLabel} title={t.settingsLabel}>
               <Settings2 size={15} />
             </button>
-          </div>
-        )}
+          </>}
+          <button ref={helpButton} type="button" className="file-transfer__icon file-transfer__help-button"
+            aria-label={t.lanHelp.title} aria-pressed={showHelp}
+            onClick={() => showHelp ? closeHelp() : setShowHelp(true)}>
+            <CircleHelp size={17} aria-hidden="true" />
+          </button>
+        </div>
       </header>
-      {mode === "shelf" ? (
+      {showHelp ? <TransferHelp onClose={closeHelp} /> : mode === "shelf" ? (
         <FileShelfPanel shelf={shelf} isDropTarget={isDropTarget} revealOnDoubleClick={revealOnDoubleClick} />
       ) : (
         <LanTransfer

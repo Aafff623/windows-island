@@ -934,7 +934,7 @@ const es: Translations = {
     clearSelection: "Borrar selección",
     nearby: 'Dispositivos cercanos',
     refreshDevices: 'Actualizar dispositivos',
-    noDevices: 'Aún no hay dispositivos. Comprueba la misma red y que LocalSend esté abierto.',
+    noDevices: 'No se encontraron dispositivos. Comprueba que ambos estén en la misma red local y que Island o LocalSend esté abierto en el otro dispositivo.',
     send: 'Enviar',
     sending: 'Enviando',
     waiting: 'Esperando al receptor',
@@ -974,6 +974,18 @@ const es: Translations = {
     backToTransfer: 'Volver a la transferencia',
     sentTo: 'Enviado a',
     receivedFrom: 'De',
+    lanHelp: {
+      title: "Ayuda para transferir en la red local",
+      islandDevices: "Island incluye la transferencia de archivos. Dos ordenadores con Island abierto pueden transferir directamente sin instalar LocalSend.",
+      otherDevices: "En un teléfono, tableta u ordenador sin Island, instala y abre la aplicación oficial de LocalSend.",
+      steps: [
+        "Conecta ambos dispositivos a la misma red local y abre Island o LocalSend.",
+        "En Island, abre Dispositivos de red, elige los archivos y pulsa Enviar junto al dispositivo.",
+        "Confirma en el dispositivo receptor. Para enviar desde el teléfono, selecciona Island en LocalSend y pulsa Aceptar en Island.",
+        "Si no aparece el otro dispositivo, actualiza la lista y comprueba el cortafuegos o la red Wi-Fi de invitados.",
+      ],
+      officialDownload: "Descarga oficial de LocalSend",
+    },
   },
   pluginPanel: {
     waiting: "El complemento aún no ha informado nada.",

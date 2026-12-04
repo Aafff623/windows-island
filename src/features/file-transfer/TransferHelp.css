@@ -1,0 +1,79 @@
+.transfer-help {
+  flex: 1 1 auto;
+  display: grid;
+  align-content: start;
+  gap: var(--space-md);
+  min-height: 0;
+  padding: var(--space-md) var(--space-lg);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-white-a18) transparent;
+  color: var(--text-2);
+  background: var(--color-white-a04);
+  border: 1px solid var(--color-white-a08);
+  border-radius: var(--corner-lg);
+  font-size: calc(12px * var(--island-font-scale, 1));
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.transfer-help__header,
+.transfer-help__links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.transfer-help h2 {
+  margin: 0;
+  color: var(--text-1);
+  font-size: calc(14px * var(--island-font-scale, 1));
+}
+
+.transfer-help h2:focus {
+  outline: none;
+}
+
+.transfer-help__intro p {
+  margin: 0;
+}
+
+.transfer-help__intro strong {
+  color: var(--text-1);
+}
+
+.transfer-help__steps {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding-inline-start: 1.5em;
+}
+
+.transfer-help__steps li::marker {
+  color: var(--color-accent);
+}
+
+.transfer-help__links a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 28px;
+  padding: var(--space-xs) var(--space-sm);
+  color: var(--text-1);
+  background: var(--color-white-a06);
+  border-radius: var(--corner-sm);
+  text-decoration: none;
+}
+
+.transfer-help__links a:hover,
+.file-transfer__help-button {
+  background: var(--color-accent-soft);
+}
+
+.transfer-help a:focus-visible,
+.file-transfer__help-button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}

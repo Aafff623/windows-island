@@ -72,6 +72,13 @@ export type FileShelfText = {
   backToTransfer: string;
   sentTo: string;
   receivedFrom: string;
+  lanHelp: {
+    title: string;
+    islandDevices: string;
+    otherDevices: string;
+    steps: readonly string[];
+    officialDownload: string;
+  };
 };
 
 export const zhCN: FileShelfText = {
@@ -110,7 +117,7 @@ export const zhCN: FileShelfText = {
   clearSelection: "取消选择",
   nearby: "附近的设备",
   refreshDevices: "刷新设备",
-  noDevices: "还没有发现设备，确认手机和电脑在同一局域网并打开了 LocalSend",
+  noDevices: "还没有发现设备。请确认双方在同一局域网，并在对方设备上打开小岛或 LocalSend。",
   send: "发送",
   sending: "正在发送",
   waiting: "等待对方接收",
@@ -150,6 +157,18 @@ export const zhCN: FileShelfText = {
   backToTransfer: "返回传输",
   sentTo: "发送给",
   receivedFrom: "来自",
+  lanHelp: {
+    title: "局域网传输帮助",
+    islandDevices: "小岛已内置传输功能。两台运行小岛的电脑可以直接互传，无需另装 LocalSend。",
+    otherDevices: "手机、平板或没有小岛的电脑，安装并打开官方 LocalSend 即可和小岛互传。",
+    steps: [
+      "让两台设备连接到同一局域网，并打开小岛或 LocalSend。",
+      "在小岛的「局域网设备」里选择文件，或使用文件中转里的文件，再点设备旁的「发送」。",
+      "在接收设备上确认。手机发给电脑时，在 LocalSend 选择小岛，再在小岛上点「接收」。",
+      "找不到设备时，先点刷新，并检查防火墙或访客 Wi-Fi 是否阻止设备互访。",
+    ],
+    officialDownload: "LocalSend 官网下载",
+  },
 };
 
 export const en: FileShelfText = {
@@ -188,7 +207,7 @@ Remove this note from the shelf once you have read it; it will not come back.
   clearSelection: "Clear selection",
   nearby: "Nearby devices",
   refreshDevices: "Refresh devices",
-  noDevices: "No devices yet. Check that the phone and PC are on the same network and LocalSend is open.",
+  noDevices: "No devices found. Check that both devices are on the same local network and that Island or LocalSend is open on the other device.",
   send: "Send",
   sending: "Sending",
   waiting: "Waiting for the receiver",
@@ -228,4 +247,16 @@ Remove this note from the shelf once you have read it; it will not come back.
   backToTransfer: "Back to transfer",
   sentTo: "Sent to",
   receivedFrom: "From",
+  lanHelp: {
+    title: "Local network transfer help",
+    islandDevices: "Island has built-in file transfer. Two PCs running Island can transfer directly without installing LocalSend separately.",
+    otherDevices: "On a phone, tablet, or computer without Island, install and open the official LocalSend app.",
+    steps: [
+      "Connect both devices to the same local network and open Island or LocalSend.",
+      "In Island, open LAN devices, choose files or use the file shelf, then select Send next to the device.",
+      "Confirm on the receiving device. To send from your phone, select Island in LocalSend, then select Accept in Island.",
+      "If the device is missing, refresh the list and check whether the firewall or guest Wi‑Fi blocks communication between devices.",
+    ],
+    officialDownload: "Official LocalSend download",
+  },
 };
