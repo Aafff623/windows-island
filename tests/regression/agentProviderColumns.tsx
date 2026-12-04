@@ -27,7 +27,7 @@ export async function checkAgentProviderColumns(
     </I18nProvider></StrictMode>);
   });
   await render([codex, antigravity, nextCodex], true, "customRoute");
-  const rings = document.querySelector(".agent-quota")!;
+  const rings = document.querySelector<HTMLElement>(".agent-quota")!;
   const active = rings.querySelector('[data-provider="codex"][data-running="true"]');
   const offline = rings.querySelector('[data-provider="antigravity"][data-running="false"]');
   check(document.querySelectorAll(".agent-quota").length === 1 && rings.querySelectorAll(".quota-rings").length === 6
@@ -35,6 +35,18 @@ export async function checkAgentProviderColumns(
     && rings.querySelector(".agent-quota__agent--relay .lucide-plug")
     && rings.querySelector('[data-provider="dsh"] .lucide-plug'),
   "应用状态与额度使用同一排圆环，自定义接口使用插头");
+  const originalWidth = rings.style.width;
+  rings.style.width = "480px";
+  const ringBounds = [...rings.querySelectorAll(".quota-rings")].map((ring) => ring.getBoundingClientRect());
+  const gaps = ringBounds.slice(1).map((ring, index) => ring.left - ringBounds[index].right);
+  const rowBounds = rings.getBoundingClientRect();
+  check(Math.max(...gaps) - Math.min(...gaps) < 1 &&
+    Math.abs(ringBounds[0].left - rowBounds.left - (rowBounds.right - ringBounds[ringBounds.length - 1].right)) < 1 &&
+    gaps[0] > 30, "宽行内额度环等距分布，左右留白一致");
+  rings.style.width = "90px";
+  check(rings.scrollWidth > rings.clientWidth && ringBounds[0].width === rings.querySelector(".quota-rings")!.getBoundingClientRect().width,
+    "窄行可横向滚动，圆环保持原尺寸");
+  rings.style.width = originalWidth;
   const left = document.querySelector('[data-provider-group="codex"]')!;
   const right = document.querySelector('[data-provider-group="antigravity"]')!;
   check(left.querySelectorAll("[data-session-key]").length === 2 && right.querySelectorAll("[data-session-key]").length === 1

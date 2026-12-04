@@ -7,6 +7,7 @@
   margin: 0 6px 6px;
   display: flex;
   align-items: center;
+  justify-content: space-evenly;
   gap: var(--space-lg);
   overflow-x: auto;
   overflow-y: hidden;
