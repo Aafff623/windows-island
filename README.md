@@ -23,6 +23,10 @@ pnpm install
 pnpm tauri dev
 ```
 
+`pnpm tauri dev` 从 `localhost:1420` 加载源码，运行 `target/debug` 下的 **AI Native Island (Dev)**。调试版使用 `com.ainativeisland.app.dev` 和独立的数据目录，默认放在屏幕顶部偏右，并允许手动调整位置。开发服务绑定 IPv6 回环，Pane 可继续使用 `127.0.0.1:1420`。启动脚本只重启当前工作区的调试程序。
+
+已安装的 **AI Native Island** 使用 `com.ainativeisland.app` 和内置前端，开机自启动由安装版管理。`pnpm build` 和 `pnpm tauri build --no-bundle` 用于本地验证，发布流程见 [更新与发布](docs/updater.md)。
+
 常用检查：
 
 ```powershell

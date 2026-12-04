@@ -9,7 +9,7 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
-use tauri::{LogicalSize, Monitor, PhysicalPosition, Position, Size, WebviewWindow};
+use tauri::{LogicalSize, Manager, Monitor, PhysicalPosition, Position, Size, WebviewWindow};
 
 use super::state::{read_window_state, IslandPosition, IslandWindowState, MonitorFollow, TuckStyle};
 use crate::win32::{self, taskbar_edge::TaskbarRect};
@@ -179,7 +179,15 @@ pub(crate) fn apply_stage_geometry(
     if !has_custom_monitor {
         positioned_state.custom_position = None;
     }
-    let (x, y) = resolve_stage_position(positioned_state, centered_x, normal_y, tucked_y);
+    let default_x = if window.app_handle().config().identifier == "com.ainativeisland.app.dev" {
+        let (width, _) = state.active_size();
+        let island_width = width * scale;
+        let max_shift = ((f64::from(monitor_size.width) - island_width) / 2.0).max(0.0);
+        centered_x + (340.0 * scale).min(max_shift).round() as i32
+    } else {
+        centered_x
+    };
+    let (x, y) = resolve_stage_position(positioned_state, default_x, normal_y, tucked_y);
     super::top_edge::sync_from_stage(window, positioned_state, monitor_position.y + top_inset);
     // At the very top the island overlaps app bars such as docks, which may have raised
     // themselves into the topmost band after it; take the front again. Not over a full-screen

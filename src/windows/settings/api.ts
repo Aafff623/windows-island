@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { getIdentifier } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import type { LocaleCode } from "../../i18n";
 import { loadDetachedSettings, requestSettingsFocus, type SettingsFocusSection } from "./storage";
@@ -12,6 +13,10 @@ export const OPEN_SETTINGS_PAGE_EVENT = "fly-island-open-settings-page";
 // Mirrors src-tauri/src/tray.rs. Timeout fallback does not emit a saved preference.
 export const TRAY_VISIBILITY_EVENT = "tray-visibility-changed";
 export const TRAY_CHECK_UPDATES_EVENT = "tray-check-updates";
+
+export async function isDevelopmentBuild() {
+  return await getIdentifier() === "com.ainativeisland.app.dev";
+}
 
 export function setTrayLanguage(language: LocaleCode) {
   return invoke<void>("set_tray_language", { language });

@@ -144,7 +144,7 @@ fn disabled_by_windows() -> bool {
 /// Read-only status of the Task Manager / Startup Apps disable marker.
 #[tauri::command]
 pub fn is_launch_at_startup_disabled() -> bool {
-    read_value().is_some() && disabled_by_windows()
+    !cfg!(debug_assertions) && read_value().is_some() && disabled_by_windows()
 }
 
 /// Repair from a manual launch, keeping Windows' separate Startup Apps setting intact.
@@ -177,11 +177,19 @@ fn try_repair_registration() -> Result<(), String> {
 
 #[tauri::command]
 pub fn get_launch_at_startup() -> Result<bool, String> {
-    Ok(read_value().is_some() || legacy_migration::legacy_startup_value_present())
+    Ok(!cfg!(debug_assertions)
+        && (read_value().is_some() || legacy_migration::legacy_startup_value_present()))
 }
 
 #[tauri::command]
 pub fn set_launch_at_startup(enabled: bool) -> Result<(), String> {
+    if cfg!(debug_assertions) {
+        return if enabled {
+            Err("Launch at startup is only available in the installed build.".into())
+        } else {
+            Ok(())
+        };
+    }
     let _guard = REGISTRATION.lock().map_err(|error| error.to_string())?;
     if enabled {
         write_value(&startup_value()?)?;
@@ -196,6 +204,10 @@ pub fn set_launch_at_startup(enabled: bool) -> Result<(), String> {
 fn write_value(command: &str) -> Result<(), String> {
     registry::write_string(HKEY_CURRENT_USER, STARTUP_REGISTRY_KEY, STARTUP_REGISTRY_VALUE, command)
         .map_err(|error| format!("Failed to update startup registry: {error}"))
+}
+
+pub(crate) fn restore_launch_at_startup(enabled: bool) -> Result<(), String> {
+    if cfg!(debug_assertions) { Ok(()) } else { set_launch_at_startup(enabled) }
 }
 
 #[cfg(test)]

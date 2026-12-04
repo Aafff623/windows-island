@@ -42,18 +42,31 @@ macro_rules! collect_commands {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     system::startup::note_launch();
+    let mut context = tauri::generate_context!();
     let verification_identifier = notification_diagnostics::verification_identifier();
-    let isolated = verification_identifier.is_some();
+    let debug_build = cfg!(debug_assertions);
+    let isolated = debug_build || verification_identifier.is_some();
     // Migrate the old app-data roots before Tauri creates its first WebView; if that fails, stop
     // here rather than let Tauri create empty new ones (the next launch retries).
     // A verification instance already has its own roots and must leave real startup entries alone.
     if !isolated && !legacy_migration::run() {
         return;
     }
-    agent_status::uninstall::handle_startup();
-    let mut context = tauri::generate_context!();
+    if !isolated {
+        agent_status::uninstall::handle_startup();
+    }
     if let Some(identifier) = verification_identifier {
         context.config_mut().identifier = identifier;
+    }
+    if debug_build {
+        for window in &mut context.config_mut().app.windows {
+            if let Some(suffix) = window.title.strip_prefix("AI Native Island") {
+                window.title = format!("AI Native Island (Dev){suffix}");
+            }
+        }
+        if let Err(error) = win32::window::set_taskbar_app_id(&context.config().identifier) {
+            eprintln!("failed to set development taskbar identity: {error}");
+        }
     }
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {

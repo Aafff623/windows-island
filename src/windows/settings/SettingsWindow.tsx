@@ -5,7 +5,7 @@ import { useDocumentTheme, useSystemIsDark } from "../../features/appearance/use
 import { useQQNotifications } from "../../features/messages/qq-notifications/QQNotifications";
 import { useWeChatReminders } from "../../features/messages/wechat/WeChatReminders";
 import { useTranslation } from "../../i18n";
-import { dockSettingsWindow, setSettingsWindowTheme, showSettingsWindow } from "./api";
+import { dockSettingsWindow, isDevelopmentBuild, setSettingsWindowTheme, showSettingsWindow } from "./api";
 import { saveDetachedSettings } from "./storage";
 import { SettingsPanel } from "./SettingsPanel";
 import { useSettingsPresentation } from "./useSettingsPresentation";
@@ -56,8 +56,10 @@ export function SettingsWindow() {
   }, []);
 
   useEffect(() => {
-    void getCurrentWindow()
-      .setTitle(`AI Native Island · ${t.settings.title}`)
+    void isDevelopmentBuild()
+      .then((development) => getCurrentWindow().setTitle(
+        `AI Native Island${development ? " (Dev)" : ""} · ${t.settings.title}`,
+      ))
       .catch((error) => {
         console.error("Failed to set settings window title", error);
       });

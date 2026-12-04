@@ -1,49 +1,20 @@
-﻿// Runs before `pnpm tauri dev` starts the dev server. Another island instance blocks
-// the dev build in two ways: the single-instance plugin makes the new process exit
-// silently, and a running debug build locks the exe that cargo has to relink.
 import { execFileSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-// Keep terminating the executable from the previous installed build during development.
-const IMAGE_NAMES = ["ai-native-island.exe"];
-const EXIT_TIMEOUT_MS = 5_000;
-const POLL_INTERVAL_MS = 100;
-
-function runningImages() {
-  return IMAGE_NAMES.filter((name) => {
-    try {
-      const output = execFileSync(
-        "tasklist",
-        ["/FI", `IMAGENAME eq ${name}`, "/FO", "CSV", "/NH"],
-        { encoding: "latin1", windowsHide: true },
-      );
-      return output.toLowerCase().includes(`"${name}"`);
-    } catch {
-      return false;
+if (process.platform === "win32") {
+  const native = fileURLToPath(new URL("../src-tauri/", import.meta.url));
+  const target = process.env.CARGO_TARGET_DIR ?? path.join(native, "target");
+  const executable = path.resolve(native, target, "debug", "ai-native-island.exe");
+  execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `
+    $ErrorActionPreference = 'Stop'
+    $expected = $env:ISLAND_DEV_EXE
+    foreach ($candidate in Get-Process -Name 'ai-native-island' -ErrorAction SilentlyContinue) {
+      if ($candidate.Path -ne $expected) { continue }
+      Stop-Process -InputObject $candidate
+      Wait-Process -InputObject $candidate -Timeout 5 -ErrorAction SilentlyContinue
+      if (!$candidate.HasExited) { throw "The workspace debug process did not exit." }
     }
-  });
-}
-
-const running = runningImages();
-
-if (running.length > 0) {
-  for (const name of running) {
-    try {
-      execFileSync("taskkill", ["/F", "/IM", name], { stdio: "ignore", windowsHide: true });
-    } catch {
-      // The process may already be gone; the wait below reports anything left over.
-    }
-  }
-
-  // The plugin mutex and the exe lock are released only after the process fully exits.
-  const deadline = Date.now() + EXIT_TIMEOUT_MS;
-  while (runningImages().length > 0 && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
-  }
-
-  const remaining = runningImages();
-  if (remaining.length > 0) {
-    console.warn(`Could not stop running island instance: ${remaining.join(", ")}`);
-  } else {
-    console.log(`Stopped running island instance: ${running.join(", ")}`);
-  }
+    exit 0
+  `], { env: { ...process.env, ISLAND_DEV_EXE: executable }, stdio: "inherit", windowsHide: true });
 }

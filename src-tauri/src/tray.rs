@@ -119,8 +119,9 @@ pub(crate) fn build_tray(app: &App) -> tauri::Result<()> {
         language: Language::Chinese, shown: true, visibility: Visibility::default(),
     }) });
 
+    let tooltip = if cfg!(debug_assertions) { "AI Native Island (Dev)" } else { "AI Native Island" };
     let mut tray = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip("AI Native Island")
+        .tooltip(tooltip)
         .menu(&menu)
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match event.id.as_ref() {

@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { readLaunchAtStartup, readLaunchAtStartupDisabled, saveLaunchAtStartup } from "./api";
+import { isDevelopmentBuild, readLaunchAtStartup, readLaunchAtStartupDisabled, saveLaunchAtStartup } from "./api";
 
 /** The launch-at-startup registry value, updated optimistically and rolled back on failure. */
 export function useLaunchAtStartup() {
   const [launchAtStartup, setLaunchAtStartup] = useState(false);
   const [disabledByTaskManager, setDisabledByTaskManager] = useState(false);
+  const [development, setDevelopment] = useState(false);
 
   useEffect(() => {
+    void isDevelopmentBuild().then(setDevelopment)
+      .catch((error) => console.error("Failed to read the application identifier", error));
     void readLaunchAtStartup().then(setLaunchAtStartup).catch((error) => {
       console.error("Failed to read launch at startup", error);
     });
@@ -35,5 +38,5 @@ export function useLaunchAtStartup() {
     }
   }, []);
 
-  return [launchAtStartup, updateLaunchAtStartup, disabledByTaskManager] as const;
+  return [launchAtStartup, updateLaunchAtStartup, disabledByTaskManager, development] as const;
 }

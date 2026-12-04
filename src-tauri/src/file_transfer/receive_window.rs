@@ -113,7 +113,7 @@ fn prepare(service: &Arc<Service>, height: f64) -> Result<WebviewWindow, String>
         LABEL,
         WebviewUrl::App("index.html?window=transfer-receive".into()),
     )
-    .title("AI Native Island")
+    .title(if cfg!(debug_assertions) { "AI Native Island (Dev)" } else { "AI Native Island" })
     .inner_size(WIDTH, height)
     .visible(false)
     .focused(false)

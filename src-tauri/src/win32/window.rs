@@ -2,7 +2,7 @@
 //! interactivity checks and messages to other applications' windows.
 
 use windows::{
-    core::BOOL,
+    core::{BOOL, HSTRING},
     Win32::{
         Foundation::{HWND, LPARAM, POINT, RECT, WPARAM},
         Graphics::{
@@ -12,7 +12,7 @@ use windows::{
         System::Threading::{AttachThreadInput, GetCurrentThreadId},
         UI::{
             Input::KeyboardAndMouse::IsWindowEnabled,
-            Shell::{Shell_NotifyIconGetRect, NOTIFYICONIDENTIFIER},
+            Shell::{SetCurrentProcessExplicitAppUserModelID, Shell_NotifyIconGetRect, NOTIFYICONIDENTIFIER},
             WindowsAndMessaging::{
                 AllowSetForegroundWindow, BringWindowToTop, EnumWindows, FlashWindowEx, IsGUIThread,
                 FLASHWINFO, FLASHWINFO_FLAGS, FLASHW_ALL, FLASHW_STOP, FLASHW_TIMERNOFG, GetClassNameW, GetCursorPos,
@@ -25,6 +25,11 @@ use windows::{
         },
     },
 };
+
+pub(crate) fn set_taskbar_app_id(id: &str) -> windows::core::Result<()> {
+    // SAFETY: the owned string is null-terminated and lives through the call.
+    unsafe { SetCurrentProcessExplicitAppUserModelID(&HSTRING::from(id)) }
+}
 
 /// Class names are at most 256 UTF-16 units including the terminator.
 const MAX_CLASS_NAME_UNITS: usize = 256;

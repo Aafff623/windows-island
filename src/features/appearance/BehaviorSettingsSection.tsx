@@ -14,6 +14,7 @@ export function BehaviorSettingsSection({
   detachedSettings,
   onLaunchAtStartupChange,
   launchAtStartupDisabled,
+  development,
   onLocaleChange,
   onDetachedSettingsChange,
   children,
@@ -26,6 +27,7 @@ export function BehaviorSettingsSection({
   onLaunchAtStartupChange: (enabled: boolean) => void;
   /** Windows Startup Apps can keep the Run value while preventing it from launching. */
   launchAtStartupDisabled: boolean;
+  development: boolean;
   onLocaleChange: (locale: LocaleCode) => void;
   children?: ReactNode;
 }) {
@@ -33,12 +35,14 @@ export function BehaviorSettingsSection({
 
   return (
     <SettingsGroup title={t.settings.behavior.title}>
-      <SettingsToggleRow
-        title={t.settings.layout.launchAtStartup}
-        description={launchAtStartupDisabled ? t.settings.layout.launchAtStartupDisabledHint : undefined}
-        checked={launchAtStartup}
-        onChange={onLaunchAtStartupChange}
-      />
+      {!development && (
+        <SettingsToggleRow
+          title={t.settings.layout.launchAtStartup}
+          description={launchAtStartupDisabled ? t.settings.layout.launchAtStartupDisabledHint : undefined}
+          checked={launchAtStartup}
+          onChange={onLaunchAtStartupChange}
+        />
+      )}
       <SettingsRow
         title={t.settings.language.label}
         control={

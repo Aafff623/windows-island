@@ -1,5 +1,7 @@
 # 数据存放位置
 
+Windows 调试版的原生数据和 WebView2 分别放在 `%APPDATA%\com.ainativeisland.app.dev` 与 `%LOCALAPPDATA%\com.ainativeisland.app.dev`，安装版沿用 `com.ainativeisland.app`。两版沿用 Windows 凭据中已有的服务名和账号，系统级开机自启由安装版管理。调试版导入配置时跳过开机自启和外部 Agent 配置。
+
 ## 新用户默认偏好（2026-11-27）
 
 `features/onboarding/` 保存本机确认的偏好快照；`appearance/settingsDefaults.ts` 的 `FIRST_LAUNCH_SETTINGS` 保存岛屿配置。仅在配置恢复、更名迁移完成后且 WebView 中没有任何 `fly-island-` 或尚未迁移成功的旧应用键时写入。已有任意应用键（包括损坏的设置、只有语言或待办的旧配置）即跳过，不补写旧配置的缺失字段；`DEFAULT_SETTINGS` 与 normalize 回退保持原样。

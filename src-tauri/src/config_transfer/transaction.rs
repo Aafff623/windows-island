@@ -64,7 +64,7 @@ pub(super) fn apply(root: &Path, plan: &FilePlan, startup: bool) -> Result<(), S
     write(&root.join(JOURNAL), Some(&serde_json::to_vec(&journal).map_err(|e| e.to_string())?))?;
     let result = (|| {
         for (path, bytes) in plan { write(path, bytes.as_deref())?; }
-        crate::system::startup::set_launch_at_startup(startup)
+        crate::system::startup::restore_launch_at_startup(startup)
     })();
     if let Err(error) = result {
         rollback(root)?;
@@ -81,7 +81,7 @@ pub(super) fn rollback(root: &Path) -> Result<(), String> {
         let bytes = bytes.map(|b| STANDARD.decode(b)).transpose().map_err(|e| e.to_string())?;
         write(&path, bytes.as_deref())?;
     }
-    crate::system::startup::set_launch_at_startup(journal.launch_at_startup)?;
+    crate::system::startup::restore_launch_at_startup(journal.launch_at_startup)?;
     commit(root)
 }
 

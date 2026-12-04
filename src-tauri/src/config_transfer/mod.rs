@@ -135,7 +135,9 @@ pub async fn finish_config_import(app: tauri::AppHandle, window: tauri::WebviewW
     if success {
         // The storage is in place: the other windows may start even if the bookkeeping below fails.
         RESTORE.lock().unwrap_or_else(PoisonError::into_inner).ready = true;
-        report.warnings.extend(backup.files.agents.restore(&app));
+        if !cfg!(debug_assertions) {
+            report.warnings.extend(backup.files.agents.restore(&app));
+        }
         save_report(&root, &report)?;
         transaction::commit(&root)?;
         transaction::write(&root.join(PENDING), None)?;

@@ -34,7 +34,7 @@ export function GeneralSettingsPage({
   onDetachedSettingsChange: (detached: boolean) => void;
 }) {
   const t = useTranslation();
-  const [launchAtStartup, updateLaunchAtStartup, launchAtStartupDisabled] = useLaunchAtStartup();
+  const [launchAtStartup, updateLaunchAtStartup, launchAtStartupDisabled, development] = useLaunchAtStartup();
   const rows = { settings, onSettingsChange };
 
   return (
@@ -46,6 +46,7 @@ export function GeneralSettingsPage({
         onDetachedSettingsChange={onDetachedSettingsChange}
         onLaunchAtStartupChange={updateLaunchAtStartup}
         launchAtStartupDisabled={launchAtStartupDisabled}
+        development={development}
         onLocaleChange={onLocaleChange}
       >
         <SettingsRow

@@ -28,7 +28,7 @@ export default defineConfig(async ({ command }) => ({
   server: {
     port: 1420,
     strictPort: true,
-    host: host || false,
+    host: host || "::1",
     hmr: host
       ? {
           protocol: "ws",
