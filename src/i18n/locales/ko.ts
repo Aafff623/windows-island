@@ -1,4 +1,5 @@
 import { ko as authenticator } from "../sections/authenticator.ts";
+import { en as fileSearch } from "../sections/fileSearch.ts";
 import type { Translations } from "../types";
 import { ko as webSearch } from "../sections/settings/webSearch.ts";
 
@@ -17,6 +18,7 @@ const ko: Translations = {
     noMessages: "메시지 없음",
   },
   authenticator,
+  fileSearch,
   messages: {
     title: "메시지",
     sources: "메시지 소스",
@@ -1781,6 +1783,11 @@ const ko: Translations = {
         status: "업데이트 확인",
         check: "지금 확인하세요",
         installNow: "지금 설치",
+        center: "업데이트",
+        close: "닫기",
+        download: "설치 프로그램 다운로드",
+        cancelDownload: "다운로드 취소",
+        retry: "다운로드 다시 시도",
         readyTitle: (version) => `v${version} 다운로드됨`,
         readyHint: "섬은 설치하는 동안 닫혔다가 나중에 다시 열립니다.",
         idle: "아직 확인되지 않음",

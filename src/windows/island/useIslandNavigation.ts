@@ -15,6 +15,7 @@ export function useIslandNavigation() {
   const [mode, setMode] = useState<IslandMode>("collapsed");
   const [isTucked, setIsTucked] = useState(false);
   const [isPreviewing, setIsPreviewing] = useState(false);
+  const [hasOpenedManually, setHasOpenedManually] = useState(false);
   // Tucked by the minimize button: hovering only peeks the island out, and it slides
   // back once the cursor leaves. A click (or anything else that reveals it) ends this.
   const [isPeekTuck, setIsPeekTuck] = useState(false);
@@ -128,6 +129,7 @@ export function useIslandNavigation() {
   }, [markMode, tuckSource]);
 
   const openIslandPage = useCallback((nextPage: IslandPage, reason: IslandModeReason = "click") => {
+    if (reason === "click" || reason === "shortcut") setHasOpenedManually(true);
     markMode(reason);
     setPage(nextPage);
     setMode("expanded");
@@ -137,6 +139,7 @@ export function useIslandNavigation() {
   }, [markMode]);
 
   return {
+    hasOpenedManually,
     isPreviewing, setIsPreviewing, applyPreviewState,
     mode,
     isTucked,

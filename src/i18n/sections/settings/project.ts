@@ -49,6 +49,11 @@ export type SettingsProjectText = {
     status: string;
     check: string;
     installNow: string;
+    center: string;
+    close: string;
+    download: string;
+    cancelDownload: string;
+    retry: string;
     readyTitle: (version: string) => string;
     readyHint: string;
     idle: string;
@@ -111,10 +116,15 @@ export const zhCN: SettingsProjectText = {
   },
   autoUpdate: {
     title: "自动更新",
-    hint: "每 3 小时检查一次，后台下载；小岛收起且 1 分钟没人碰时自动安装并重启，有红点提示。关闭后只在这里手动检查。",
+    hint: "每 3 小时检查一次。发现新版本后，由你选择下载并确认安装。",
     status: "检查更新",
     check: "检查更新",
     installNow: "立即安装",
+    center: "更新中心",
+    close: "关闭",
+    download: "下载安装包",
+    cancelDownload: "取消下载",
+    retry: "重试下载",
     readyTitle: (version) => `v${version} 已下载`,
     readyHint: "安装时小岛会关闭，装完自动重新打开。",
     idle: "还没有检查过",
@@ -176,10 +186,15 @@ export const en: SettingsProjectText = {
   },
   autoUpdate: {
     title: "Automatic updates",
-    hint: "Checks every 3 hours and downloads in the background; installs and restarts once the island is collapsed and untouched for 1 minute, with a red dot in the meantime. When off, check here by hand.",
+    hint: "Checks every 3 hours. Choose when to download and confirm installation.",
     status: "Check for updates",
     check: "Check now",
     installNow: "Install now",
+    center: "Updates",
+    close: "Close",
+    download: "Download installer",
+    cancelDownload: "Cancel download",
+    retry: "Retry download",
     readyTitle: (version) => `v${version} downloaded`,
     readyHint: "The island closes while installing and reopens afterwards.",
     idle: "Not checked yet",

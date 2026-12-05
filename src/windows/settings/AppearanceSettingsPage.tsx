@@ -16,6 +16,8 @@ import { TuckLookRows } from "../../features/appearance/TuckLookRows";
 import type { IslandSettings } from "../../features/appearance/types";
 import { requestPanelPreview } from "./storage";
 import { appearancePreviewMode } from "./appearancePreview";
+import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton";
+import { RecommendedAppearance } from "../../features/onboarding/RecommendedAppearance";
 
 /**
  * Settings → Appearance (docs/design/settings.md, 2026-11-19): one kind of setting per group, so
@@ -34,6 +36,7 @@ export function AppearanceSettingsPage({
   const text = t.settings.appearance;
   const [expandedScalePreview, setExpandedScalePreview] = useState<number | null>(null);
   const [fontSizePreview, setFontSizePreview] = useState<number | null>(null);
+  const [showRecommendation, setShowRecommendation] = useState(false);
   const updateAppearance = (next: IslandSettings) => {
     onSettingsChange(next);
     const mode = appearancePreviewMode(settings, next);
@@ -47,6 +50,9 @@ export function AppearanceSettingsPage({
         expandedScale: expandedScalePreview ?? settings.expandedScale,
         islandFontPercent: fontSizePreview ?? settings.islandFontPercent,
       }} />
+      <SettingsLinkButton onClick={() => setShowRecommendation(true)}>{t.fileSearch.recommendation.title}</SettingsLinkButton>
+      {showRecommendation && <RecommendedAppearance settings={settings}
+        onApply={(patch) => updateAppearance({ ...settings, ...patch })} onClose={() => setShowRecommendation(false)} />}
       <SettingsGroup title={text.themeTitle}>
         <SchemeRow {...rows} />
         <MaterialRows {...rows} />

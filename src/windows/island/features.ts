@@ -27,7 +27,7 @@ export type IslandFeatures = {
 const PAGE_ORDER: BuiltinPage[] = ["todo", "qq", "agents", "translation", "shelf", "authenticator"];
 
 export function isPageEnabled(page: IslandPage, features: IslandFeatures): boolean {
-  if (page === "settings") return true;
+  if (page === "settings" || page === "file-search") return true;
   if (page === "qq" || page === "authenticator") return true;
   if (page === "todo" || page === "shelf" || page === "agents" || page === "translation") {
     return features[page] === true;

@@ -58,6 +58,7 @@ macro_rules! tauri_commands {
             crate::system::updater::updater_configured,
             crate::system::update_channel::updater_check,
             crate::system::update_channel::updater_download,
+            crate::system::update_channel::updater_cancel_download,
             crate::system::update_channel::updater_install,
             crate::system::theme_file::save_theme_file,
         ] $($rest)*)

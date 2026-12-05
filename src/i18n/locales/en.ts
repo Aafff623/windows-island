@@ -1,4 +1,5 @@
 import { en as authenticator } from "../sections/authenticator.ts";
+import { en as fileSearch } from "../sections/fileSearch.ts";
 import { en as deviceBattery } from "../sections/deviceBattery.ts";
 import type { Translations } from "../types";
 import * as common from "../sections/common.ts";
@@ -28,6 +29,7 @@ const en: Translations = {
 
   common: common.en,
   authenticator,
+  fileSearch,
   messages: messages.en,
   qq: qq.en,
   wechat: wechat.en,

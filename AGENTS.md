@@ -24,6 +24,7 @@
 | `translation` | `?window=translation` | AI 快捷窗口，常驻、隐藏显示 |
 | `settings` | `?window=settings` | 设置窗口，`create: false`，按需创建 |
 | `transfer-receive` | `?window=transfer-receive` | 局域网收件确认与进度，来件时在前台屏幕居中打开 |
+| `file-search` | `?window=file-search` | Everything 搜索结果独立窗口 |
 
 **结构重构已完成（Phase 0–6，收尾与待人工验收项见 [refactor-plan.md](docs/architecture/refactor-plan.md)）。** 代码已按 [overview.md](docs/architecture/overview.md) 的目标结构组织：Rust 侧的 `unsafe` 只在 `src-tauri/src/win32/` 中，生产代码不用 `unwrap` / `expect`，clippy 与 ESLint 均为 0 告警。新代码沿用这套结构与子目录规则。
 

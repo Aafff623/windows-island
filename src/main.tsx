@@ -21,14 +21,16 @@ const IslandApp = React.lazy(() => import("./windows/island/IslandApp").then((mo
 const TranslationWindow = React.lazy(() => import("./windows/translation/TranslationWindow").then((module) => ({ default: module.TranslationWindow })));
 const SettingsWindow = React.lazy(() => import("./windows/settings/SettingsWindow").then((module) => ({ default: module.SettingsWindow })));
 const TransferReceiveWindow = React.lazy(() => import("./windows/transfer-receive/TransferReceiveWindow").then((module) => ({ default: module.TransferReceiveWindow })));
+const FileSearchPanel = React.lazy(() => import("./features/file-search/FileSearchPanel").then(({ FileSearchPanel }) => ({ default: FileSearchPanel })));
 // First, so errors while the window starts are in the diagnostic log when it is on.
 installAppLogCapture();
 
 async function mountApp() {
-  await restoreConfigBeforeMount();
-  await initializeFirstLaunchDefaults(windowKind === null);
-  // After config restore so refreshed holiday data survives an import; before the first paint.
-  initHolidayOverrides();
+  if (windowKind !== "file-search") {
+    await restoreConfigBeforeMount();
+    await initializeFirstLaunchDefaults(windowKind === null);
+    initHolidayOverrides();
+  }
   // Before the first paint, so no window shows a frame in the wrong colour scheme.
   const settings = loadSettings();
   applyDocumentTheme(settings);
@@ -73,6 +75,8 @@ async function mountApp() {
           <SettingsWindow />
         ) : windowKind === "transfer-receive" ? (
           <TransferReceiveWindow />
+        ) : windowKind === "file-search" ? (
+          <FileSearchPanel standalone />
         ) : (
           <IslandApp />
         )}

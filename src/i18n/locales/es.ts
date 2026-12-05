@@ -1,4 +1,5 @@
 import { es as authenticator } from "../sections/authenticator.ts";
+import { en as fileSearch } from "../sections/fileSearch.ts";
 import type { Translations } from "../types";
 import { es as webSearch } from "../sections/settings/webSearch.ts";
 
@@ -17,6 +18,7 @@ const es: Translations = {
     noMessages: "Sin mensajes",
   },
   authenticator,
+  fileSearch,
   messages: {
     title: "Mensajes",
     sources: "Fuentes de mensajes",
@@ -1781,6 +1783,11 @@ const es: Translations = {
         status: "Buscar actualizaciones",
         check: "Compruébalo ahora",
         installNow: "Instalar ahora",
+        center: "Actualizaciones",
+        close: "Cerrar",
+        download: "Descargar instalador",
+        cancelDownload: "Cancelar descarga",
+        retry: "Reintentar descarga",
         readyTitle: (version) => `v${version} descargado`,
         readyHint: "La isla se cierra durante la instalación y se vuelve a abrir después.",
         idle: "Aún no comprobado",

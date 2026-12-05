@@ -14,11 +14,11 @@ export function saveCommunityInviteSeen() {
   if (writeString(COMMUNITY_INVITE_SEEN_KEY, "true")) window.dispatchEvent(new Event(COMMUNITY_INVITE_SEEN_EVENT));
 }
 
-// Whether the island checks, downloads and installs updates by itself; on unless turned off.
+// Whether the island checks for updates in the background.
 export const AUTO_UPDATE_KEY = "fly-island-auto-update";
 
 export function loadAutoUpdate(): boolean {
-  return readString(AUTO_UPDATE_KEY) !== "false";
+  return readString(AUTO_UPDATE_KEY) === "true";
 }
 
 export function saveAutoUpdate(enabled: boolean) {

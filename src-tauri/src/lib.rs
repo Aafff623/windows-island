@@ -3,6 +3,7 @@ mod app_log;
 mod agent_status;
 mod config_transfer;
 mod ente_auth;
+mod everything;
 mod file_icons;
 mod file_shelf;
 mod file_transfer;
@@ -169,6 +170,7 @@ pub fn run() {
             file_transfer;
             llm;
             web_search;
+            everything;
             island;
             system;
             agent_status;

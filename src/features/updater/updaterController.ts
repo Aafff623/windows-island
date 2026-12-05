@@ -2,11 +2,12 @@ import { getVersion } from "@tauri-apps/api/app";
 import { isTauri } from "@tauri-apps/api/core";
 import {
   checkUpdate,
-  downloadAndInstallUpdate,
+  cancelUpdateDownload,
   downloadUpdate,
   getUpdaterProxy,
   isAutostartLaunch,
   isUpdaterConfigured,
+  installVerifiedUpdate,
   listenUpdateRequests,
   listenUpdateState,
   publishUpdateState,
@@ -33,12 +34,13 @@ export type UpdateState = {
   stage: UpdateStage;
   version: string;
   nextVersion: string;
+  notes: string;
   downloaded: number;
   total: number;
   detail: string;
   /** The user hid the update todo; the settings panel still offers the restart. */
   dismissed: boolean;
-  /** Checks every few hours and installs once the island sits idle; otherwise only on request. */
+  /** Checks every few hours when enabled. */
   autoUpdate: boolean;
   /** What the last check looked for: the running version's channel, a beta, or the stable release. */
   target: UpdateTarget;
@@ -53,6 +55,7 @@ const initialState: UpdateState = {
   stage: "idle",
   version: "",
   nextVersion: "",
+  notes: "",
   downloaded: 0,
   total: 0,
   detail: "",
@@ -129,6 +132,8 @@ async function initialize() {
 
   await listenUpdateRequests((request) => {
     if (request.action === "check") void checkForUpdate();
+    else if (request.action === "download") void downloadFound();
+    else if (request.action === "cancel") void cancelDownload();
     else if (request.action === "install") void installUpdate();
     else if (request.action === "dismiss") dismissUpdatePrompt();
     else if (request.action === "auto") applyAutoUpdate(request.enabled);
@@ -152,20 +157,20 @@ async function initialize() {
   }
 }
 
-/** Asked before every check: a proxy turned on or off since startup would otherwise fail all three endpoints. */
 async function refreshProxy() {
   proxy = await getUpdaterProxy().catch(() => proxy);
 }
 
 async function findUpdate(target: UpdateTarget) {
-  setState({ nextVersion: "", downloaded: 0, total: 0, detail: "", dismissed: false, stage: "checking", target });
+  setState({ nextVersion: "", notes: "", downloaded: 0, total: 0, detail: "", dismissed: false, stage: "checking", target });
   try {
+    await refreshProxy();
     const found = await checkUpdate(proxy, target);
     if (!found) {
       setState({ stage: "latest" });
       return false;
     }
-    setState({ stage: "available", nextVersion: found.version });
+    setState({ stage: "available", nextVersion: found.version, notes: found.body ?? "" });
     return true;
   } catch (error) {
     console.error("Failed to check for updates", error);
@@ -174,23 +179,28 @@ async function findUpdate(target: UpdateTarget) {
   }
 }
 
-/** Downloads the found update without installing it; installing waits for the user. */
-async function downloadFound() {
+export async function downloadFound() {
+  if (remoteSettings) return requestUpdateAction({ action: "download" });
+  if (state.stage !== "available") return;
   setState({ downloaded: 0, total: 0, detail: "", stage: "downloading" });
   try {
-    await downloadUpdate(trackProgress);
-    // A dismissed flag stays: hiding the todo mid-download must not bring it back.
-    setState({ stage: "ready" });
+    const verified = await downloadUpdate(trackProgress);
+    if (verified) setState({ stage: "ready" });
+    else setState({ stage: "available", downloaded: 0, total: 0 });
   } catch (error) {
-    // Keep offering the update: the todo's button downloads it again when installing.
     console.error("Failed to download the update", error);
     setState({ stage: "available", downloaded: 0, total: 0, detail: errorReason(error) });
   }
 }
 
-async function findAndDownload(target: UpdateTarget = automaticTarget(state.version)) {
-  await refreshProxy();
-  if (await findUpdate(target)) await downloadFound();
+export async function cancelDownload() {
+  if (remoteSettings) return requestUpdateAction({ action: "cancel" });
+  if (state.stage !== "downloading") return;
+  try {
+    await cancelUpdateDownload();
+  } catch (error) {
+    setState({ detail: errorReason(error) });
+  }
 }
 
 function clearScheduledCheck() {
@@ -209,21 +219,14 @@ function scheduleCheck(delay: number) {
   }, delay);
 }
 
-/**
- * Checks and downloads quietly, then waits six hours; a failed check or download is
- * retried sooner. A downloaded update installs once the island sits idle
- * (useIdleUpdateInstall), and the todo list offers it before that.
- */
 async function runAutomaticCheck() {
   if (!state.autoUpdate || state.stage === "disabled") return;
   // A beta or the stable release the user asked for is not replaced by the regular check.
   const asked = state.stage === "available" && state.target !== automaticTarget(state.version);
   const settled = busy(state.stage) || state.stage === "ready" || state.stage === "done" || asked;
   if (!settled) {
-    await findAndDownload();
-    // A failed download stays "available" (with the reason) so the todo still offers it; retry it soon too.
-    const failed = state.stage === "error" || (state.stage === "available" && state.detail !== "");
-    failures = failed ? failures + 1 : 0;
+    await findUpdate(automaticTarget(state.version));
+    failures = state.detail ? failures + 1 : 0;
   }
   scheduleCheck(nextCheckDelay(failures));
 }
@@ -250,17 +253,13 @@ export function setAutoUpdate(enabled: boolean) {
 export async function checkForUpdate() {
   if (remoteSettings) return requestUpdateAction({ action: "check" });
   if (busy(state.stage) || state.stage === "disabled") return;
-  await findAndDownload();
+  await findUpdate(automaticTarget(state.version));
 }
 
-/**
- * About → the beta row: look for a beta, or go back to the latest stable release. What is found
- * downloads as any update does and installs from the same "install now" row.
- */
 export async function switchChannel(target: "beta" | "restore") {
   if (remoteSettings) return requestUpdateAction({ action: target });
   if (busy(state.stage) || state.stage === "disabled") return;
-  await findAndDownload(target);
+  await findUpdate(target);
 }
 
 /** Hiding the todo row installs nothing and keeps the downloaded package. */
@@ -274,28 +273,15 @@ export function dismissUpdatePrompt() {
 
 export async function installUpdate() {
   if (remoteSettings) return requestUpdateAction({ action: "install" });
-  if (busy(state.stage)) return;
-  // Retrying a failed install: the native side let go of the update when it tried, so look it up
-  // and fetch it again first.
-  if (state.stage === "error" && state.nextVersion !== "") await findAndDownload(state.target);
-  if (state.stage !== "available" && state.stage !== "ready") return;
+  if (state.stage !== "ready" && state.stage !== "error") return;
 
-  const downloadedAlready = state.stage === "ready";
-  setState(downloadedAlready ? { stage: "installing" } : { downloaded: 0, total: 0, detail: "", stage: "downloading" });
+  setState({ stage: "installing", detail: "" });
   try {
-    await downloadAndInstallUpdate((event) => {
-      if (event.event === "Finished") setState({ stage: "installing" });
-      else trackProgress(event);
-    });
+    await installVerifiedUpdate();
     setState({ stage: "done" });
   } catch (error) {
     console.error("Failed to install the update", error);
     setState({ stage: "error", detail: errorReason(error) });
-    // Automatic updates keep trying on their own; the todo row and the red dots say it failed meanwhile.
-    if (state.autoUpdate) {
-      failures += 1;
-      scheduleCheck(nextCheckDelay(failures));
-    }
   }
 }
 
