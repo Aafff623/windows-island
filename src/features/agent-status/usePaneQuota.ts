@@ -24,24 +24,30 @@ export function usePaneQuota(agentEnabled: boolean) {
     if (inflight.current) return inflight.current;
     const owner = ++revision.current;
     setLoading(true);
-    const request = getPaneQuota().then((next) => {
-      if (owner === revision.current) {
-        setState((current) => next.snapshot === null && current.snapshot !== null
-          ? { ...current, sourceStatus: "cached", sourceDetail: next.sourceDetail }
-          : next);
+    const request = (async () => {
+      try {
+        const next = await getPaneQuota();
+        if (!next || typeof next !== "object" || typeof next.sourceStatus !== "string" || !("snapshot" in next)) {
+          throw new Error("Pane quota bridge returned an invalid payload");
+        }
+        if (owner === revision.current) {
+          setState((current) => next.snapshot === null && current.snapshot !== null
+            ? { ...current, sourceStatus: "cached", sourceDetail: next.sourceDetail }
+            : next);
+        }
+        return next.sourceStatus;
+      } catch {
+        if (owner === revision.current) setState((current) => ({
+          ...current, sourceStatus: current.snapshot ? "cached" : "unavailable", sourceDetail: "unavailable",
+        }));
+        return "unavailable" as const;
+      } finally {
+        if (owner === revision.current) {
+          inflight.current = null;
+          setLoading(false);
+        }
       }
-      return next.sourceStatus;
-    }).catch(() => {
-      if (owner === revision.current) setState((current) => ({
-        ...current, sourceStatus: current.snapshot ? "cached" : "unavailable", sourceDetail: "unavailable",
-      }));
-      return "unavailable" as const;
-    }).finally(() => {
-      if (owner === revision.current) {
-        inflight.current = null;
-        setLoading(false);
-      }
-    });
+    })();
     inflight.current = request;
     return request;
   }, []);

@@ -10,6 +10,7 @@ export function usePaneShares() {
     const ticket = ++revision.current;
     try {
       const next = await getPaneShares();
+      if (!Array.isArray(next)) throw new Error("Pane share bridge returned an invalid payload");
       if (ticket === revision.current) {
         setSources(next);
         setError("");
