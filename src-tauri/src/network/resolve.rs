@@ -83,6 +83,8 @@ pub(crate) fn resolve(settings: &NetworkSettings) -> Result<Resolution, String> 
             bypass.extend(value.split(',').map(str::trim).filter(|entry| !entry.is_empty()).map(ToOwned::to_owned));
         }
     }
+    let mut seen = std::collections::HashSet::new();
+    bypass.retain(|entry| seen.insert(entry.clone()));
     let mut warnings = Vec::new();
     if settings.mode == NetworkMode::Auto
         && registry::read_string(HKEY_CURRENT_USER, INTERNET_SETTINGS, "AutoConfigURL").is_some_and(|url| !url.trim().is_empty())

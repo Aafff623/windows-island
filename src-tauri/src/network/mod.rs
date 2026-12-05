@@ -155,7 +155,7 @@ pub async fn network_test(window: WebviewWindow, request: TestRequest) -> Result
     require_ui(&window)?;
     let target = request.target.as_str();
     let outcome = match target {
-        "update" => probe_http(Method::GET, "https://github.com/Aafff623/windows-island/releases/latest/download/latest.json", true).await,
+        "update" => probe_http(Method::GET, "https://api.github.com/repos/Aafff623/windows-island/releases/latest", true).await,
         "llm" => match request.llm_base_url.as_deref() {
             Some(base) => probe_llm(base).await,
             None => Err("network:notConfigured".into()),
@@ -196,7 +196,8 @@ async fn probe_http(method: Method, url: &str, require_manifest: bool) -> Result
     if require_manifest {
         if !status.is_success() { return Err(format!("network:http:{}", status.as_u16())); }
         let bytes = response.bytes().await.map_err(|_| "network:response")?;
-        if bytes.len() > 64 * 1024 || !String::from_utf8_lossy(&bytes).contains("\"version\"") {
+        let body = String::from_utf8_lossy(&bytes);
+        if bytes.len() > 64 * 1024 || !(body.contains("\"tag_name\"") || body.contains("\"version\"")) {
             return Err("network:manifest".into());
         }
     }

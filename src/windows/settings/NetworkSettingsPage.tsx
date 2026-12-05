@@ -107,7 +107,10 @@ export function NetworkSettingsPage() {
   const testAll = () => {
     for (const target of TARGETS) void runTest(target);
   };
-  const reasonText = (code: string) => t.errors[code] ?? code;
+  const reasonText = (code: string) => {
+    const http = /^network:http:(\d+)$/.exec(code);
+    return http ? t.httpError(Number(http[1])) : t.errors[code] ?? code;
+  };
   const sourceText = status ? {
     environment: t.sourceEnvironment, system: t.sourceSystem, custom: t.sourceCustom, direct: t.sourceDirect,
   }[status.source] : "";
