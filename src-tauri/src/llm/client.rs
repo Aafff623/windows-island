@@ -77,7 +77,7 @@ pub fn validate_model(model: &str) -> Result<String, String> {
 }
 
 pub fn client(timeout: Duration) -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
+    crate::network::builder()?
         .connect_timeout(Duration::from_secs(10))
         .timeout(timeout)
         .redirect(reqwest::redirect::Policy::none())

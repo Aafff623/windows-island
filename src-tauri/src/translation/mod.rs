@@ -257,7 +257,7 @@ pub async fn translate_text(
     let model = resolve_model(provider, model.as_deref())?;
     let name = provider.name;
     let secret = read_secret(provider)?.ok_or_else(|| format!("请先配置{name}的 API 密钥。"))?;
-    let client = reqwest::Client::builder()
+    let client = crate::network::builder()?
         // Self-hosted gateways and relays can be slow to answer a long text.
         .timeout(Duration::from_secs(30))
         .build()

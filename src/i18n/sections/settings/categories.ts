@@ -18,6 +18,7 @@ export type SettingsCategoriesText = {
   translation: string;
   llm: string;
   webSearch: string;
+  network: string;
   transfer: string;
   /** The file shelf's group on the Clipboard page. */
   shelf: string;
@@ -46,6 +47,7 @@ export const zhCN: SettingsCategoriesText = {
   translation: "AI 助手",
   llm: "LLM 供应商",
   webSearch: "网页搜索 API",
+  network: "网络与代理",
   transfer: "文件传输",
   shelf: "文件中转",
   agents: "AI 会话",
@@ -72,6 +74,7 @@ export const en: SettingsCategoriesText = {
   translation: "AI assistant",
   llm: "LLM providers",
   webSearch: "Web Search API",
+  network: "Network & proxy",
   transfer: "File transfer",
   shelf: "File shelf",
   agents: "AI sessions",

@@ -27,6 +27,7 @@ Search requires a running [Everything](https://www.voidtools.com/downloads/). Is
 The download button beside Settings checks for updates and shows release notes, progress, cancel and retry. After Tauri verifies the installer signature, you confirm before Windows opens its installer. In-app updates apply only to builds produced with this repository's release configuration.
 
 Settings are separate and cover general, appearance, schedule, messages, translation, agents and LLM providers.
+Settings also include **Network & proxy**: follow Windows, use a custom HTTP/HTTPS/SOCKS5 proxy, or leave the application direct, with separate checks for updates, AI, search and Gmail IMAP.
 
 ## Development
 
