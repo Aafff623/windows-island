@@ -27,6 +27,7 @@ export function useIslandNavigation() {
   useEffect(() => saveLastPage(page), [page]);
   const applyPreviewState = useCallback((snapshot: PreviewSnapshot) => {
     markMode("preview");
+    setHasOpenedManually(false);
     setMode(snapshot.mode);
     setPage(snapshot.page);
     setIsTucked(snapshot.isTucked);
@@ -36,6 +37,7 @@ export function useIslandNavigation() {
 
   const setIslandMode = useCallback((nextMode: IslandMode, reason: IslandModeReason = "click") => {
     markMode(reason);
+    if (nextMode !== "expanded") setHasOpenedManually(false);
     setMode(nextMode);
     setIsTucked(false);
     setIsPeekTuck(false);
@@ -49,6 +51,7 @@ export function useIslandNavigation() {
     // focus; the user closes the island themselves.
     if (AUTO_CLOSE.has(reason) && isIslandHeld()) return;
     markMode(reason);
+    setHasOpenedManually(false);
     setMode("collapsed");
     setIsTucked(false);
   }, [markMode]);
@@ -117,6 +120,7 @@ export function useIslandNavigation() {
 
   const endPeek = useCallback(() => {
     markMode("peek_timeout");
+    setHasOpenedManually(false);
     setMode("collapsed");
     setIsTucked(true);
   }, [markMode]);
@@ -128,8 +132,8 @@ export function useIslandNavigation() {
     setTuckSource(tuckSource);
   }, [markMode, tuckSource]);
 
-  const openIslandPage = useCallback((nextPage: IslandPage, reason: IslandModeReason = "click") => {
-    if (reason === "click" || reason === "shortcut") setHasOpenedManually(true);
+  const openIslandPage = useCallback((nextPage: IslandPage, reason: IslandModeReason = "launch") => {
+    setHasOpenedManually(reason === "click" || reason === "shortcut");
     markMode(reason);
     setPage(nextPage);
     setMode("expanded");
@@ -140,6 +144,7 @@ export function useIslandNavigation() {
 
   return {
     hasOpenedManually,
+    clearManualOpening: () => setHasOpenedManually(false),
     isPreviewing, setIsPreviewing, applyPreviewState,
     mode,
     isTucked,

@@ -7,8 +7,8 @@ const en = {
   shelf: "Add to file shelf", copied: "Path copied.", added: "Added to the file shelf.", previous: "Previous", next: "Next",
   recommendation: {
     title: "Recommended island settings", hint: "Preview the shape, size, typography, position and controls before applying.",
-    current: "Preview current settings", recommended: "Preview recommended settings", keep: "Keep current settings",
-    apply: "Apply recommendation", restore: "Restore previous settings", error: "The settings choice could not be saved.",
+    current: "Current", recommended: "Recommended", keep: "Keep current",
+    apply: "Apply", restore: "Restore previous", error: "The settings choice could not be saved.",
   },
   errors: {
     clientMissing: "The bundled Everything SDK is missing. Reinstall Island.",
@@ -32,8 +32,8 @@ export const zhCN: FileSearchText = {
   shelf: "加入文件中转", copied: "已复制路径。", added: "已加入文件中转。", previous: "上一页", next: "下一页",
   recommendation: {
     title: "灵动岛推荐配置", hint: "应用前可预览圆角、大小、字体、位置和交互配置。",
-    current: "预览当前配置", recommended: "预览推荐配置", keep: "保留当前配置",
-    apply: "应用推荐配置", restore: "恢复应用前的配置", error: "保存配置选择失败，请重试。",
+    current: "当前", recommended: "推荐", keep: "保留当前",
+    apply: "应用推荐", restore: "恢复之前的配置", error: "保存配置选择失败，请重试。",
   },
   errors: {
     clientMissing: "内置的 Everything SDK 缺失，请重新安装 Island。",

@@ -1,6 +1,7 @@
 import { readString, removeItem, writeString } from "../../lib/storage.ts";
 import { isLegacyStorageKey } from "../../shared/storage/legacyMigration.ts";
 import { FIRST_LAUNCH_STORAGE } from "./defaults.ts";
+import { RECOMMENDATION_KEY } from "./recommendedStorage.ts";
 
 export const FIRST_LAUNCH_DEFAULTS_KEY = "fly-island-first-launch-defaults-v1";
 
@@ -27,7 +28,11 @@ export function seedFirstLaunchDefaults(): boolean {
   if (state !== null || hasExistingProfile()) return false;
 
   const written: string[] = [];
-  const entries = [...Object.entries(FIRST_LAUNCH_STORAGE), [FIRST_LAUNCH_DEFAULTS_KEY, "pending"]];
+  const entries = [
+    ...Object.entries(FIRST_LAUNCH_STORAGE),
+    [RECOMMENDATION_KEY, '{"choice":"skipped"}'],
+    [FIRST_LAUNCH_DEFAULTS_KEY, "pending"],
+  ];
   for (const [key, value] of entries) {
     if (!writeString(key, value)) {
       for (const previous of written.reverse()) removeItem(previous);

@@ -43,6 +43,9 @@ macro_rules! collect_commands {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if everything::run_query_worker() {
+        return;
+    }
     system::startup::note_launch();
     let mut context = tauri::generate_context!();
     let verification_identifier = notification_diagnostics::verification_identifier();

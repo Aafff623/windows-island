@@ -302,7 +302,7 @@ export function IslandApp() {
         />
       </IslandShell>
       <IslandRecommendation manuallyOpened={navigation.hasOpenedManually} expanded={mode === "expanded"}
-        settings={settings} onApply={(patch) => setSettings((current) => ({ ...current, ...patch }))} />
+        settings={settings} onApply={setSettings} onClose={navigation.clearManualOpening} />
     </main>
   );
 }

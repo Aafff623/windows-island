@@ -1,17 +1,23 @@
 use std::{
     collections::HashMap,
+    io::{self, Read},
+    os::windows::process::CommandExt,
     path::{Path, PathBuf},
+    process::Stdio,
     sync::{LazyLock, Mutex},
     time::Duration,
 };
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{Manager, WebviewWindow};
+use tokio::{io::AsyncWriteExt, process::Command, sync::Semaphore};
 use tokio_util::sync::CancellationToken;
 
 const PAGE_SIZE: usize = 50;
 const MAX_OFFSET: u32 = 9_950;
 const QUERY_TIMEOUT: Duration = Duration::from_secs(3);
+const QUERY_WORKER: &str = "--everything-query-worker";
+static QUERY_SLOT: Semaphore = Semaphore::const_new(1);
 static ACTIVE: LazyLock<Mutex<HashMap<String, (String, CancellationToken)>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
@@ -19,6 +25,77 @@ struct Query {
     window: String,
     id: String,
     token: CancellationToken,
+}
+
+#[derive(Deserialize, Serialize)]
+struct QueryInput {
+    dll: PathBuf,
+    expression: String,
+    offset: u32,
+}
+
+impl QueryInput {
+    fn validate(&self) -> Result<(), String> {
+        if self.expression.trim().is_empty() || self.expression.len() > 2_048
+            || self.expression.chars().any(char::is_control) || self.offset > MAX_OFFSET
+        {
+            return Err("invalidQuery".into());
+        }
+        Ok(())
+    }
+}
+
+pub(crate) fn run_query_worker() -> bool {
+    if !std::env::args_os().nth(1).is_some_and(|arg| arg == QUERY_WORKER) {
+        return false;
+    }
+    let result = (|| {
+        let mut input = Vec::new();
+        io::stdin().take(32_768).read_to_end(&mut input).map_err(|_| "requestFailed")?;
+        let query: QueryInput = serde_json::from_slice(&input).map_err(|_| "invalidQuery")?;
+        query.validate()?;
+        crate::win32::everything_sdk::query(&query.dll, &query.expression, query.offset, PAGE_SIZE as u32 + 1)
+    })();
+    if serde_json::to_writer(io::stdout().lock(), &result).is_err() {
+        std::process::exit(1);
+    }
+    true
+}
+
+async fn run_serialized<T>(
+    slot: &Semaphore,
+    token: &CancellationToken,
+    timeout: Duration,
+    operation: impl Future<Output = Result<T, String>>,
+) -> Result<T, String> {
+    tokio::select! {
+        biased;
+        () = token.cancelled() => Err("cancelled".into()),
+        result = tokio::time::timeout(timeout, async {
+            let _permit = slot.acquire().await.map_err(|_| "requestFailed")?;
+            operation.await
+        }) => result.map_err(|_| "timeout")?,
+    }
+}
+
+async fn query_in_child(input: QueryInput) -> Result<Vec<String>, String> {
+    let executable = std::env::current_exe().map_err(|_| "requestFailed")?;
+    let serialized = serde_json::to_vec(&input).map_err(|_| "requestFailed")?;
+    let mut command = std::process::Command::new(executable);
+    command.arg(QUERY_WORKER)
+        .creation_flags(crate::system::CREATE_NO_WINDOW)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    let mut child = Command::from(command).kill_on_drop(true).spawn().map_err(|_| "requestFailed")?;
+    let mut stdin = child.stdin.take().ok_or("requestFailed")?;
+    stdin.write_all(&serialized).await.map_err(|_| "requestFailed")?;
+    drop(stdin);
+    let output = child.wait_with_output().await.map_err(|_| "requestFailed")?;
+    if !output.status.success() {
+        return Err("requestFailed".into());
+    }
+    serde_json::from_slice(&output.stdout).map_err(|_| "requestFailed")?
 }
 
 impl Query {
@@ -93,27 +170,11 @@ fn parse_results(paths: Vec<String>, offset: u32) -> Result<SearchPage, String> 
 #[tauri::command]
 pub async fn search_everything(app: tauri::AppHandle, window: WebviewWindow, request_id: String, query: String, offset: u32) -> Result<SearchPage, String> {
     require_window(&window)?;
-    if query.trim().is_empty() || query.len() > 2_048 || query.chars().any(char::is_control) || offset > MAX_OFFSET {
-        return Err("invalidQuery".into());
-    }
+    let input = QueryInput { dll: sdk_path(&app)?, expression: query, offset };
+    input.validate()?;
     let active = Query::start(window.label(), request_id)?;
-    let sdk = sdk_path(&app)?;
-    if active.token.is_cancelled() {
-        return Err("cancelled".into());
-    }
-    let search = tauri::async_runtime::spawn_blocking(move || {
-        crate::win32::everything_sdk::query(&sdk, &query, offset, PAGE_SIZE as u32 + 1)
-    });
-    let paths = tokio::select! {
-        () = active.token.cancelled() => return Err("cancelled".into()),
-        result = tokio::time::timeout(QUERY_TIMEOUT, search) => {
-            result.map_err(|_| "timeout")?.map_err(|_| "requestFailed")?
-        }
-    };
-    if active.token.is_cancelled() {
-        return Err("cancelled".into());
-    }
-    parse_results(paths?, offset)
+    let paths = run_serialized(&QUERY_SLOT, &active.token, QUERY_TIMEOUT, query_in_child(input)).await?;
+    parse_results(paths, offset)
 }
 
 #[tauri::command]
@@ -185,5 +246,28 @@ mod tests {
         assert_eq!(page.paths.len(), PAGE_SIZE);
         assert!(page.has_more);
         assert!(!parse_results(paths, MAX_OFFSET).expect("last page").has_more);
+    }
+
+    #[tokio::test]
+    async fn cancelled_waiter_does_not_start_a_query() {
+        let slot = Semaphore::new(0);
+        let token = CancellationToken::new();
+        let pending = run_serialized(&slot, &token, QUERY_TIMEOUT, async { panic!("cancelled request started") });
+        let (result, ()) = tokio::join!(pending, async {
+            tokio::task::yield_now().await;
+            token.cancel();
+            slot.add_permits(1);
+        });
+        assert_eq!(result, Err::<(), _>("cancelled".into()));
+        assert_eq!(slot.available_permits(), 1);
+    }
+
+    #[tokio::test]
+    async fn timed_out_worker_releases_the_slot_for_the_next_query() {
+        let slot = Semaphore::new(1);
+        let token = CancellationToken::new();
+        let result = run_serialized(&slot, &token, Duration::from_millis(20), std::future::pending::<Result<(), String>>()).await;
+        assert_eq!(result, Err("timeout".into()));
+        assert_eq!(run_serialized(&slot, &token, QUERY_TIMEOUT, async { Ok(42) }).await, Ok(42));
     }
 }
