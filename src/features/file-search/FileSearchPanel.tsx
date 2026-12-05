@@ -119,7 +119,7 @@ export function FileSearchPanel({ standalone = false }: { standalone?: boolean }
               onDoubleClick={() => perform(openSearchResult(result))}
               onKeyUp={(event) => { if (event.key === "Enter") perform(openSearchResult(result)); }}
               >
-              <strong>{result.split("\\").at(-1) || result}</strong>
+              <strong>{result.slice(result.lastIndexOf("\\") + 1) || result}</strong>
               <span>{result}</span>
             </button>
           </li>
