@@ -98,7 +98,7 @@ export const COLLAPSED_ITEMS: readonly CollapsedItem[] = ["agent", "todo"];
 /** The collapsed island's layout: the light and the text, then the status icons on its right. */
 export const COLLAPSED_SLOTS: readonly CollapsedSlot[] = ["pulse", "text", "mail", "shelf", "agents"];
 /** The header's page dots in their default order. */
-export const PAGE_DOTS: readonly PageDot[] = ["todo", "shelf", "translation"];
+export const PAGE_DOTS: readonly PageDot[] = ["todo", "shelf", "translation", "performance"];
 
 /** `value` when it is one of `allowed`, else `fallback`: a saved choice from an older or newer build. */
 export function oneOf<T>(allowed: readonly T[], value: unknown, fallback: T): T {

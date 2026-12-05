@@ -88,7 +88,7 @@ export function AgentPagePreview({ pageOrder, pageButtonStyle }: { pageOrder: Pa
               <span key={page} className={`${pageClass} agent-page-preview__page--${page}`} data-page-button={labeled ? page : undefined}>
                 {showIcons ? <PageButtonContent
                   icon={<Icon size={16} strokeWidth={1.5} absoluteStrokeWidth />}
-                  label={labeled ? t.island.pageNames[page] : undefined}
+                  label={labeled ? page === "performance" ? t.performance.title : t.island.pageNames[page] : undefined}
                 /> : <span />}
               </span>
             );

@@ -67,8 +67,9 @@ export function useIslandFeatures({
     qqMail: settings.mailEnabled,
     agents: settings.agentStatusEnabled,
     translation: settings.translationEnabled && settings.translationTarget === "island",
+    performance: settings.performanceEnabled,
     battery: hasBattery,
-  }), [qqEnabled, settings.agentStatusEnabled, settings.mailEnabled, settings.shelfEnabled, settings.todoEnabled, settings.translationEnabled, settings.translationTarget, wechatEnabled, hasBattery, telegramEnabled, office.dingtalk, office.feishu, office.wecom, captureEnabled]);
+  }), [qqEnabled, settings.agentStatusEnabled, settings.mailEnabled, settings.shelfEnabled, settings.todoEnabled, settings.translationEnabled, settings.translationTarget, settings.performanceEnabled, wechatEnabled, hasBattery, telegramEnabled, office.dingtalk, office.feishu, office.wecom, captureEnabled]);
 
   useEffect(() => {
     const next = islandPageFor(page, features, settings.clipboardDetached);

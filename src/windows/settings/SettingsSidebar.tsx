@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Bot, BrainCircuit, FolderInput, Globe, ListTodo, MessageCircle, MessagesSquare, Palette, Plug, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { Activity, Bot, BrainCircuit, FolderInput, Globe, ListTodo, MessageCircle, MessagesSquare, Palette, Plug, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { settingsGroups, type SettingsCategory } from "./categories";
 import { useCategoryTitle } from "./useCategoryTitle";
@@ -9,6 +9,7 @@ const CATEGORY_ICONS: Record<SettingsCategory, LucideIcon> = {
   general: SlidersHorizontal,
   appearance: Palette,
   messages: MessageCircle,
+  performance: Activity,
   todos: ListTodo,
   translation: Bot,
   llm: BrainCircuit,
