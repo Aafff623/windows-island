@@ -119,7 +119,7 @@ export function useMail(canPreview: boolean, { previewSeconds = 5, autoCopyOtp =
     return () => window.clearTimeout(timer);
   }, [previewWindow, showPreview]);
 
-  const allSelected = selectedEmail === ALL_MAIL_ACCOUNTS;
+  const allSelected = selectedEmail === ALL_MAIL_ACCOUNTS && mailboxes.length > 1;
   const allMailboxes = mailboxes.filter((mailbox) => mailbox.email);
   const allItems = allMailboxes.flatMap((mailbox) => mailbox.items.map((item) => ({ ...item, account: mailbox.email ?? undefined })));
   const allStatus: MailSnapshot["status"] = allMailboxes.some((mailbox) => mailbox.status === "connected") ? "connected"
@@ -152,9 +152,9 @@ export function useMail(canPreview: boolean, { previewSeconds = 5, autoCopyOtp =
   const readMail = useCallback((message: MailMessage, account?: string | null) => {
     const target = account ?? message.account ?? (email === ALL_MAIL_ACCOUNTS ? null : email);
     if (!target) return Promise.resolve(false);
-    if (selectedEmail !== ALL_MAIL_ACCOUNTS) setSelectedEmail(target);
+    if (!allSelected) setSelectedEmail(target);
     return openInReader(target, message);
-  }, [email, openInReader, selectedEmail]);
+  }, [allSelected, email, openInReader]);
   const openMail = useCallback(async () => {
     try {
       await openUrl(mailWebUrl(readerAccount ?? email));
@@ -176,11 +176,12 @@ export function useMail(canPreview: boolean, { previewSeconds = 5, autoCopyOtp =
     ? mailbox.items.filter((item) => item.unread && inMailRange(item, "week", now) && priorityFor(mailbox.email, item) !== "promotion").length
     : 0;
 
+  const recentUnreadTotal = mailboxes.reduce((total, mailbox) => total + recentUnread(mailbox), 0);
   return {
     ...accounts, ...reader, snapshot, setEnabled, refresh, selectMailbox, readMail, openMail, markAllRead,
     copyOtp, copiedOtp,
-    triage, recentUnread, recentUnreadTotal: mailboxes.reduce((total, mailbox) => total + recentUnread(mailbox), 0),
-    allSelected, allUnread: mailboxes.reduce((total, mailbox) => total + recentUnread(mailbox), 0),
+    triage, recentUnread, recentUnreadTotal,
+    allSelected,
     busy: accounts.busy || markingAll,
     /** Reading a mail: the island gives the panel more height. */
     wantsTallPanel: Boolean(reader.selectedMail),

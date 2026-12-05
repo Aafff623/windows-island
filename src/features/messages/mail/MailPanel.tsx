@@ -99,6 +99,7 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
   const listRef = useRef<HTMLDivElement>(null);
   const listScroll = useRef(0);
   const returnFocus = useRef<string | null>(null);
+  const mailButtons = useRef(new Map<string, HTMLButtonElement>());
   const { selectedMail, content, reading, readError, readMail, closeReader, openLink, readerAccount, markRead } = controller;
   // The open mail as listed now, so the button goes once it is marked read here or elsewhere.
   const readerStillUnread = Boolean(selectedMail && mailboxes.find((mailbox) => mailbox.email === readerAccount)?.items.find((item) => item.id === selectedMail.id)?.unread);
@@ -115,10 +116,14 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
   const visibleItems = [...Object.values(datedGroups).flat(), ...(showPromotions ? promotion : [])];
   const displayItem = (item: MailMessage, account?: string | null) => {
     const owner = account ?? item.account ?? snapshot.email;
+    const messageKey = `${owner ?? ""}:${item.id}`;
     const important = controller.triage.priorityFor(owner, item) === "important";
     return (
-      <article className={`qq-panel__item qq-mail-item${item.unread ? " qq-mail-item--unread" : ""}${important ? " qq-mail-item--important" : ""}`} key={`${owner ?? ""}:${item.id}`} role="listitem">
-        <button type="button" data-mail-id={item.id} onClick={() => { if (onRead) onRead(item); else void readMail(item, owner); }} aria-label={t.mail.readMessage(item.subject, item.unread)}>
+      <article className={`qq-panel__item qq-mail-item${item.unread ? " qq-mail-item--unread" : ""}${important ? " qq-mail-item--important" : ""}`} key={messageKey} role="listitem">
+        <button type="button" data-mail-id={item.id} ref={(button) => {
+          if (button) mailButtons.current.set(messageKey, button);
+          else mailButtons.current.delete(messageKey);
+        }} onClick={() => { if (onRead) onRead(item); else void readMail(item, owner); }} aria-label={t.mail.readMessage(item.subject, item.unread)}>
           <div className="qq-panel__item-heading"><strong>{item.unread && <span className="qq-mail-unread-dot" aria-hidden="true" />}{important && <Flag size={12} aria-label={t.mail.triage.groups.important} />}<span>{item.sender}</span></strong>{allSelected && owner && <span className="qq-mail-item__account">{maskMailbox(owner)}</span>}{item.receivedAt !== null && <time dateTime={new Date(item.receivedAt).toISOString()}>{formatMailTime(item.receivedAt, t.localeTag)}</time>}</div>
           <p>{item.subject}</p>
         </button>
@@ -142,11 +147,11 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
     if (!selectedMailId && listRef.current) {
       listRef.current.scrollTop = listScroll.current;
       if (returnFocus.current) {
-        Array.from(listRef.current.querySelectorAll<HTMLButtonElement>("button[data-mail-id]")).find(button => button.dataset.mailId === returnFocus.current)?.focus({ preventScroll: true });
+        mailButtons.current.get(returnFocus.current)?.focus({ preventScroll: true });
         returnFocus.current = null;
       }
     }
-    if (selectedMailId && readerRef.current) { returnFocus.current = selectedMailId; readerRef.current.scrollTop = 0; readerRef.current.focus(); }
+    if (selectedMailId && readerRef.current) { returnFocus.current = `${readerAccount ?? ""}:${selectedMailId}`; readerRef.current.scrollTop = 0; readerRef.current.focus(); }
   }, [selectedMailId, readerAccount]);
 
 
@@ -192,7 +197,7 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
           {snapshot.configured && <button className="icon-button" type="button" aria-label={t.mail.refreshLabel} disabled={busy || snapshot.syncing || !snapshot.enabled || snapshot.status === "authRequired"} onClick={() => void refresh()}><RefreshCw size={16} strokeWidth={1.8} className={snapshot.syncing ? "qq-mail-spinning" : undefined} /></button>}
         </div>
       </header>
-      {mailboxes.length > 0 && <MailAccountTabs mailboxes={mailboxes} selected={snapshot} busy={busy} allSelected={allSelected} allUnread={controller.allUnread} unreadCount={controller.recentUnread}
+      {mailboxes.length > 0 && <MailAccountTabs mailboxes={mailboxes} selected={snapshot} busy={busy} allSelected={allSelected} allUnread={controller.recentUnreadTotal} unreadCount={controller.recentUnread}
         onSelect={(email) => { setShowPromotions(false); selectMailbox(email); }} onSelectAll={() => { setShowPromotions(false); selectMailbox(ALL_MAIL_ACCOUNTS); }} onAdd={onOpenSettings}
         controls={snapshot.status !== "authRequired" && <MailTriageBar range={range} triage={controller.triage} onRange={(value) => {
           setRange(value);

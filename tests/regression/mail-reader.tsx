@@ -15,7 +15,7 @@ import { MAIL_OTP_ENABLED } from "../../src/features/releaseFlags.ts";
 import { useTuckPeek } from "../../src/windows/island/useTuckPeek";
 import { hasIslandSelection } from "../../src/windows/island/useHoverFocus";
 import { shouldPreventContextMenu } from "../../src/lib/contextMenu";
-
+import { checkAllInbox } from "./mailAllInbox";
 Object.assign(globalThis, { isTauri: true, IS_REACT_ACT_ENVIRONMENT: true });
 const params = new URLSearchParams(location.search);
 const state = params.get("state") ?? "qq";
@@ -46,6 +46,10 @@ let snapshot: MailSnapshot = {
   })), lastSyncedAt: now, error: state === "auth" ? "授权码已失效，请重新连接。" : null,
 };
 
+const gmailFixtures = ["one@gmail.com", "two@googlemail.com"].map((email, index): MailSnapshot => ({
+  ...snapshot, email, revision: ++revision, configured: true, status: "connected", unreadCount: 1,
+  items: [{ id: "7:20", uid: 20, sender: "Fixture", subject: `Gmail fixture ${index + 1}`, receivedAt: now - index * 1000, unread: true }],
+}));
 mockIPC((command, payload) => {
   const args = (payload ?? {}) as Record<string, unknown>;
   calls.push({ command, args });
@@ -57,7 +61,13 @@ mockIPC((command, payload) => {
     case "read_qq_mail": return readBehavior(String(args.messageId));
     case "disconnect_qq_mail": snapshot = { ...snapshot, revision: ++revision, configured: false, enabled: false, status: "disconnected", items: [], unreadCount: null }; return snapshot;
     case "save_qq_mail_attachment": return "C:\\Users\\demo\\Downloads\\季度报告.pdf";
-    case "mark_qq_mail_read": snapshot = { ...snapshot, revision: ++revision, unreadCount: Math.max(0, (snapshot.unreadCount ?? 0) - 1), items: snapshot.items.map(item => item.id === args.messageId ? { ...item, unread: false } : item) }; return snapshot;
+    case "mark_qq_mail_read": {
+      const target = [snapshot, ...gmailFixtures].find((entry) => entry.email === args.email);
+      if (!target) throw new Error("Unknown test mailbox");
+      const updated = { ...target, revision: ++revision, unreadCount: Math.max(0, (target.unreadCount ?? 0) - 1), items: target.items.map(item => item.id === args.messageId ? { ...item, unread: false } : item) };
+      if (target.email === snapshot.email) snapshot = updated;
+      return updated;
+    }
     case "set_qq_mail_enabled": snapshot = { ...snapshot, revision: ++revision, enabled: Boolean(args.enabled), status: args.enabled ? "connected" : "paused" }; return snapshot;
     case "request_qq_notification_access": return "allowed";
     case "open_wechat_conversation": return canOpenChat;
@@ -73,7 +83,6 @@ mockIPC((command, payload) => {
     default: return null;
   }
 }, { shouldMockEvents: true });
-
 function Fixture() {
   // The real island observes every press/release, even outside a peek.
   useTuckPeek(false, () => {});
@@ -84,7 +93,6 @@ function Fixture() {
   const height = messagePanelHeight(view, mail.wantsTallPanel);
   return <section className="message-fixture" data-tone={params.get("tone") === "light" ? "light" : "dark"} style={{ height }}><header className="fixture-heading">fly-island<span>消息</span></header><div className="message-panel"><MessagesPanel source={view} enabledSources={{ qq: true, wechat: true, qqMail: true }} onSourceChange={next => { mail.closeReader(); setView(next); }} onOpenMailSettings={() => calls.push({ command: "open_mail_settings", args: {} })} qqMail={mail} qqNotifications={qqNotifications} wechatReminders={wechatReminders} /></div></section>;
 }
-
 const root = createRoot(document.getElementById("fixture")!);
 const messages: string[] = [];
 function check(condition: unknown, label: string) { if (!condition) throw new Error(label); messages.push(`PASS ${label}`); }
@@ -116,7 +124,6 @@ const deferred = () => {
   const promise = new Promise<MailContent>(done => { resolve = done; });
   return { promise, resolve };
 };
-
 try {
   await act(async () => { root.render(<StrictMode><Fixture /></StrictMode>); });
   if (params.get("run") === "1") {
@@ -374,6 +381,8 @@ try {
       "内联样式里的图片宽高抄成属性，协议相对地址补成 https，http 图片保留");
     const tables = sanitizeMailHtml('<table><thead><tr><th>项目</th><th>进度</th></tr></thead><tbody><tr><td>前端</td><td>80%</td></tr></tbody></table><table><tr><td>图表</td></tr><tr><td>布局</td><td>格</td></tr></table>');
     check(tables.split('data-mail-table="data"').length === 2 && /<table data-mail-table="data">/.test(tables), "只有首行表头的数据表保留网格，图表与布局表不画灰格子");
+    await checkAllInbox({ mail: mail!, getMail: () => mail!, snapshot, gmailFixtures, calls, setSnapshot: (next) => { snapshot = next; },
+      nextRevision: () => ++revision, setReadBehavior: (next) => { readBehavior = next; }, check, click });
     document.documentElement.dataset.testResult = "passed";
   } else if (["reader", "html", "loading", "error"].includes(state)) {
     if (state === "loading") readBehavior = () => new Promise(() => {});
