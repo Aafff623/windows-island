@@ -52,7 +52,7 @@ export function AppearanceSettingsPage({
       }} />
       <SettingsLinkButton onClick={() => setShowRecommendation(true)}>{t.fileSearch.recommendation.title}</SettingsLinkButton>
       {showRecommendation && <RecommendedAppearance settings={settings}
-        onApply={(patch) => updateAppearance({ ...settings, ...patch })} onClose={() => setShowRecommendation(false)} />}
+        onApply={updateAppearance} onClose={() => setShowRecommendation(false)} />}
       <SettingsGroup title={text.themeTitle}>
         <SchemeRow {...rows} />
         <MaterialRows {...rows} />

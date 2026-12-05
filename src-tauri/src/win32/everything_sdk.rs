@@ -3,7 +3,6 @@
 use std::{
     ffi::c_void,
     path::Path,
-    sync::{Mutex, OnceLock},
 };
 
 use sha2::{Digest, Sha256};
@@ -20,8 +19,6 @@ use windows::{
 
 const DLL_SHA256: &str = "81b5be18126acd2c2b913f8f4a821e476b18393cdd3debd03387c50afd8db88f";
 const MAX_PATH_UNITS: u32 = 32_768;
-static SDK: OnceLock<Result<Sdk, String>> = OnceLock::new();
-static CALLS: Mutex<()> = Mutex::new(());
 
 struct Sdk {
     set_search: unsafe extern "system" fn(PCWSTR),
@@ -73,15 +70,9 @@ unsafe fn symbol<T>(module: HMODULE, name: &'static std::ffi::CStr) -> Result<T,
     Ok(unsafe { std::mem::transmute_copy::<*const c_void, T>(&(function as *const c_void)) })
 }
 
-fn sdk(dll: &Path) -> Result<&'static Sdk, String> {
-    SDK.get_or_init(|| Sdk::load(dll)).as_ref().map_err(Clone::clone)
-}
-
-/// Runs a filename search through Everything's IPC. The SDK owns process-wide query state, so
-/// callers are serialized; stale input is rejected by the caller before and after this call.
+/// Runs one filename search inside the disposable worker process.
 pub(crate) fn query(dll: &Path, search: &str, offset: u32, limit: u32) -> Result<Vec<String>, String> {
-    let sdk = sdk(dll)?;
-    let _call = CALLS.lock().map_err(|_| "requestFailed".to_string())?;
+    let sdk = Sdk::load(dll)?;
     // SAFETY: the strings outlive each call and the SDK functions require no other setup.
     unsafe {
         if !(sdk.database_loaded)().as_bool() {

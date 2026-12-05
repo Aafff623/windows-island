@@ -16,6 +16,7 @@ import { checkGroups } from "./settingsGroups";
 import { checkTodoRotation } from "./settingsTodoRotation";
 import { checkTodoFileSync } from "./settingsTodoFileSync";
 import { checkMessagePreview } from "./settingsMessagePreview";
+import { RECOMMENDATION_KEY } from "../../src/features/onboarding/recommendedStorage";
 const query = new URLSearchParams(location.search);
 const automated = query.has("test");
 Object.assign(globalThis, { isTauri: true, IS_REACT_ACT_ENVIRONMENT: automated });
@@ -120,6 +121,22 @@ if (!automated) {
         label.textContent === "悬停时预览完整内容" && label.control?.matches('[role="switch"]:not(:checked)')),
       "Clipboard hover preview defaults off in settings");
       if (category === "appearance") {
+        localStorage.removeItem(RECOMMENDATION_KEY);
+        const opener = [...panel.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "灵动岛推荐配置")!;
+        opener.focus();
+        await act(async () => opener.click());
+        const recommendation = element<HTMLDialogElement>(".recommended-appearance");
+        check(recommendation.open && recommendation.getBoundingClientRect().width <= 352
+          && recommendation.getBoundingClientRect().height < 275, "推荐卡紧凑，预览和操作无需滚动");
+        await click('.recommended-appearance__choices button[aria-pressed="false"]');
+        check(!localStorage.getItem(RECOMMENDATION_KEY), "在当前和推荐之间切换预览不保存决定");
+        await act(async () => {
+          recommendation.dispatchEvent(new Event("cancel", { cancelable: true, bubbles: true }));
+          await navigator.locks.request(RECOMMENDATION_KEY, () => {});
+        });
+        check(!recommendation.isConnected, "取消后关闭推荐卡");
+        check(document.activeElement === opener, "关闭推荐卡后恢复入口焦点");
+        check(JSON.parse(localStorage.getItem(RECOMMENDATION_KEY)!).choice === "skipped", "取消后记住保留当前配置");
         const row = [...panel.querySelectorAll<HTMLElement>(".settings-row")].find((item) => item.textContent?.includes("贴边圆角"))!;
         const toggle = row.querySelector<HTMLInputElement>("[role='switch']")!;
         const size = () => [...panel.querySelectorAll<HTMLElement>(".settings-row")].find((item) => item.textContent?.includes("圆角大小"));
