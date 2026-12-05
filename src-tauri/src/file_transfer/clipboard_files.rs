@@ -112,11 +112,11 @@ fn is_text(file: File) -> bool {
         .strip_prefix(b"\xff\xfe")
         .or_else(|| bytes.strip_prefix(b"\xfe\xff"))
     {
-        if content.len() % 2 != 0 {
+        let (pairs, remainder) = content.as_chunks::<2>();
+        if !remainder.is_empty() {
             return false;
         }
-        let units = content.chunks_exact(2).map(|pair| {
-            let pair = [pair[0], pair[1]];
+        let units = pairs.iter().map(|&pair| {
             if bytes[0] == 0xff {
                 u16::from_le_bytes(pair)
             } else {
