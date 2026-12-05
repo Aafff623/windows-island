@@ -1,5 +1,6 @@
 use std::{
     collections::HashMap,
+    future::Future,
     io::{self, Read},
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
