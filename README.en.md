@@ -1,18 +1,21 @@
 # AI Native Island
 
-A lightweight, AI-native floating island for Windows: AI agent sessions, schedule, messages, a quick AI window and file transfer in one always-ready surface.
+A lightweight floating island for Windows x64 with agent sessions, tasks, file transfer, an AI assistant, messages, and authentication codes.
 
-> This is a personal redevelopment build. `AI Native Island` / `ai-native-island` are working names. It is based on [flyl1u/fly-island](https://github.com/flyl1u/fly-island) (GPL-3.0) and no longer uses the upstream updater or plugin market.
+AI Native Island is independently maintained and based on [flyl1u/fly-island](https://github.com/flyl1u/fly-island) (GPL-3.0). Its own release series begins at `v0.0.1`.
 
-## Five entries
+[Download the Windows x64 EXE installer](https://github.com/Aafff623/windows-island/releases/latest)
+
+## Top bar
 
 | Entry | Contents |
 |---|---|
-| Agent | Coding-agent sessions, status, quotas and approvals; the AI butler creates todos, reminders and daily notes |
+| Agent | Coding-agent sessions, status, quotas and approvals |
 | Schedule | Todos, daily notes, multi-day tasks, single-day and range calendar views; reminders run in Rust |
 | Messages | WeChat, QQ, mail, Telegram, DingTalk, Feishu and WeCom, ranked running/pending/offline |
-| AI | Translation, chat, explanations and the butler in one lightweight window with shared LLM providers and streaming |
+| AI Assistant | Chat, translation, explanations and web search in the island or a standalone window |
 | Transfer | Official LocalSend Rust core: discovery, HTTPS send/receive, progress and drag-onto-island |
+| Authenticator | View and copy codes using a separately installed Ente CLI |
 
 Settings are separate and cover general, appearance, schedule, messages, translation, agents and LLM providers.
 

@@ -9,6 +9,10 @@ on:
       source_ref:
         description: Optional tag or commit to verify
         type: string
+      build_installer:
+        description: Build the Windows x64 installer after checks pass
+        type: boolean
+        default: false
 
 # Pull requests only need their newest push checked. Every commit on main gets its own run that
 # is never cancelled, so a failure is pinned to the commit that caused it.
@@ -64,3 +68,73 @@ jobs:
       # 结构重构后 clippy 为 0 告警（AGENTS.md），新告警直接让检查失败。
       - name: Clippy
         run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+
+      - name: Build Windows x64 installer
+        if: github.event_name == 'push' || inputs.build_installer
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/src-tauri/target
+        run: pnpm tauri build --ci --bundles nsis --target x86_64-pc-windows-msvc
+
+      - name: Verify packaged version and write checksum
+        id: installer
+        if: github.event_name == 'push' || inputs.build_installer
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $config = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          $cargoVersion = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
+          if ($version -ne $config.version -or $version -ne $cargoVersion) { throw 'Release versions differ.' }
+          $directory = 'src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis'
+          $filename = "ai-native-island_${version}_x64-setup.exe"
+          $digest = (Get-FileHash -Algorithm SHA256 "$directory/$filename").Hash.ToLowerInvariant()
+          "$digest  $filename" | Set-Content -Encoding ascii "$directory/SHA256SUMS.txt"
+          "directory=$directory" >> $env:GITHUB_OUTPUT
+          "filename=$filename" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Smoke-test clean and existing Windows installs
+        if: github.event_name == 'push' || inputs.build_installer
+        shell: pwsh
+        env:
+          INSTALLER_DIRECTORY: ${{ steps.installer.outputs.directory }}
+          INSTALLER_FILENAME: ${{ steps.installer.outputs.filename }}
+          INSTALLER_VERSION: ${{ steps.installer.outputs.version }}
+        run: |
+          $installer = (Resolve-Path (Join-Path $env:INSTALLER_DIRECTORY $env:INSTALLER_FILENAME)).Path
+          $registry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ai-native-island'
+          function Install-AndVerify($path, $version) {
+            $run = Start-Process -FilePath $path -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
+            if ($run.ExitCode -ne 0) { throw "Installer $version returned $($run.ExitCode)." }
+            $installed = Get-ItemProperty -LiteralPath $registry
+            $binary = Join-Path $installed.InstallLocation.Trim('"') 'ai-native-island.exe'
+            if ($installed.DisplayVersion -ne $version -or !(Test-Path -LiteralPath $binary)) {
+              throw "Could not verify installation of $version."
+            }
+            if (([version](Get-Item -LiteralPath $binary).VersionInfo.ProductVersion).ToString(3) -ne $version) {
+              throw "Installed executable did not report $version."
+            }
+          }
+          Install-AndVerify $installer $env:INSTALLER_VERSION
+          if ($env:INSTALLER_VERSION -eq '0.0.1') {
+            $old = Join-Path $env:RUNNER_TEMP 'ai-native-island_3.4.10_x64-setup.exe'
+            Invoke-WebRequest 'https://github.com/Aafff623/windows-island/releases/download/v3.4.10/ai-native-island_3.4.10_x64-setup.exe' -OutFile $old
+            if ((Get-FileHash -Algorithm SHA256 $old).Hash -ne '2d54b07fb48b2e9a612441e13c81419631ae70a4516b3b9d1c84f7c7f1533804') {
+              throw 'The previous installer checksum did not match.'
+            }
+            Install-AndVerify $old '3.4.10'
+            $data = Join-Path $env:APPDATA 'com.ainativeisland.app'
+            New-Item -ItemType Directory -Path $data -Force | Out-Null
+            $marker = Join-Path $data 'installer-smoke-test.txt'
+            'existing profile' | Set-Content -LiteralPath $marker
+            Install-AndVerify $installer '0.0.1'
+            if ((Get-Content -LiteralPath $marker) -ne 'existing profile') { throw 'The existing app-data directory was changed.' }
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' || inputs.build_installer
+        with:
+          name: windows-x64-installer
+          if-no-files-found: error
+          path: |
+            ${{ steps.installer.outputs.directory }}/${{ steps.installer.outputs.filename }}
+            ${{ steps.installer.outputs.directory }}/SHA256SUMS.txt

@@ -1,6 +1,6 @@
 [package]
 name = "ai-native-island"
-version = "3.4.10"
+version = "0.0.1"
 description = "A compact floating island shell for Windows."
 authors = ["you"]
 edition = "2021"

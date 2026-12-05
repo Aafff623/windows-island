@@ -1,18 +1,21 @@
 # AI Native Island
 
-Windows 优先的轻量 AI Native 灵动岛：把 AI Agent、日程、消息、AI 快捷窗口和文件传输收在一个随用随开的悬浮入口里。
+AI Native Island 是面向 Windows x64 的轻量桌面灵动岛，集中展示 Agent 会话、待办、文件传输、AI 助手、消息和授权码。
 
-> 当前是个人二开的工作版本，产品名 `AI Native Island` 与包名 `ai-native-island` 为临时名称。它基于 [flyl1u/fly-island](https://github.com/flyl1u/fly-island)（GPL-3.0）演进，已移除上游自动更新与插件市场。
+基于 [flyl1u/fly-island](https://github.com/flyl1u/fly-island)（GPL-3.0）独立维护，从 `v0.0.1` 开始使用自己的版本号。
 
-## 五个入口
+[下载 Windows x64 EXE 安装包](https://github.com/Aafff623/windows-island/releases/latest)
+
+## 顶栏入口
 
 | 入口 | 内容 |
 |---|---|
-| Agent | 外部 Coding Agent 会话、状态、额度与岛上审批；AI 管家可创建待办、提醒和每日笔记 |
+| Agent | 外部 Coding Agent 会话、状态、额度与岛上审批 |
 | 日程 | 待办、每日笔记、跨日任务、日历单日与日期范围；提醒由 Rust 后台调度 |
 | 消息 | 微信、QQ、邮箱、Telegram、钉钉、飞书、企业微信；按运行/待处理三梯队稳定排序 |
-| AI | 翻译、问答、概念解释和管家共用一个轻量窗口，统一 LLM 供应商与流式输出 |
+| AI 助手 | 问答、翻译、概念解释和联网搜索，可展开为独立窗口 |
 | 传输 | 官方 LocalSend Rust Core：局域网发现、HTTPS 发送/接收、进度与拖拽入岛 |
+| 授权码 | 通过独立安装的 Ente CLI 按需查看和复制动态验证码 |
 
 设置独立存在，包含通用、外观、日程、消息、翻译、Agent 与 LLM 供应商等页面。
 
