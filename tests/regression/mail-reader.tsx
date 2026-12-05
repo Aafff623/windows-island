@@ -16,6 +16,7 @@ import { useTuckPeek } from "../../src/windows/island/useTuckPeek";
 import { hasIslandSelection } from "../../src/windows/island/useHoverFocus";
 import { shouldPreventContextMenu } from "../../src/lib/contextMenu";
 import { checkAllInbox } from "./mailAllInbox";
+import { checkMailRemoteImages } from "./mailRemoteImages";
 Object.assign(globalThis, { isTauri: true, IS_REACT_ACT_ENVIRONMENT: true });
 const params = new URLSearchParams(location.search);
 const state = params.get("state") ?? "qq";
@@ -36,6 +37,7 @@ let mail: MailController;
 let view: MessageView;
 let setView: (source: MessageView) => void;
 let readBehavior = async (id: string): Promise<MailContent> => ({ id, attachments: [], contentType: "text/plain", content: "你好，\n\n本周的开发工作已完成，请查看下面的安排：\n\n1. 周二完成消息界面验收。\n2. 周四讨论下个版本。\n3. 周五汇总反馈。\n\n谢谢。\n产品团队" });
+let refreshBehavior = async (_email: string): Promise<MailSnapshot> => { throw new Error("Unexpected refresh"); };
 let snapshot: MailSnapshot = {
   revision: ++revision, email: "demo@qq.com", configured: state !== "disconnected", enabled: true, syncing: false,
   status: state === "auth" ? "authRequired" : state === "disconnected" ? "disconnected" : "connected",
@@ -59,6 +61,7 @@ mockIPC((command, payload) => {
     case "copy_mail_otp": if (copyFails) throw new Error("Clipboard is busy"); return;
     case "get_qq_mail_state": return snapshot.configured || snapshot.status !== "disconnected" ? [snapshot] : [];
     case "read_qq_mail": return readBehavior(String(args.messageId));
+    case "refresh_qq_mail": return refreshBehavior(String(args.email));
     case "disconnect_qq_mail": snapshot = { ...snapshot, revision: ++revision, configured: false, enabled: false, status: "disconnected", items: [], unreadCount: null }; return snapshot;
     case "save_qq_mail_attachment": return "C:\\Users\\demo\\Downloads\\季度报告.pdf";
     case "mark_qq_mail_read": {
@@ -242,8 +245,7 @@ try {
     await act(async () => { pending.resolve({ id: "7:20", attachments: [], contentType: "text/html", content: '<h2>下周安排</h2><p>保留正文</p><script>window.readerPwned=true</script><img src="https://tracking.example.com/pixel" onerror="alert(1)"><iframe src="https://tracking.example.com/"></iframe><form><input></form><style>body{display:none}</style><a href="javascript:alert(1)">危险链接</a><a href="https://example.com/report">查看周报</a><table><tr><td>会议</td><td>周二</td></tr></table>' }); await pending.promise; });
     const body = document.querySelector(".qq-mail-body")!;
     check(body.textContent?.includes("保留正文") && !body.querySelector("script,iframe,form,input,style,svg"), "HTML 正文保留排版并去除脚本和嵌入内容");
-    const remoteImage = body.querySelector("img");
-    check(remoteImage?.getAttribute("src") === "https://tracking.example.com/pixel" && remoteImage.getAttribute("referrerpolicy") === "no-referrer" && !remoteImage.hasAttribute("onerror"), "远程图片直接显示，但禁止外发 referrer 并剔除事件属性");
+    check(!body.querySelector("img"), "阅读邮件不会插入远程像素");
     const readerActions = document.querySelector(".qq-mail-reader__actions");
     check(!document.querySelector(".qq-mail-remote") && !document.querySelector('.qq-panel__header [aria-label="远程图片"]') && readerActions?.textContent?.includes("在网页打开"), "阅读页没有远程图片开关，右上动作在同一组里");
     check(!body.querySelector('a[href^="javascript"]'), "邮件不能执行危险链接");
@@ -372,17 +374,16 @@ try {
     check(!mail!.selectedMail && !mail!.content && !document.body.textContent?.includes("断开后的敏感正文"), "断开连接后清空正文并忽略在途结果");
     const sanitized = sanitizeMailHtml('<svg><a href="javascript:alert(1)">x</a></svg><p style="background:url(https://tracking.example.com)">safe</p><img src="https://cdn.example.com/a.png" onerror="alert(1)" width="40"><table><tr><td colspan="2">x</td></tr></table><img src="cid:inline@example"><img src="data:image/png;base64,iVBORw0KGgo=">');
     check(!/style=|javascript:|<svg/i.test(sanitized), "清理器剔除脚本、SVG 与内联样式");
-    check(/src="https:\/\/cdn\.example\.com\/a\.png"/.test(sanitized) && /referrerpolicy="no-referrer"/.test(sanitized), "远程图片直接显示并禁止外发 referrer");
-    check(/width="40"/.test(sanitized) && /colspan="2"/.test(sanitized), "图片宽度和表格跨列属性保留");
+    check(!sanitized.includes("cdn.example.com"), "剔除远程图片地址");
+    check(/colspan="2"/.test(sanitized), "表格跨列属性保留");
     check(!/cid:|onerror/i.test(sanitized), "cid 引用和事件属性不会被保留");
     check(/src="data:image\/png;base64,iVBORw0KGgo="/.test(sanitized), "内嵌图片的 data URI 保留");
-    const sized = sanitizeMailHtml('<img src="//cdn.example.com/icon.png" style="width: 24px; height:24.4px; position:fixed"><img src="http://cdn.example.com/b.png" style="width:100%">');
-    check(/src="https:\/\/cdn\.example\.com\/icon\.png"/.test(sanitized + sized) && /width="24"/.test(sized) && /height="24"/.test(sized) && /width="100%"/.test(sized) && /src="http:\/\/cdn\.example\.com\/b\.png"/.test(sized) && !/style=|fixed/.test(sized),
-      "内联样式里的图片宽高抄成属性，协议相对地址补成 https，http 图片保留");
+    await checkMailRemoteImages(check);
     const tables = sanitizeMailHtml('<table><thead><tr><th>项目</th><th>进度</th></tr></thead><tbody><tr><td>前端</td><td>80%</td></tr></tbody></table><table><tr><td>图表</td></tr><tr><td>布局</td><td>格</td></tr></table>');
     check(tables.split('data-mail-table="data"').length === 2 && /<table data-mail-table="data">/.test(tables), "只有首行表头的数据表保留网格，图表与布局表不画灰格子");
     await checkAllInbox({ mail: mail!, getMail: () => mail!, snapshot, gmailFixtures, calls, setSnapshot: (next) => { snapshot = next; },
-      nextRevision: () => ++revision, setReadBehavior: (next) => { readBehavior = next; }, check, click });
+      nextRevision: () => ++revision, setReadBehavior: (next) => { readBehavior = next; },
+      setRefreshBehavior: (next) => { refreshBehavior = next; }, check, click });
     document.documentElement.dataset.testResult = "passed";
   } else if (["reader", "html", "loading", "error"].includes(state)) {
     if (state === "loading") readBehavior = () => new Promise(() => {});

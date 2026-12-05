@@ -8,6 +8,10 @@ export const MAX_MAIL_ACCOUNTS = 5;
 /** The merged inbox tab; never a mailbox address. */
 export const ALL_MAIL_ACCOUNTS = "__all__";
 
+export function canRefreshMailbox(mailbox: MailSnapshot): mailbox is MailSnapshot & { email: string } {
+  return !!mailbox.email && mailbox.configured && mailbox.enabled && mailbox.status !== "authRequired";
+}
+
 function account(value: unknown): MailAccountSettings | null {
   if (!value || typeof value !== "object") return null;
   const { email, host, enabled } = value as Record<string, unknown>;

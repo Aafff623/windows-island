@@ -11,7 +11,7 @@ import { useMailReader } from "./useMailReader";
 import { useMarkAllRead } from "./useMarkAllRead";
 import { useMailOtp } from "./useMailOtp";
 import { useMailPreviewContent } from "./useMailPreviewContent";
-import { ALL_MAIL_ACCOUNTS } from "./mailAccounts";
+import { ALL_MAIL_ACCOUNTS, canRefreshMailbox } from "./mailAccounts";
 
 const EMPTY_SNAPSHOT: MailSnapshot = {
   revision: 0, email: null, configured: false, enabled: false, syncing: false,
@@ -142,11 +142,11 @@ export function useMail(canPreview: boolean, { previewSeconds = 5, autoCopyOtp =
     email && email !== ALL_MAIL_ACCOUNTS ? setMailboxEnabled(email, enabled) : Promise.resolve(false), [email, setMailboxEnabled]);
   const refresh = useCallback(async () => {
     if (email === ALL_MAIL_ACCOUNTS) {
-      const results = await Promise.all(allMailboxes.map((mailbox) => refreshMailbox(mailbox.email!)));
-      return results.every(Boolean);
+      const results = await Promise.all(mailboxes.filter(canRefreshMailbox).map((mailbox) => refreshMailbox(mailbox.email)));
+      return results.length > 0 && results.every(Boolean);
     }
     return email ? refreshMailbox(email) : false;
-  }, [email, refreshMailbox, allMailboxes]);
+  }, [email, refreshMailbox, mailboxes]);
   const selectMailbox = useCallback((next: string) => { setSelectedEmail(next); setActionError(null); }, [setActionError]);
   /** Opens a mail in the island; the mailbox defaults to the one shown. */
   const readMail = useCallback((message: MailMessage, account?: string | null) => {

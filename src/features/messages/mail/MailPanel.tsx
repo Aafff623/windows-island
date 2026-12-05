@@ -1,7 +1,7 @@
 import { useTranslation } from "../../../i18n";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowUpRight, CheckCheck, Flag, KeyRound, LoaderCircle, MailCheck, Power, RefreshCw, Settings2 } from "lucide-react";
-import DOMPurify from "dompurify";
+import createDOMPurify from "dompurify";
 import { MessageSourceIcon } from "../MessageSourceIcon";
 import type { MailMessage } from "./api";
 import { MailAccountTabs } from "./MailAccountTabs";
@@ -9,16 +9,14 @@ import { MailAttachments } from "./MailAttachments";
 import { MailOtpCode } from "./MailOtpCode";
 import { MailTriageBar } from "./MailTriageBar";
 import { groupMail, type MailRange } from "./mailTriage";
-import { ALL_MAIL_ACCOUNTS } from "./mailAccounts";
+import { ALL_MAIL_ACCOUNTS, canRefreshMailbox } from "./mailAccounts";
 import { maskMailbox } from "./mailDomain";
 import { MAIL_OTP_ENABLED } from "../../releaseFlags.ts";
 import "./MailPanel.css";
 import type { MailController } from "./useMail";
 
-// 图片和网页邮箱一样直接显示：https / http 远程图（发件人 CDN）和 data:image/* 内嵌图（cid 已由原生端换成
-// data URI）。统一关闭 referrer 并延迟加载，不把当前页地址带给发件人。
-// 内联样式整体不保留（会带进定位、背景追踪图等），只把图片自己的宽高抄成属性，否则写在 style 里的
-// 24px 小图标会按原图尺寸铺满正文。
+const mailPurifier = createDOMPurify();
+const LOCAL_IMAGE = /^data:image\/(?:png|jpe?g|gif|webp|bmp|avif|x-icon|vnd\.microsoft\.icon);base64,[a-z0-9+/]+={0,2}$/i;
 const CSS_LENGTH = /^\s*(\d+(?:\.\d+)?)(px|%)?\s*$/i;
 function styleLength(style: string, property: "width" | "height") {
   const match = new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;!]+)`, "i").exec(style);
@@ -26,28 +24,6 @@ function styleLength(style: string, property: "width" | "height") {
   if (!length) return null;
   return length[2] === "%" ? `${length[1]}%` : String(Math.round(Number(length[1])));
 }
-DOMPurify.addHook("uponSanitizeElement", (node) => {
-  if (node.nodeName !== "IMG" || !(node instanceof Element)) return;
-  const src = node.getAttribute("src");
-  // 协议相对地址（//cdn...）过不了地址白名单，补成 https
-  if (src?.startsWith("//")) node.setAttribute("src", `https:${src}`);
-  const style = node.getAttribute("style");
-  if (!style) return;
-  for (const property of ["width", "height"] as const) {
-    const length = styleLength(style, property);
-    if (length !== null) node.setAttribute(property, length);
-  }
-});
-DOMPurify.addHook("afterSanitizeAttributes", (node) => {
-  if (node.nodeName !== "IMG") return;
-  const src = node.getAttribute("src");
-  // 没有可用地址的图片（cid 未内联、不认识的协议）直接去掉，避免留下裂图占位
-  if (!src) { node.remove(); return; }
-  node.setAttribute("loading", "lazy");
-  node.setAttribute("decoding", "async");
-  node.setAttribute("referrerpolicy", "no-referrer");
-});
-
 // 只有「多行多列、首行是表头」的表才算数据表，图表和布局表不再画满屏灰格子。
 function markDataTables(html: string) {
   const template = document.createElement("template");
@@ -63,16 +39,33 @@ function markDataTables(html: string) {
 }
 
 export function sanitizeMailHtml(content: string) {
-  return markDataTables(DOMPurify.sanitize(content, {
+  const inert = document.createElement("template");
+  const body = inert.content.appendChild(document.createElement("div"));
+  body.innerHTML = content;
+  for (const image of body.querySelectorAll("img")) {
+    if (!LOCAL_IMAGE.test(image.getAttribute("src") ?? "")) {
+      image.remove();
+      continue;
+    }
+    const style = image.getAttribute("style") ?? "";
+    for (const property of ["width", "height"] as const) {
+      const length = styleLength(style, property);
+      if (length !== null) image.setAttribute(property, length);
+    }
+  }
+  mailPurifier.sanitize(body, {
+    IN_PLACE: true,
     ALLOWED_TAGS: ["p", "br", "div", "span", "h1", "h2", "h3", "h4", "strong", "b", "em", "i", "u", "s", "blockquote", "pre", "code", "ul", "ol", "li", "table", "thead", "tbody", "tfoot", "tr", "th", "td", "a", "hr", "img"],
     ALLOWED_ATTR: ["href", "title", "colspan", "rowspan", "src", "alt", "width", "height"],
+    FORBID_TAGS: ["template"],
     ALLOWED_URI_REGEXP: /^(?:https?:|data:image\/)/i,
     // 自定义地址白名单会套用到所有非"地址安全"的属性上：不登记的话 width="24"、colspan="2" 这些数字
     // 都过不了白名单被删掉，图片只能按原图尺寸铺开。
     ADD_URI_SAFE_ATTR: ["width", "height", "colspan", "rowspan"],
     ALLOW_DATA_ATTR: false,
     ALLOW_ARIA_ATTR: false,
-  }));
+  });
+  return markDataTables(body.innerHTML);
 }
 
 export { useMail } from "./useMail";
@@ -106,7 +99,7 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
   const html = useMemo(() => content?.contentType === "text/html" ? sanitizeMailHtml(content.content) : "", [content]);
   // React rewrites innerHTML when this prop object changes, even if the string is unchanged.
   // A global pointerup updates the island; keep the selected text nodes alive through it.
-  const bodyHtml = useMemo(() => ({ __html: html || DOMPurify.sanitize(`<p>${t.mail.emptyHtml}</p>`) }), [html, t.mail.emptyHtml]);
+  const bodyHtml = useMemo(() => ({ __html: html }), [html]);
   const selectedMailId = selectedMail?.id;
   const readerRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -177,7 +170,7 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
               event.preventDefault();
               if (window.getSelection()?.toString()) return;
               if (link.getAttribute("href")) void openLink(link.getAttribute("href")!);
-            }} dangerouslySetInnerHTML={bodyHtml} />
+            }}>{html ? <div dangerouslySetInnerHTML={bodyHtml} /> : <p>{t.mail.emptyHtml}</p>}</div>
           : <div className="qq-mail-body qq-mail-body--text">{content?.content || t.mail.emptyText}</div>}
       </div>
       {content && readerAccount ? <MailAttachments key={content.id} account={readerAccount} messageId={content.id} attachments={content.attachments ?? []} /> : null}
@@ -194,7 +187,7 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
             disabled={busy || !visibleItems.some((item) => item.unread)} onClick={() => void markAllRead(visibleItems)}><CheckCheck size={16} strokeWidth={1.5} absoluteStrokeWidth /></button>}
           {!allSelected && snapshot.configured && <button className="icon-button message-receiver-toggle" type="button" role="switch" aria-checked={snapshot.enabled} aria-label={t.mail.receive} disabled={busy || snapshot.status === "authRequired"} onClick={() => void setEnabled(!snapshot.enabled)}><Power size={15} strokeWidth={1.8} /></button>}
           {!allSelected && <button className="icon-button" type="button" aria-label={t.mail.openLabel} onClick={() => void openMail()}><ArrowUpRight size={16} strokeWidth={1.8} /></button>}
-          {snapshot.configured && <button className="icon-button" type="button" aria-label={t.mail.refreshLabel} disabled={busy || snapshot.syncing || !snapshot.enabled || snapshot.status === "authRequired"} onClick={() => void refresh()}><RefreshCw size={16} strokeWidth={1.8} className={snapshot.syncing ? "qq-mail-spinning" : undefined} /></button>}
+          {snapshot.configured && <button className="icon-button" type="button" aria-label={t.mail.refreshLabel} disabled={busy || snapshot.syncing || !(allSelected ? mailboxes.some(canRefreshMailbox) : canRefreshMailbox(snapshot))} onClick={() => void refresh()}><RefreshCw size={16} strokeWidth={1.8} className={snapshot.syncing ? "qq-mail-spinning" : undefined} /></button>}
         </div>
       </header>
       {mailboxes.length > 0 && <MailAccountTabs mailboxes={mailboxes} selected={snapshot} busy={busy} allSelected={allSelected} allUnread={controller.recentUnreadTotal} unreadCount={controller.recentUnread}
