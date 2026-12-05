@@ -14,14 +14,14 @@ import "./IslandPreview.css";
  * page (AgentPagePreview). A drawing with sample content, not the island itself; the variables
  * mirror windows/island/stageStyle.ts, which features cannot import.
  */
-export function IslandPreview({ settings }: { settings: IslandSettings }) {
+export function IslandPreview({ settings, compact = false }: { settings: IslandSettings; compact?: boolean }) {
   const text = useTranslation().settings.appearance.preview;
   const batteryInstalled = useNativePlugins().battery;
   const { style, islandClass, tone } = islandPreviewStyle(settings, useResolvedScheme(settings.colorScheme));
 
   return (
     <figure
-      className={`island-preview island-preview--font-${settings.fontFamily}`}
+      className={`island-preview island-preview--font-${settings.fontFamily}${compact ? " island-preview--compact" : ""}`}
       data-tone={tone}
       style={style}
       aria-label={text.label}

@@ -99,6 +99,16 @@ pub fn init(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+pub(crate) fn reconnect_for_network() {
+    for service in accounts::all() {
+        let snapshot = service.lock().ok().and_then(|mut state| state.reconnect_for_network());
+        if let Some(snapshot) = snapshot {
+            service.publish(snapshot, None);
+            let _ = service.send(Work::Wake);
+        }
+    }
+}
+
 #[tauri::command]
 pub fn get_qq_mail_state() -> Result<Vec<MailSnapshot>, String> {
     accounts::all()

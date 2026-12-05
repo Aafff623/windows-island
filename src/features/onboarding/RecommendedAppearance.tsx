@@ -1,56 +1,57 @@
-import { useEffect, useRef, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { SettingsDialog } from "../../components/settings/SettingsDialog";
 import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton";
 import { useTranslation } from "../../i18n";
 import { IslandPreview } from "../appearance/IslandPreview";
 import type { IslandSettings } from "../appearance/types";
-import { RECOMMENDED_APPEARANCE, snapshotAppearance } from "./recommendedPreset";
-import { loadRecommendation, saveRecommendation } from "./recommendedStorage";
+import { RECOMMENDED_APPEARANCE } from "./recommendedPreset";
+import { commitRecommendation, recommendationChoice, subscribeRecommendation } from "./recommendedStorage";
 import "./RecommendedAppearance.css";
 
-export function RecommendedAppearance({ settings, onApply, onClose }: {
+export function RecommendedAppearance({ settings, onApply, onClose, automatic = false }: {
   settings: IslandSettings;
-  onApply: (patch: Partial<IslandSettings>) => void;
+  onApply: (next: IslandSettings) => void;
   onClose: () => void;
+  automatic?: boolean;
 }) {
   const t = useTranslation().fileSearch.recommendation;
-  const dialog = useRef<HTMLDialogElement>(null);
   const [preview, setPreview] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const decision = loadRecommendation();
-  useEffect(() => { dialog.current?.showModal(); }, []);
+  const choice = useSyncExternalStore(subscribeRecommendation, recommendationChoice);
 
-  function dismiss() {
-    if (!decision && !saveRecommendation({ choice: "skipped" })) { setError(true); return; }
-    onClose();
-  }
-
-  function apply() {
-    const previous = decision?.choice === "applied" ? decision.previous : snapshotAppearance(settings);
-    if (!saveRecommendation({ choice: "applied", previous })) { setError(true); return; }
-    onApply(RECOMMENDED_APPEARANCE);
-    onClose();
-  }
-
-  function restore() {
-    if (decision?.choice !== "applied") return;
-    if (!saveRecommendation({ choice: "skipped" })) { setError(true); return; }
-    onApply(decision.previous);
-    onClose();
-  }
+  const submit = async (action: Parameters<typeof commitRecommendation>[0]) => {
+    if (busy) return;
+    setBusy(true);
+    setError(false);
+    try {
+      const result = await commitRecommendation(action, automatic);
+      if (!result) { setError(true); return; }
+      if (result.settings) onApply(result.settings);
+      onClose();
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const dismiss = () => void submit("dismiss");
 
   return (
-    <dialog ref={dialog} className="recommended-appearance" aria-label={t.title}
-      onCancel={(event) => { event.preventDefault(); dismiss(); }} onClick={(event) => event.stopPropagation()}>
-      <h2>{t.title}</h2>
-      <p>{t.hint}</p>
-      <SettingsLinkButton onClick={() => setPreview((value) => !value)}>{preview ? t.current : t.recommended}</SettingsLinkButton>
-      <IslandPreview settings={preview ? { ...settings, ...RECOMMENDED_APPEARANCE } : settings} />
-      {error && <p role="alert">{t.error}</p>}
-      <footer>
-        <SettingsLinkButton onClick={dismiss}>{t.keep}</SettingsLinkButton>
-        {decision?.choice === "applied" && <SettingsLinkButton onClick={restore}>{t.restore}</SettingsLinkButton>}
-        <SettingsLinkButton onClick={apply}>{t.apply}</SettingsLinkButton>
-      </footer>
-    </dialog>
+    <SettingsDialog title={t.title} className="recommended-appearance" onClose={dismiss} actions={<>
+      {choice === "applied" && <SettingsLinkButton disabled={busy} onClick={() => void submit("restore")}>{t.restore}</SettingsLinkButton>}
+      <SettingsLinkButton disabled={busy} onClick={dismiss}>{t.keep}</SettingsLinkButton>
+      <button className="settings-dialog__primary" type="button" disabled={busy} onClick={() => void submit("apply")}>{t.apply}</button>
+    </>}>
+      <p className="recommended-appearance__hint">{t.hint}</p>
+      <div className="recommended-appearance__preview">
+        <div className="recommended-appearance__choices" role="group" aria-label={t.title}>
+          <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>{t.recommended}</button>
+          <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>{t.current}</button>
+        </div>
+        <IslandPreview compact settings={preview ? { ...settings, ...RECOMMENDED_APPEARANCE } : settings} />
+      </div>
+      {error && <p className="recommended-appearance__error" role="alert">{t.error}</p>}
+    </SettingsDialog>
   );
 }

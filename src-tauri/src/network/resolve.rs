@@ -9,7 +9,7 @@ use crate::win32::registry;
 
 const INTERNET_SETTINGS: &str = r"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub(crate) struct EffectiveProxy {
     protocol: ProxyProtocol,
     host: String,
@@ -64,6 +64,12 @@ pub(crate) struct Resolution {
     pub(crate) proxy: Option<EffectiveProxy>,
     pub(crate) bypass: Vec<String>,
     pub(crate) warnings: Vec<&'static str>,
+}
+
+impl Resolution {
+    pub(crate) fn routing_differs(&self, next: &Self) -> bool {
+        self.proxy != next.proxy || (self.proxy.is_some() && self.bypass != next.bypass)
+    }
 }
 
 pub(crate) fn system_bypass() -> Vec<String> {
@@ -240,6 +246,24 @@ mod tests {
         assert_eq!((socks.protocol(), socks.host(), socks.port()), (ProxyProtocol::Socks5, "127.0.0.1", 1080));
         assert_eq!(parse_proxy("http=a:1;https=b:2", ProxyProtocol::Http).expect("https").host(), "b");
         assert!(parse_proxy("ftp=127.0.0.1:21", ProxyProtocol::Http).is_none());
+    }
+
+    #[test]
+    fn only_effective_route_changes_require_a_reconnect() {
+        let mut route = Resolution { source: "custom", proxy: None, bypass: vec![], warnings: vec![] };
+        let direct = Resolution { source: "direct", proxy: None, bypass: vec!["example.org".into()], warnings: vec![] };
+        assert!(!route.routing_differs(&direct));
+        route.proxy = parse_proxy("http://user:old@127.0.0.1:8080", ProxyProtocol::Http);
+        assert!(direct.routing_differs(&route));
+        let mut other = Resolution {
+            source: "environment", proxy: route.proxy.clone(), bypass: route.bypass.clone(), warnings: vec!["pacUnsupported"],
+        };
+        assert!(!route.routing_differs(&other));
+        other.proxy = parse_proxy("http://user:new@127.0.0.1:8080", ProxyProtocol::Http);
+        assert!(route.routing_differs(&other));
+        other.proxy = route.proxy.clone();
+        other.bypass.push("example.org".into());
+        assert!(route.routing_differs(&other));
     }
 
     #[test]

@@ -1,23 +1,71 @@
-.recommended-appearance {
-  box-sizing: border-box;
-  width: min(540px, calc(100vw - 30px));
-  max-height: calc(100vh - 20px);
-  padding: var(--space-lg);
-  overflow: auto;
-  background: var(--color-surface-dark);
-  color: var(--color-text);
-  border: 1px solid var(--color-white-a12);
-  border-radius: var(--radius-lg);
+.settings-dialog.recommended-appearance {
+  width: min(352px, calc(100% - 24px));
+  max-height: calc(100% - 16px);
 }
 
-.recommended-appearance h2 {
-  margin: 0;
-  font-size: 1.15em;
-}
-
-.recommended-appearance footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+.recommended-appearance .settings-dialog__surface {
+  padding: var(--space-xl);
   gap: var(--space-sm);
+}
+
+.recommended-appearance__hint,
+.recommended-appearance__error {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.recommended-appearance__preview {
+  display: grid;
+  gap: var(--space-xs);
+  margin-block: var(--space-xs);
+}
+
+.recommended-appearance__choices {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.recommended-appearance__choices button {
+  min-height: 30px;
+  padding-inline: var(--space-sm);
+  color: var(--color-text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--corner-md);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.recommended-appearance__choices button[aria-pressed="true"] {
+  border-color: var(--color-accent-line);
+  background: var(--color-accent-soft);
+}
+
+.recommended-appearance__choices button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.island-preview--compact {
+  gap: 1px;
+  overflow: hidden;
+  border-radius: var(--corner-md);
+  corner-shape: var(--corner-shape);
+}
+
+.island-preview--compact .island-preview__desktop {
+  min-height: 78px;
+  padding: 6px 8px 23px;
+  border-radius: 0;
+}
+
+.island-preview--compact .island-preview__caption {
+  bottom: 4px;
+  font-size: 0.6875rem;
+}
+
+.recommended-appearance__error {
+  color: var(--color-danger);
 }
