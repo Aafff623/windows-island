@@ -173,7 +173,7 @@ Read `temp/AGENTS.md` before any temporary write, clone or experiment. Confine a
 
 ### Issue tracker
 
-Local Markdown under `.scratch/<feature-slug>/`; GitHub Issues is not enabled for this repo. See `docs/agents/issue-tracker.md`.
+Use [GitHub Issues and pull requests](docs/agents/issue-tracker.md) for formal requirements, tasks, decisions, status, and acceptance evidence.
 
 ### Triage labels
 
