@@ -1,3 +1,39 @@
+type PaneSharingText = {
+  manage: string; label: string; fingerprint: string; invite: string; verify: string;
+  add: string; remove: string; source: string; all: string; shared: string;
+  error: string; status: Record<string, string>; unlimited: string; unknown: string;
+};
+
+export const paneSharingEn: PaneSharingText = {
+  manage: "Manage shared sources", label: "Source name", fingerprint: "SHA-256 certificate fingerprint",
+  invite: "One-time invitation", verify: "Verify the fingerprint with the sender. Revocation cannot recall offline copies or screenshots.",
+  add: "Pair source", remove: "Remove", source: "Source", all: "All", shared: "Shared", error: "Sharing unavailable",
+  unlimited: "Unlimited", unknown: "Unknown",
+  status: {
+    cached: "Cached", pending: "Waiting for first sync", empty: "Online · No shared quotas", live: "Online",
+    offline: "Offline · Check the LAN address, firewall or Wi-Fi isolation", retry: "Waiting to retry",
+    revoked: "Access revoked", expired: "Access expired", incompatible: "Incompatible sharing protocol",
+    credential_error: "Credential store unavailable", cache_error: "Cache write failed", cache_corrupt: "Shared quota cache is corrupt",
+    invalid_invite: "Invalid or expired invitation", invite_rejected: "Invitation used, revoked or expired",
+    certificate_error: "Certificate identity mismatch",
+  },
+};
+
+const paneSharingZh: PaneSharingText = {
+  manage: "管理共享来源", label: "来源名称", fingerprint: "SHA-256 证书指纹",
+  invite: "一次性邀请", verify: "向发送方单独核对指纹。撤销无法收回已离线保存的副本或截图。",
+  add: "配对来源", remove: "移除", source: "来源", all: "全部", shared: "共享", error: "共享额度暂不可用",
+  unlimited: "无限制", unknown: "未知",
+  status: {
+    cached: "已缓存", pending: "等待首次同步", empty: "在线 · 当前无共享额度", live: "在线",
+    offline: "离线 · 检查局域网地址、防火墙或 Wi-Fi 隔离", retry: "等待重试",
+    revoked: "已撤销授权", expired: "授权已过期", incompatible: "共享协议不兼容",
+    credential_error: "系统凭据库不可用", cache_error: "缓存写入失败", cache_corrupt: "共享额度缓存损坏",
+    invalid_invite: "邀请无效或已过期", invite_rejected: "邀请已使用、撤销或过期",
+    certificate_error: "证书身份不匹配",
+  },
+};
+
 export type AgentText = {
   dshHosts: { official: string; desktop: string; dataelement: string; anywhere: string };
   running: (provider: string) => string;
@@ -110,6 +146,7 @@ export type AgentText = {
   };
   paneQuota: {
     enableLocal: string;
+    sharing: typeof paneSharingEn;
     tabSessions: string;
     tabQuota: string;
     title: string;
@@ -284,6 +321,7 @@ export const zhCN: AgentText = {
   },
   paneQuota: {
     enableLocal: "读取本机 Pane",
+    sharing: paneSharingZh,
     tabSessions: "会话",
     tabQuota: "额度",
     title: "Pane 额度",
@@ -456,6 +494,7 @@ export const en: AgentText = {
   },
   paneQuota: {
     enableLocal: "Read local Pane",
+    sharing: paneSharingEn,
     tabSessions: "Sessions",
     tabQuota: "Quota",
     title: "Pane quota",

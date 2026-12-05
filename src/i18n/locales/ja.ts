@@ -616,6 +616,7 @@ const ja: Translations = {
     },
     paneQuota: {
       enableLocal: "ローカルの Pane を読み取る",
+      sharing: paneSharingEn,
       tabSessions: "セッション",
       tabQuota: "クォータ",
       title: "Pane クォータ",
@@ -2297,3 +2298,4 @@ const ja: Translations = {
 };
 
 export default ja;
+import { paneSharingEn } from "../sections/agent.ts";

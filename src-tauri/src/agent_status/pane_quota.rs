@@ -15,7 +15,7 @@ use tauri::{AppHandle, Manager};
 
 const ENDPOINT: &str = "http://127.0.0.1:6736/v2/limits";
 const SCHEMA: &str = "openusage.limits.v2";
-const MAX_BODY: usize = 4 * 1024 * 1024;
+pub(super) const MAX_BODY: usize = 4 * 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(4);
 const CACHE_FILE: &str = "pane-quota-v2.json";
 
@@ -60,6 +60,7 @@ pub struct PaneResource {
     resets_at: Option<String>,
     window_seconds: Option<i64>,
     available: Option<bool>,
+    unlimited: Option<bool>,
     estimated: bool,
     observed_at: Option<String>,
 }
@@ -80,7 +81,7 @@ struct Cached {
     snapshot: PaneQuota,
 }
 
-fn now_ms() -> i64 {
+pub(super) fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |elapsed| {
@@ -140,7 +141,7 @@ fn valid_time(value: Option<&str>) -> bool {
     value.is_none_or(|value| DateTime::parse_from_rfc3339(value).is_ok())
 }
 
-fn valid(payload: &PaneQuota) -> bool {
+pub(super) fn valid(payload: &PaneQuota) -> bool {
     let mut accounts = HashSet::new();
     let mut providers = HashSet::new();
     payload.schema == SCHEMA
@@ -170,6 +171,70 @@ fn valid(payload: &PaneQuota) -> bool {
                             .is_none_or(|ratio| (0.0..=1.0).contains(&ratio))
                 })
         })
+}
+
+pub(super) fn valid_shared(value: serde_json::Value) -> Option<PaneQuota> {
+    fn keys(value: &serde_json::Value, fields: &[&str]) -> bool {
+        value
+            .as_object()
+            .is_some_and(|object| object.keys().all(|key| fields.contains(&key.as_str())))
+    }
+    if !keys(&value, &["schema", "generatedAt", "providers", "errors"])
+        || !value["errors"].as_array().is_some_and(Vec::is_empty)
+    {
+        return None;
+    }
+    let providers = value["providers"].as_array()?;
+    let mut count = 0;
+    for provider in providers {
+        if !keys(
+            provider,
+            &[
+                "providerId",
+                "providerFamily",
+                "accountKey",
+                "accountLabel",
+                "productName",
+                "plan",
+                "observedAt",
+                "cacheState",
+                "stale",
+                "resources",
+            ],
+        ) {
+            return None;
+        }
+        let resources = provider["resources"].as_array()?;
+        count += resources.len();
+        if resources.is_empty()
+            || count > 32
+            || !resources.iter().all(|resource| {
+                keys(
+                    resource,
+                    &[
+                        "resourceId",
+                        "label",
+                        "kind",
+                        "unit",
+                        "used",
+                        "limit",
+                        "remaining",
+                        "utilization",
+                        "resetsAt",
+                        "windowSeconds",
+                        "available",
+                        "estimated",
+                        "unlimited",
+                        "observedAt",
+                    ],
+                )
+            })
+        {
+            return None;
+        }
+    }
+    let payload = serde_json::from_value(value).ok()?;
+    valid(&payload).then_some(payload)
 }
 
 async fn fetch() -> Result<PaneQuota, &'static str> {
@@ -294,6 +359,40 @@ mod tests {
         let repeated = duplicates.providers[0].resources[0].clone();
         duplicates.providers[0].resources.push(repeated);
         assert!(!valid(&duplicates));
+    }
+
+    #[test]
+    fn shared_fixture_requires_exact_fields_and_keeps_explicit_unlimited() {
+        let value = serde_json::json!({
+            "schema": SCHEMA,
+            "generatedAt": "2026-12-05T08:00:00Z",
+            "providers": [{
+                "providerId": "provider_0123456789abcdef",
+                "providerFamily": "codex",
+                "accountKey": "account_0123456789abcdef",
+                "accountLabel": "Shared seat",
+                "productName": "ChatGPT",
+                "plan": "Team",
+                "observedAt": "2026-12-05T07:59:30Z",
+                "cacheState": "stale",
+                "stale": true,
+                "resources": [{
+                    "resourceId": "res_0123456789abcdef",
+                    "label": "7-day quota",
+                    "kind": "consumption",
+                    "unit": "credits",
+                    "unlimited": true,
+                    "estimated": false
+                }]
+            }],
+            "errors": []
+        });
+        let snapshot = valid_shared(value.clone()).expect("shared fixture");
+        assert_eq!(snapshot.providers[0].resources[0].unlimited, Some(true));
+        assert!(snapshot.providers[0].resources[0].remaining.is_none());
+        let mut extra = value;
+        extra["providers"][0]["privateUrl"] = serde_json::json!("https://private.invalid");
+        assert!(valid_shared(extra).is_none());
     }
 
     #[test]

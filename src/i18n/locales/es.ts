@@ -616,6 +616,7 @@ const es: Translations = {
     },
     paneQuota: {
       enableLocal: "Leer Pane local",
+      sharing: paneSharingEn,
       tabSessions: "Sesiones",
       tabQuota: "Cuota",
       title: "Cuota de Pane",
@@ -2297,3 +2298,4 @@ const es: Translations = {
 };
 
 export default es;
+import { paneSharingEn } from "../sections/agent.ts";

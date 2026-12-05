@@ -11,6 +11,7 @@ export type PaneQuotaResource = {
   windowSeconds?: number | null;
   available?: boolean | null;
   estimated: boolean;
+  unlimited?: boolean | null;
   observedAt?: string | null;
 };
 
@@ -38,5 +39,14 @@ export type PaneQuotaState = {
   sourceStatus: "live" | "cached" | "unavailable" | "incompatible";
   sourceDetail: "unavailable" | "incompatible" | null;
   lastSuccessfulSync: number | null;
+  snapshot: PaneQuotaSnapshot | null;
+};
+
+export type PaneSharedSource = {
+  id: string;
+  label: string;
+  lastSuccessfulSync: number | null;
+  expiresAt: number;
+  status: string;
   snapshot: PaneQuotaSnapshot | null;
 };

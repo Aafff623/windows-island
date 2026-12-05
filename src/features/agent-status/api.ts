@@ -1,10 +1,22 @@
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import type { AgentEffortLabels } from "./effortLabels";
-import type { PaneQuotaState } from "./paneQuotaApi";
+import type { PaneQuotaState, PaneSharedSource } from "./paneQuotaApi";
 
 export function getPaneQuota() {
   return invoke<PaneQuotaState>("get_pane_quota");
+}
+
+export function getPaneShares() {
+  return invoke<PaneSharedSource[]>("get_pane_shares");
+}
+
+export function addPaneShare(label: string, invitation: string, fingerprint: string) {
+  return invoke<void>("add_pane_share", { label, invitation, fingerprint });
+}
+
+export function removePaneShare(id: string) {
+  return invoke<void>("remove_pane_share", { id });
 }
 
 // 与 src-tauri/src/agent_status/snapshot.rs 中的 AgentTaskStatus、AgentStatusSnapshot，以及 agent_status/mod.rs 中的 AgentHooksInstallResult 对应。

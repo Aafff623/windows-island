@@ -616,6 +616,7 @@ const ko: Translations = {
     },
     paneQuota: {
       enableLocal: "로컬 Pane 읽기",
+      sharing: paneSharingEn,
       tabSessions: "세션",
       tabQuota: "할당량",
       title: "Pane 할당량",
@@ -2297,3 +2298,4 @@ const ko: Translations = {
 };
 
 export default ko;
+import { paneSharingEn } from "../sections/agent.ts";

@@ -4,6 +4,7 @@ import { useTranslation } from "../../i18n";
 import { AgentSessionsPanel } from "./AgentSessionsPanel";
 import { PaneQuotaPanel } from "./PaneQuotaPanel";
 import type { PaneQuotaController } from "./usePaneQuota";
+import { usePaneShares } from "./usePaneShares";
 import "./AgentPage.css";
 
 const VIEW_KEY = "island-agent-page-view";
@@ -32,8 +33,12 @@ export function AgentPage({ quota, ...props }: ComponentProps<typeof AgentSessio
         </div>
       )}
       <div className="agent-page__body">
-        {shown === "sessions" ? <AgentSessionsPanel {...props} /> : <PaneQuotaPanel quota={quota} />}
+        {shown === "sessions" ? <AgentSessionsPanel {...props} /> : <QuotaView quota={quota} />}
       </div>
     </div>
   );
+}
+
+function QuotaView({ quota }: { quota: PaneQuotaController }) {
+  return <PaneQuotaPanel quota={quota} share={usePaneShares()} />;
 }

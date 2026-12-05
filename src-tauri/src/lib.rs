@@ -99,6 +99,7 @@ pub fn run() {
             // changes. Liquid glass is rendered inside the island element.
         })
         .setup(move |app| {
+            agent_status::pane_share::start(app.handle());
             config_transfer::prepare(app.handle());
             file_transfer::init(app.handle());
             // First, so whatever goes wrong while the rest starts is in the log.

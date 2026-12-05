@@ -5,6 +5,8 @@ import { AgentProviderIcon } from "./AgentProviderIcon";
 import type { AgentProvider } from "./api";
 import type { PaneQuotaProvider, PaneQuotaResource } from "./paneQuotaApi";
 import type { PaneQuotaController } from "./usePaneQuota";
+import type { PaneSharesController } from "./usePaneShares";
+import { PaneShareSettings } from "./PaneShareSettings";
 import { groupPaneQuota } from "./paneQuotaModel";
 import "./PaneQuotaPanel.css";
 
@@ -46,7 +48,7 @@ function amount(resource: PaneQuotaResource, remaining: boolean) {
 
 function ResourceRow({ resource, provider }: { resource: PaneQuotaResource; provider: PaneQuotaProvider }) {
   const t = useTranslation().agent.paneQuota;
-  const percent = resource.unit === "percent" ? resource.used ?? null : resource.utilization == null ? null : resource.utilization * 100;
+  const percent = resource.unlimited ? null : resource.unit === "percent" ? resource.used ?? null : resource.utilization == null ? null : resource.utilization * 100;
   const remaining = amount(resource, true);
   const used = amount(resource, false);
   const reset = dateTime(resource.resetsAt);
@@ -63,16 +65,16 @@ function ResourceRow({ resource, provider }: { resource: PaneQuotaResource; prov
         </span>
       )}
       <div className="pane-quota__resource-meta">
-        <span>{remaining ? t.remaining(remaining) : used ? t.used(used) : t.remaining("—")}</span>
+        <span>{resource.unlimited ? t.sharing.unlimited : remaining ? t.remaining(remaining) : used ? t.used(used) : t.sharing.unknown}</span>
         <span>{[reset ? t.resetAt(reset) : "", observed ? t.observed(observed) : ""].filter(Boolean).join(" · ")}</span>
       </div>
     </li>
   );
 }
 
-function ProductGroup({ product, plan, providers }: { product: string; plan: string | null; providers: PaneQuotaProvider[] }) {
+function ProductGroup({ product, plan, providers, sourceId }: { product: string; plan: string | null; providers: PaneQuotaProvider[]; sourceId: string }) {
   const t = useTranslation().agent.paneQuota;
-  const key = `${product}\0${plan ?? ""}`;
+  const key = `${sourceId}\0${product}\0${plan ?? ""}`;
   const [selected, setSelected] = useState(() => selectedAccounts()[key] ?? providers[0]?.accountKey ?? "");
   const provider = providers.find((item) => item.accountKey === selected) ?? providers[0];
   const choose = (accountKey: string) => {
@@ -113,12 +115,20 @@ function ProductGroup({ product, plan, providers }: { product: string; plan: str
   );
 }
 
-export function PaneQuotaPanel({ quota }: { quota: PaneQuotaController }) {
+function sourcePreference() {
+  try { return localStorage.getItem("island-pane-quota-source") ?? "all"; } catch { return "all"; }
+}
+
+export function PaneQuotaPanel({ quota, share }: { quota: PaneQuotaController; share: PaneSharesController }) {
   const t = useTranslation().agent.paneQuota;
   const { sourceStatus, sourceDetail, lastSuccessfulSync, snapshot, loading, refresh, enabled, setEnabled } = quota;
   const groups = useMemo(() => groupPaneQuota(snapshot?.providers ?? []), [snapshot]);
   const synced = lastSuccessfulSync ? dateTime(new Date(lastSuccessfulSync).toISOString()) : "";
   const stale = sourceStatus !== "live" && snapshot !== null;
+  const [sourceFilter, setSourceFilter] = useState(sourcePreference);
+  const selectedSource = ["all", "local", "shared"].includes(sourceFilter) || share.sources.some((source) => source.id === sourceFilter) ? sourceFilter : "all";
+  const showLocal = selectedSource === "all" || selectedSource === "local";
+  const shared = selectedSource === "local" ? [] : share.sources.filter((source) => selectedSource === "all" || selectedSource === "shared" || selectedSource === source.id);
   return (
     <section className="pane-quota" aria-label={t.title}>
       <header className="pane-quota__head">
@@ -131,12 +141,39 @@ export function PaneQuotaPanel({ quota }: { quota: PaneQuotaController }) {
           <RefreshCw size={14} className={loading ? "pane-quota__spinning" : undefined} aria-hidden="true" />
         </button>
       </header>
-      {stale && <p className="pane-quota__notice"><WifiOff size={13} aria-hidden="true" />{synced ? t.synced(synced) : t.never}</p>}
-      {enabled && <div className="pane-quota__scroll">
-        {groups.length
-          ? groups.map((group) => <ProductGroup key={`${group.product}\0${group.plan ?? ""}`} {...group} />)
-          : <p className="pane-quota__empty">{loading ? "…" : t.noAccounts}</p>}
-      </div>}
+      <label className="pane-quota__filter">
+        <span>{t.sharing.source}</span>
+        <select value={selectedSource} onChange={(event) => {
+          const next = event.target.value;
+          setSourceFilter(next);
+          try { localStorage.setItem("island-pane-quota-source", next); } catch { /* current view still applies */ }
+        }}>
+          <option value="all">{t.sharing.all}</option>
+          <option value="local">{t.local}</option>
+          <option value="shared">{t.sharing.shared}</option>
+          {share.sources.map((source) => <option key={source.id} value={source.id}>{source.label}</option>)}
+        </select>
+      </label>
+      <div className="pane-quota__scroll">
+        {showLocal && enabled && <>
+          {stale && <p className="pane-quota__notice"><WifiOff size={13} aria-hidden="true" />{synced ? t.synced(synced) : t.never}</p>}
+          <div className="pane-quota__grid">
+            {groups.length ? groups.map((group) => <ProductGroup key={`${group.product}\0${group.plan ?? ""}`} sourceId="local" {...group} />)
+              : <p className="pane-quota__empty">{loading ? "…" : t.noAccounts}</p>}
+          </div>
+        </>}
+        {shared.map((source) => {
+          const sourceGroups = groupPaneQuota(source.snapshot?.providers ?? []);
+          const sync = source.lastSuccessfulSync ? dateTime(new Date(source.lastSuccessfulSync).toISOString()) : "";
+          return <section className="pane-quota__source" key={source.id}>
+            <p className="pane-quota__notice">{source.label} · {t.sharing.status[source.status] ?? t.sharing.error}{sync ? ` · ${t.synced(sync)}` : ""}</p>
+            <div className="pane-quota__grid">
+              {sourceGroups.map((group) => <ProductGroup key={`${group.product}\0${group.plan ?? ""}`} sourceId={source.id} {...group} />)}
+            </div>
+          </section>;
+        })}
+        <PaneShareSettings share={share} />
+      </div>
     </section>
   );
 }
