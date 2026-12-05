@@ -1,4 +1,5 @@
 import "../../src/styles/tokens.css";
+import "../../src/styles/fonts.css";
 import "../../src/styles/base.css";
 import "../../src/windows/island/IslandApp.css";
 import "../../src/features/todos/TodoListItem.css";
@@ -100,15 +101,17 @@ async function checkPageButtonLabels() {
     await settleLabels();
   };
 
+  await document.fonts.load("600 15px Geist");
   fixture.style.setProperty("--island-font-scale", "1.25");
   await resize(920);
   await act(async () => setStyle("iconLabel"));
   await settleLabels();
+  const wide = visible();
   check(row().dataset.pageLabelMode === "all" && visiblePages() === "agents,todo,music,clipboard,shelf,translation,qq,authenticator"
-    && visible().every((label) => label.getBoundingClientRect().left >= label.previousElementSibling!.getBoundingClientRect().right
+    && wide.every((label) => label.getBoundingClientRect().left >= label.previousElementSibling!.getBoundingClientRect().right
       && label.getBoundingClientRect().width >= label.querySelector(".page-button-content__text")!.getBoundingClientRect().width - 0.5)
-    && visible()[0].textContent === "AI Agent" && visible()[1].textContent === (en ? "Todo" : "待办") && fits(),
-    "Wide icon-label buttons show all localized names next to their icons");
+    && wide[0].textContent === "AI Agent" && wide[1].textContent === (en ? "Todo" : "待办") && fits(),
+    `Wide icon-label buttons show all localized names next to their icons (${document.documentElement.lang}, ${row().dataset.pageLabelMode}, ${visiblePages()}, ${wide[0]?.textContent}/${wide[1]?.textContent}, fit=${fits()})`);
   check(dot()?.closest("button")?.getAttribute("aria-label")?.includes(en ? "update available" : "有新版本")
     && fixture.querySelector(".dot-button--messages .island-message-button__dot"),
     "Icon-label buttons keep the localized update announcement and the message dot");
