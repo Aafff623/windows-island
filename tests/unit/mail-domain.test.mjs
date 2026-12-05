@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hasQQMailHelp, mailWebUrl } from "../../src/features/messages/mail/mailDomain.ts";
+import { hasQQMailHelp, mailWebUrl, maskMailbox } from "../../src/features/messages/mail/mailDomain.ts";
+
+test("mailbox display conceals at least one prefix character and preserves the domain", () => {
+  assert.equal(maskMailbox("1234567890@qq.com"), "12•••90@qq.com");
+  assert.equal(maskMailbox("demo@qq.com"), "d•••@qq.com");
+  assert.equal(maskMailbox("ab@example.com"), "•••@example.com");
+  assert.equal(maskMailbox("bad input"), "•••");
+});
 
 test("the webmail link follows the mailbox domain and falls back to QQ Mail", () => {
   assert.equal(mailWebUrl("x@163.com"), "https://mail.163.com/");

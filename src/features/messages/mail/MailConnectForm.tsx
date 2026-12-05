@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, CircleHelp, LoaderCircle } from "lucide-react";
 import { useTranslation } from "../../../i18n";
-import { hasQQMailHelp } from "./mailDomain";
+import { hasQQMailHelp, maskMailbox } from "./mailDomain";
 import "./MailSettings.css";
 
 /**
@@ -33,7 +33,10 @@ export function MailConnectForm({ reauthorizing, busy, onConnect, onHelp, onCanc
     }}>
       <label className="mail-settings__row">
         <span>{t.mail.email}</span>
-        <input type="email" autoComplete="username" placeholder={t.mail.emailPlaceholder} required maxLength={80} value={email} disabled={busy || reauthorizing !== null} onChange={(event) => setEmail(event.currentTarget.value)} />
+        {reauthorizing
+          ? <input type="text" value={maskMailbox(reauthorizing)} disabled />
+          : <input type="email" autoComplete="username" placeholder={t.mail.emailPlaceholder} required maxLength={80}
+              value={email} disabled={busy} onChange={(event) => setEmail(event.currentTarget.value)} />}
       </label>
       <label className="mail-settings__row">
         <span>{t.mail.authorizationCode}</span>

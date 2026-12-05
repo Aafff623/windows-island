@@ -198,12 +198,15 @@ if (!automated) {
 
     await openPage("messages");
     const rows = () => [...document.querySelectorAll<HTMLElement>(".mail-settings__account")];
-    check(rows().length === 2 && rows()[0].textContent?.includes("demo@qq.com"), "The mail page lists every mailbox");
+    check(rows().length === 2 && rows()[0].textContent?.includes("d•••@qq.com")
+      && rows().every((row) => !/demo@qq\.com|louis@163\.com/.test(row.outerHTML)), "The mail page lists every mailbox with masked labels and actions");
     const rowButton = (row: number, text: string) => [...rows()[row].querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.includes(text));
     await act(async () => { rowButton(1, "重新授权")!.click(); });
     const formEmail = () => element<HTMLInputElement>(".mail-settings__form input[type='email']");
-    check(formEmail().value === "louis@163.com" && formEmail().disabled && !document.querySelector(".mail-settings__form input[type='text']"),
-      "Re-authorizing fixes the address and hides the server field");
+    const fixedAccount = element<HTMLInputElement>(".mail-settings__form input[type='text']");
+    check(fixedAccount.value === "lo•••is@163.com" && fixedAccount.disabled
+      && document.querySelectorAll(".mail-settings__form input").length === 2
+      && !document.body.textContent?.includes("louis@163.com"), "Re-authorizing keeps the address masked and hides the server field");
     await act(async () => { [...document.querySelectorAll<HTMLButtonElement>(".mail-settings__form button")].find((button) => button.textContent === "取消")!.click(); });
     await act(async () => { rowButton(0, "断开")!.click(); });
     check(!mailCalls.some((call) => call.command === "disconnect_qq_mail") && document.querySelector(".mail-settings__confirm"), "The first disconnect click only asks for confirmation");

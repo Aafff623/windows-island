@@ -3,6 +3,15 @@
 
 const QQ_DOMAINS = new Set(["qq.com", "foxmail.com", "vip.qq.com"]);
 
+export function maskMailbox(email: string) {
+  const at = email.lastIndexOf("@");
+  if (at < 1) return "•••";
+  const prefix = Array.from(email.slice(0, at));
+  const first = prefix.length > 4 ? prefix.slice(0, 2).join("") : prefix.length > 2 ? prefix[0] : "";
+  const last = prefix.length > 4 ? prefix.slice(-2).join("") : "";
+  return `${first}•••${last}${email.slice(at)}`;
+}
+
 function domainOf(email: string | null | undefined): string | null {
   const domain = email?.trim().toLowerCase().split("@")[1];
   return domain && /^[a-z0-9.-]+\.[a-z0-9-]+$/.test(domain) ? domain : null;

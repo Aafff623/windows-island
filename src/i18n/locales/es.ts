@@ -173,6 +173,8 @@ const es: Translations = {
     imapHost: "servidor IMAP",
     imapHostPlaceholder: "Opcional, imap.<dominio>; agregue: puerto si es necesario",
     accounts: "Buzones",
+    moreAccounts: (count) => `Más buzones (${count})`,
+    syncedToday: "Sincronizado hoy",
     accountsTitle: "Buzones",
     accountsHint: "Cada buzón tiene su propia conexión en segundo plano; El panel de correo de la isla muestra una pestaña cada uno. Los códigos de autorización se guardan en el Administrador de credenciales de Windows y se eliminan al desconectarse.",
     addTitle: "Agregar un buzón",

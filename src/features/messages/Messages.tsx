@@ -138,9 +138,7 @@ export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegr
     </div>
   );
 
-  if (source === "qqMail") return <MailPanel controller={qqMail} navigation={navigation} onOpenSettings={onOpenMailSettings}
-    sourceHealth={<div className="message-source-health" role="status"><span className="message-source-health__badge"
-      data-live={qqMail.snapshot.status === "connected"}>{t.mail.status[qqMail.snapshot.status]}</span></div>} />;
+  if (source === "qqMail") return <MailPanel controller={qqMail} navigation={navigation} onOpenSettings={onOpenMailSettings} />;
   const current = receiver[source];
   const sourceHealth = current && <MessageClientHealth key={source} source={source} refresh={refresh}
     running={running[source]} receiverLabel={current.label} receiverReady={current.ready} />;

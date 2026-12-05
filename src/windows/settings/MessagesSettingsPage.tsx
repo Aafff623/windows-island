@@ -14,6 +14,7 @@ import type { IslandSettings } from "../../features/appearance/types";
 import { MailAccountList } from "../../features/messages/mail/MailAccountList";
 import { MailConnectForm } from "../../features/messages/mail/MailConnectForm";
 import { MAX_MAIL_ACCOUNTS } from "../../features/messages/mail/mailAccounts";
+import { maskMailbox } from "../../features/messages/mail/mailDomain";
 import { loadMailAccounts } from "../../features/messages/mail/storage";
 import { useMailAccounts } from "../../features/messages/mail/useMailAccounts";
 import { MessageSourceIcon } from "../../features/messages/MessageSourceIcon";
@@ -188,7 +189,7 @@ function MailGroups({ settings, onSettingsChange }: { settings: IslandSettings; 
         )}
       </SettingsGroup>
       {settings.mailEnabled && (
-        <SettingsGroup title={target ? t.mail.reauthorizeTitle(target) : t.mail.addTitle} footer={full && !target ? t.mail.limitReached(MAX_MAIL_ACCOUNTS) : undefined}>
+        <SettingsGroup title={target ? t.mail.reauthorizeTitle(maskMailbox(target)) : t.mail.addTitle} footer={full && !target ? t.mail.limitReached(MAX_MAIL_ACCOUNTS) : undefined}>
           {full && !target ? null : (
             <div className="messages-settings__connect">
               <MailConnectForm

@@ -31,6 +31,7 @@ export const PAGES = [
   ...[1, 1.25, 1.5, 2].flatMap((dpr) => [
   ]),
   "mail-reader.html?run=1",
+  "mail-accounts-layout.html",
   "mail-reader.html?run=1&features=enabled",
   "message-clear.html",
   "message-clear.html?lang=en",

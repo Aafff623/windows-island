@@ -1,5 +1,6 @@
 import { Sparkles } from "lucide-react";
 import { useTranslation } from "../../../i18n";
+import { SelectControl } from "../../../components/controls/SelectControl";
 import { MAIL_RANGES, type MailRange } from "./mailTriage";
 import type { MailController } from "./useMail";
 
@@ -11,11 +12,14 @@ export function MailTriageBar({ range, onRange, triage }: {
   const t = useTranslation().mail.triage;
   return (
     <div className="qq-mail-filters">
-      <div className="qq-mail-filters__ranges" role="group" aria-label={t.range}>
-        {MAIL_RANGES.map((value) => <button key={value} type="button" aria-pressed={value === range} onClick={() => onRange(value)}>{t.ranges[value]}</button>)}
+      <div className="qq-mail-filters__ranges">
+        <SelectControl value={range} onChange={onRange} ariaLabel={t.range}
+          options={MAIL_RANGES.map((value) => ({ value, label: t.ranges[value] }))} />
       </div>
       <details className="qq-mail-filters__triage">
-        <summary data-active={triage.active}><Sparkles size={13} aria-hidden="true" />{t.assistant}</summary>
+        <summary data-active={triage.active} aria-label={t.assistant} title={t.assistant}>
+          <Sparkles size={13} aria-hidden="true" /><span>{t.assistant}</span>
+        </summary>
         <div className="qq-mail-filters__popover">
           {triage.providerLabel ? (
             <>

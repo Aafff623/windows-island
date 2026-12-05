@@ -173,6 +173,8 @@ const ja: Translations = {
     imapHost: "IMAPサーバー",
     imapHostPlaceholder: "オプション、imap.<ドメイン>;必要に応じて :port を追加します",
     accounts: "メールボックス",
+    moreAccounts: (count) => `その他のメールボックス（${count}）`,
+    syncedToday: "本日同期済み",
     accountsTitle: "メールボックス",
     accountsHint: "各メールボックスには独自のバックグラウンド接続があります。アイランドのメールパネルにはそれぞれ 1 つのタブが表示されます。認証コードは Windows 資格情報マネージャーに保持され、切断時に削除されます。",
     addTitle: "メールボックスを追加する",

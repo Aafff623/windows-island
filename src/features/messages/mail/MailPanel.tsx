@@ -80,10 +80,9 @@ function formatMailTime(time: number, locale: string) {
   return new Date(time).toLocaleString(locale, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-export function MailPanel({ controller, navigation, sourceHealth, onRead, onBack, onOpenSettings }: {
+export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettings }: {
   controller: MailController;
   navigation: ReactNode;
-  sourceHealth?: ReactNode;
   /** Opens the mail settings page, where mailboxes are added and re-authorized. */
   onOpenSettings?: () => void;
   onRead?: (message: MailMessage) => void;
@@ -189,9 +188,13 @@ export function MailPanel({ controller, navigation, sourceHealth, onRead, onBack
           {snapshot.configured && <button className="icon-button" type="button" aria-label={t.mail.refreshLabel} disabled={busy || snapshot.syncing || !snapshot.enabled || snapshot.status === "authRequired"} onClick={() => void refresh()}><RefreshCw size={16} strokeWidth={1.8} className={snapshot.syncing ? "qq-mail-spinning" : undefined} /></button>}
         </div>
       </header>
-      {mailboxes.length > 0 && <MailAccountTabs mailboxes={mailboxes} selected={snapshot.email} busy={busy} unreadCount={controller.recentUnread}
-        onSelect={(email) => { setShowPromotions(false); selectMailbox(email); }} onAdd={onOpenSettings} />}
-      {sourceHealth}
+      {mailboxes.length > 0 && <MailAccountTabs mailboxes={mailboxes} selected={snapshot} busy={busy} unreadCount={controller.recentUnread}
+        onSelect={(email) => { setShowPromotions(false); selectMailbox(email); }} onAdd={onOpenSettings}
+        controls={snapshot.status !== "authRequired" && <MailTriageBar range={range} triage={controller.triage} onRange={(value) => {
+          setRange(value);
+          setShowPromotions(false);
+          if (listRef.current) listRef.current.scrollTop = 0;
+        }} />} />}
       {error && <p className="qq-panel__error" role="alert">{error}</p>}
       {mailboxes.length === 0 ? (
         <div className="qq-panel__empty qq-mail-setup" role="status">
@@ -206,12 +209,6 @@ export function MailPanel({ controller, navigation, sourceHealth, onRead, onBack
           {onOpenSettings && <button className="message-action" type="button" onClick={onOpenSettings}><Settings2 size={14} strokeWidth={1.8} />{t.mail.reauthorizeInSettings}</button>}
         </div>
       ) : (
-        <>
-          <MailTriageBar range={range} triage={controller.triage} onRange={(value) => {
-            setRange(value);
-            setShowPromotions(false);
-            if (listRef.current) listRef.current.scrollTop = 0;
-          }} />
           <div className="qq-panel__list qq-mail-list" ref={listRef} onScroll={(event) => { listScroll.current = event.currentTarget.scrollTop; }}
             aria-label={t.mail.inbox} aria-busy={snapshot.syncing}>
             {visibleItems.length === 0 && promotion.length === 0 && <div className="qq-panel__empty" role="status">
@@ -229,7 +226,6 @@ export function MailPanel({ controller, navigation, sourceHealth, onRead, onBack
               {showPromotions && <div role="list" aria-label={t.mail.triage.groups.promotion}>{promotion.map(displayItem)}</div>}
             </section>}
           </div>
-        </>
       )}
     </section>
   );

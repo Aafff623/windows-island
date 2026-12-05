@@ -39,6 +39,8 @@ export type MailText = {
   imapHost: string;
   imapHostPlaceholder: string;
   accounts: string;
+  moreAccounts: (count: number) => string;
+  syncedToday: string;
   accountsTitle: string;
   accountsHint: string;
   addTitle: string;
@@ -126,6 +128,8 @@ export const zhCN: MailText = {
   imapHost: "IMAP 服务器",
   imapHostPlaceholder: "可留空，默认 imap.域名；需要时加端口，如 :9993",
   accounts: "邮箱账户",
+  moreAccounts: (count) => `更多邮箱（${count}）`,
+  syncedToday: "今天已同步",
   accountsTitle: "邮箱账户",
   accountsHint: "每个邮箱有独立的后台连接，岛上的邮箱面板按标签切换。授权码保存在 Windows 凭据管理器，断开时一并删除。",
   addTitle: "添加邮箱",
@@ -213,6 +217,8 @@ export const en: MailText = {
   imapHost: "IMAP server",
   imapHostPlaceholder: "Optional, imap.<domain>; add :port if needed",
   accounts: "Mailboxes",
+  moreAccounts: (count) => `More mailboxes (${count})`,
+  syncedToday: "Synced today",
   accountsTitle: "Mailboxes",
   accountsHint: "Each mailbox has its own background connection; the island's mail panel shows one tab each. Authorization codes are kept in Windows Credential Manager and removed on disconnect.",
   addTitle: "Add a mailbox",

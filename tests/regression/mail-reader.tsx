@@ -319,9 +319,19 @@ try {
     check(!mail!.preview && !calls.some(({ command }) => command === "start_ai_stream"), "默认仅本机分流，普通或广告新信不弹出");
     await click("推广与低优先级 · 1");
     check(mailRow(promotion.id), "展开后仍然能查看折叠的推广邮件");
-    await click("全部已同步");
-    check(mailRow(oldMail.id) && !mailRow(promotion.id), "切换时间范围可找更早的已同步邮件");
-    await click("近 7 天");
+    const rangeButton = document.querySelector<HTMLButtonElement>('.qq-mail-filters__ranges button')!;
+    const rangeKey = (key: string) => act(async () => {
+      rangeButton.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    });
+    await act(async () => { rangeButton.focus(); });
+    await rangeKey("Enter");
+    await rangeKey("End");
+    await rangeKey("Enter");
+    check(mailRow(oldMail.id) && !mailRow(promotion.id),
+      `切换时间范围可找更早的已同步邮件（${document.querySelector(".qq-mail-filters__ranges button")?.textContent}，旧邮件：${Boolean(mailRow(oldMail.id))}，推广：${Boolean(mailRow(promotion.id))}）`);
+    await rangeKey("Enter");
+    await rangeKey("ArrowUp");
+    await rangeKey("Enter");
     await act(async () => { document.querySelector<HTMLElement>(".qq-mail-filters__triage summary")?.click(); });
     await click("开启 AI 分拣");
     const lastStream = () => calls.filter(({ command }) => command === "start_ai_stream").pop();

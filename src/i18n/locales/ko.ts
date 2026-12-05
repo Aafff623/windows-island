@@ -173,6 +173,8 @@ const ko: Translations = {
     imapHost: "IMAP 서버",
     imapHostPlaceholder: "선택사항, imap.<도메인>; 필요한 경우 :port 추가",
     accounts: "사서함",
+    moreAccounts: (count) => `메일함 더 보기 (${count})`,
+    syncedToday: "오늘 동기화됨",
     accountsTitle: "사서함",
     accountsHint: "각 사서함에는 자체 백그라운드 연결이 있습니다. 섬의 메일 패널에는 각각 하나의 탭이 표시됩니다. 인증 코드는 Windows 자격 증명 관리자에 보관되며 연결이 끊어지면 제거됩니다.",
     addTitle: "사서함 추가",
