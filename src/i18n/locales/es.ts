@@ -614,6 +614,29 @@ const es: Translations = {
       balanceHint: (balance) => `Saldo · ${balance}`,
       rings: (label, windows) => [label, ...windows].join("; "),
     },
+    paneQuota: {
+      enableLocal: "Leer Pane local",
+      sharing: paneSharingEn,
+      tabSessions: "Sesiones",
+      tabQuota: "Cuota",
+      title: "Cuota de Pane",
+      refresh: "Actualizar cuota de Pane",
+      local: "Este PC",
+      live: "En línea",
+      cached: "Copia sin conexión",
+      unavailable: "Pane no está en ejecución",
+      incompatible: "El contrato de Pane no es compatible",
+      observed: (time) => `Leído ${time}`,
+      synced: (time) => `Última sincronización ${time}`,
+      never: "Nunca sincronizado",
+      account: "Cuenta",
+      used: (value) => `${value} usado`,
+      remaining: (value) => `${value} restante`,
+      resetAt: (time) => `Se restablece ${time}`,
+      estimated: "Estimado",
+      noAccounts: "Pane aún no tiene cuota disponible",
+      noResources: "Esta cuenta no tiene cuota estructurada",
+    },
     approval: {
       label: (tool) => `Quiere utilizar ${tool}`,
       more: (count) => `${count} más`,
@@ -2275,3 +2298,4 @@ const es: Translations = {
 };
 
 export default es;
+import { paneSharingEn } from "../sections/agent.ts";

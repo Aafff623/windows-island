@@ -33,6 +33,8 @@ pub(crate) mod kimi_usage;
 mod local_agent_files;
 mod magpie;
 mod markers;
+pub(crate) mod pane_quota;
+pub(crate) mod pane_share;
 mod notifications;
 mod orca;
 pub(crate) mod presence;
@@ -568,6 +570,10 @@ macro_rules! tauri_commands {
             crate::agent_status::relay_accounts::delete_relay_account,
             crate::agent_status::zcode_usage::get_zcode_usage,
             crate::agent_status::antigravity_quota::get_antigravity_usage,
+            crate::agent_status::pane_quota::get_pane_quota,
+            crate::agent_status::pane_share::get_pane_shares,
+            crate::agent_status::pane_share::add_pane_share,
+            crate::agent_status::pane_share::remove_pane_share,
             crate::agent_status::zcode_api_key::get_zcode_api_key_settings,
             crate::agent_status::zcode_api_key::save_zcode_api_key_settings,
             crate::agent_status::zcode_api_key::clear_zcode_api_key,

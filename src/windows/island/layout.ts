@@ -95,6 +95,7 @@ export function getTodoVisualRows(todoList: TodoItem[]) {
 
 // Header, list top padding and the corner reserve at the largest panel radius.
 const AGENT_PAGE_CHROME_HEIGHT = 126;
+// Session/quota switch above the Agent page content.
 // Each view's row and the gap below it: the tallest flat row (78, a two-line reply in
 // AgentSessionsPanel.css; shorter replies and folded rows leave room for more sessions), a card
 // (62) or a compact row (34) in AgentSessionCard.css. Keep in step with those files.

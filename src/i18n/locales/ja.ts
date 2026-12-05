@@ -614,6 +614,29 @@ const ja: Translations = {
       balanceHint: (balance) => `バランス・${balance}`,
       rings: (label, windows) => [label, ...windows].join("; "),
     },
+    paneQuota: {
+      enableLocal: "ローカルの Pane を読み取る",
+      sharing: paneSharingEn,
+      tabSessions: "セッション",
+      tabQuota: "クォータ",
+      title: "Pane クォータ",
+      refresh: "Pane クォータを更新",
+      local: "この PC",
+      live: "オンライン",
+      cached: "オフラインスナップショット",
+      unavailable: "Pane が実行されていません",
+      incompatible: "Pane の契約に互換性がありません",
+      observed: (time) => `取得 ${time}`,
+      synced: (time) => `最終同期 ${time}`,
+      never: "同期履歴なし",
+      account: "アカウント",
+      used: (value) => `${value} 使用`,
+      remaining: (value) => `残り ${value}`,
+      resetAt: (time) => `${time} にリセット`,
+      estimated: "推定",
+      noAccounts: "Pane に利用可能なクォータがありません",
+      noResources: "このアカウントには表示できる構造化クォータがありません",
+    },
     approval: {
       label: (tool) => `${tool}を使用したい`,
       more: (count) => `他 ${count} 件`,
@@ -2275,3 +2298,4 @@ const ja: Translations = {
 };
 
 export default ja;
+import { paneSharingEn } from "../sections/agent.ts";

@@ -10,6 +10,7 @@ const TRANSLATION_EXPANDED_ISLAND_HEIGHT = 490;
 const AUTHENTICATOR_EXPANDED_ISLAND_HEIGHT = 390;
 const TODO_LINEAR_EXPANDED_ISLAND_HEIGHT = 430;
 const AGENT_PROVIDER_GROUP_HEIGHT = 32;
+const AGENT_PAGE_SWITCH_HEIGHT = 28;
 // Settings fit their open page (useSettingsPageHeight): the island's padding, header and gap
 // around it, between a floor that keeps short pages from looking cramped and about the tallest
 // island the window allows, past which the page scrolls. The fallback before the first measure.
@@ -127,6 +128,6 @@ export function getExpandedIslandHeight({
       : page === "agents"
         ? agentAlertRowHeight !== undefined
           ? getAgentAlertExpandedHeight(agentAlertRowHeight)
-          : getAgentPageExpandedHeight(agentVisibleRows, showAgentRings, agentSessionView, fontScale) + AGENT_PROVIDER_GROUP_HEIGHT
+          : getAgentPageExpandedHeight(agentVisibleRows, showAgentRings, agentSessionView, fontScale) + AGENT_PROVIDER_GROUP_HEIGHT + AGENT_PAGE_SWITCH_HEIGHT
       : Math.min(messagePanelHeight(messageSource, isReadingMail), maxPanelHeight);
 }
