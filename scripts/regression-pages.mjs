@@ -19,6 +19,7 @@ export const PAGES = [
   "agent-sounds.html",
   "agent-approvals.html",
   "agent-dsh.html?test=1",
+  "pane-quota.html",
   "agent-sessions.html?test=1",
   "agent-sessions.html?test=1&features=enabled",
   "collapsed-message-animation.html?test=1",

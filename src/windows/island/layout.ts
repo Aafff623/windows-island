@@ -95,6 +95,8 @@ export function getTodoVisualRows(todoList: TodoItem[]) {
 
 // Header, list top padding and the corner reserve at the largest panel radius.
 const AGENT_PAGE_CHROME_HEIGHT = 126;
+// Session/quota switch above the Agent page content.
+const AGENT_PAGE_SWITCH_HEIGHT = 28;
 // Each view's row and the gap below it: the tallest flat row (78, a two-line reply in
 // AgentSessionsPanel.css; shorter replies and folded rows leave room for more sessions), a card
 // (62) or a compact row (34) in AgentSessionCard.css. Keep in step with those files.
@@ -114,7 +116,7 @@ export function getAgentPageExpandedHeight(rows: number, usageLines: number | bo
   const { height, gap } = AGENT_ROWS[view];
   // List rows can have a title and two lines of reply. Reserve the extra leading for larger text.
   const textGrowth = view === "list" ? Math.ceil(60 * Math.max(0, fontScale - 1)) : 0;
-  return AGENT_PAGE_CHROME_HEIGHT + Number(usageLines) * AGENT_USAGE_HEIGHT + rows * (height + gap + textGrowth) - gap;
+  return AGENT_PAGE_CHROME_HEIGHT + AGENT_PAGE_SWITCH_HEIGHT + Number(usageLines) * AGENT_USAGE_HEIGHT + rows * (height + gap + textGrowth) - gap;
 }
 
 /** Expanded height around an alert's one-session card, whose row measured `rowHeight`. */

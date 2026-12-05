@@ -1,0 +1,6 @@
+.agent-page { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+.agent-page__switch { display: flex; align-self: flex-start; gap: 2px; padding: 2px; margin: 0 0 5px; border-radius: 8px; background: rgba(127, 127, 127, .1); }
+.agent-page__switch button { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border: 0; border-radius: 6px; background: transparent; color: rgba(var(--island-page-ink-rgb, var(--island-ink-rgb, 241, 240, 246)), .52); font: inherit; font-size: calc(10px * var(--island-font-scale, 1)); cursor: pointer; }
+.agent-page__switch button[aria-selected="true"] { background: rgba(127, 127, 127, .16); color: rgba(var(--island-page-ink-rgb, var(--island-ink-rgb, 241, 240, 246)), .94); }
+.agent-page__switch button:focus-visible { outline: 1px solid currentColor; outline-offset: 1px; }
+.agent-page__body { flex: 1; min-height: 0; }

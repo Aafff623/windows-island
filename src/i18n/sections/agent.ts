@@ -108,6 +108,27 @@ export type AgentText = {
     /** The rings' accessible name: the agent's usage, then each window's summary. */
     rings: (label: string, windows: string[]) => string;
   };
+  paneQuota: {
+    tabSessions: string;
+    tabQuota: string;
+    title: string;
+    refresh: string;
+    local: string;
+    live: string;
+    cached: string;
+    unavailable: string;
+    incompatible: string;
+    observed: (time: string) => string;
+    synced: (time: string) => string;
+    never: string;
+    account: string;
+    used: (value: string) => string;
+    remaining: (value: string) => string;
+    resetAt: (time: string) => string;
+    estimated: string;
+    noAccounts: string;
+    noResources: string;
+  };
   /** The card for a permission request an agent waits on (roadmap B6 phase 2). */
   approval: {
     label: (tool: string) => string;
@@ -260,6 +281,27 @@ export const zhCN: AgentText = {
     balanceHint: (balance) => `余额 · ${balance}`,
     rings: (label, windows) => [label, ...windows].join("；"),
   },
+  paneQuota: {
+    tabSessions: "会话",
+    tabQuota: "额度",
+    title: "Pane 额度",
+    refresh: "刷新 Pane 额度",
+    local: "本机",
+    live: "在线",
+    cached: "离线快照",
+    unavailable: "Pane 未运行",
+    incompatible: "Pane 契约不兼容",
+    observed: (time) => `采集 ${time}`,
+    synced: (time) => `最后同步 ${time}`,
+    never: "尚未成功同步",
+    account: "账号",
+    used: (value) => `已用 ${value}`,
+    remaining: (value) => `剩余 ${value}`,
+    resetAt: (time) => `${time} 重置`,
+    estimated: "估算",
+    noAccounts: "Pane 中还没有可用额度",
+    noResources: "此账号没有可展示的结构化额度",
+  },
   approval: {
     label: (tool) => `请求使用 ${tool}`,
     more: (count) => `还有 ${count} 个`,
@@ -409,6 +451,27 @@ export const en: AgentText = {
     ringUnknown: (window) => `${window} · Unavailable`,
     balanceHint: (balance) => `Balance · ${balance}`,
     rings: (label, windows) => [label, ...windows].join("; "),
+  },
+  paneQuota: {
+    tabSessions: "Sessions",
+    tabQuota: "Quota",
+    title: "Pane quota",
+    refresh: "Refresh Pane quota",
+    local: "This PC",
+    live: "Live",
+    cached: "Offline snapshot",
+    unavailable: "Pane is not running",
+    incompatible: "Pane contract is incompatible",
+    observed: (time) => `Observed ${time}`,
+    synced: (time) => `Last sync ${time}`,
+    never: "Never synced",
+    account: "Account",
+    used: (value) => `${value} used`,
+    remaining: (value) => `${value} remaining`,
+    resetAt: (time) => `Resets ${time}`,
+    estimated: "Estimated",
+    noAccounts: "Pane has no available quota yet",
+    noResources: "This account has no structured quota to show",
   },
   approval: {
     label: (tool) => `Wants to use ${tool}`,
