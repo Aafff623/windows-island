@@ -5,7 +5,7 @@ pub(crate) mod tunnel;
 
 use std::{
     io::Read,
-    sync::OnceLock,
+    sync::{Mutex, OnceLock},
     time::Duration,
 };
 
@@ -17,9 +17,13 @@ use config::NetworkSettings;
 use resolve::PublicProxy;
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
+static LAST_RESOLUTION: Mutex<Option<resolve::Resolution>> = Mutex::new(None);
 
 pub(crate) fn init(app: &AppHandle) {
     let _ = APP.set(app.clone());
+    if let Ok(mut previous) = LAST_RESOLUTION.lock() {
+        *previous = config::load(app).and_then(|settings| resolve::resolve(&settings)).ok();
+    }
 }
 
 pub(crate) fn builder() -> Result<reqwest::ClientBuilder, String> {
@@ -64,9 +68,13 @@ pub struct NetworkStatus {
 }
 
 fn status() -> Result<NetworkStatus, String> {
+    let mut previous = LAST_RESOLUTION.lock().map_err(|_| "network:unavailable")?;
     let app = APP.get().ok_or("network:unavailable")?;
     let settings = config::load(app)?;
     let resolution = resolve::resolve(&settings)?;
+    if previous.as_ref().is_some_and(|old| old.routing_differs(&resolution)) {
+        crate::mail::reconnect_for_network();
+    }
     let mut warnings = resolution.warnings.clone();
     let has_password = match config::read_password(&settings) {
         Ok(password) => password.is_some(),
@@ -78,14 +86,16 @@ fn status() -> Result<NetworkStatus, String> {
     if settings.mode == config::NetworkMode::Custom && !settings.username.is_empty() && !has_password {
         warnings.push("passwordMissing");
     }
-    Ok(NetworkStatus {
+    let status = NetworkStatus {
         settings,
         source: resolution.source,
         proxy: resolution.proxy.as_ref().map(resolve::EffectiveProxy::public),
-        bypass: resolution.bypass,
+        bypass: resolution.bypass.clone(),
         has_password,
         warnings,
-    })
+    };
+    *previous = Some(resolution);
+    Ok(status)
 }
 
 #[tauri::command]
