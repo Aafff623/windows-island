@@ -2,9 +2,12 @@
 //! provider authentication and quota collection; this module only reads its
 //! loopback endpoint and persists the last validated response.
 
+use chrono::DateTime;
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::HashSet,
     fs,
+    io::Read,
     path::{Path, PathBuf},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
@@ -80,7 +83,9 @@ struct Cached {
 fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0, |elapsed| i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX))
+        .map_or(0, |elapsed| {
+            i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX)
+        })
 }
 
 fn cache_path(app: &AppHandle) -> Result<PathBuf, String> {
@@ -91,11 +96,18 @@ fn cache_path(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 fn read_cache(path: &Path) -> Option<Cached> {
-    let body = fs::read(path).ok()?;
-    if body.len() > MAX_BODY {
+    let mut body = Vec::new();
+    fs::File::open(path)
+        .ok()?
+        .take((MAX_BODY + 1024) as u64)
+        .read_to_end(&mut body)
+        .ok()?;
+    if body.len() >= MAX_BODY + 1024 {
         return None;
     }
-    serde_json::from_slice(&body).ok()
+    let cached: Cached = serde_json::from_slice(&body).ok()?;
+    (cached.synced_at > 0 && cached.synced_at <= 8_640_000_000_000_000 && valid(&cached.snapshot))
+        .then_some(cached)
 }
 
 fn write_cache(path: &Path, cached: &Cached) -> Result<(), String> {
@@ -103,9 +115,10 @@ fn write_cache(path: &Path, cached: &Cached) -> Result<(), String> {
         .parent()
         .ok_or_else(|| "Pane quota cache has no parent".to_string())?;
     fs::create_dir_all(parent).map_err(|error| format!("create Pane quota cache dir: {error}"))?;
-    let body = serde_json::to_vec(cached).map_err(|error| format!("encode Pane quota cache: {error}"))?;
-    let mut temporary =
-        tempfile::NamedTempFile::new_in(parent).map_err(|error| format!("stage Pane quota cache: {error}"))?;
+    let body =
+        serde_json::to_vec(cached).map_err(|error| format!("encode Pane quota cache: {error}"))?;
+    let mut temporary = tempfile::NamedTempFile::new_in(parent)
+        .map_err(|error| format!("stage Pane quota cache: {error}"))?;
     std::io::Write::write_all(&mut temporary, &body)
         .map_err(|error| format!("write Pane quota cache: {error}"))?;
     temporary
@@ -114,19 +127,47 @@ fn write_cache(path: &Path, cached: &Cached) -> Result<(), String> {
         .map_err(|error| format!("replace Pane quota cache: {}", error.error))
 }
 
+fn valid_id(value: &str, prefix: &str) -> bool {
+    value.strip_prefix(prefix).is_some_and(|suffix| {
+        suffix.len() == 16
+            && suffix
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    })
+}
+
+fn valid_time(value: Option<&str>) -> bool {
+    value.is_none_or(|value| DateTime::parse_from_rfc3339(value).is_ok())
+}
+
 fn valid(payload: &PaneQuota) -> bool {
+    let mut accounts = HashSet::new();
+    let mut providers = HashSet::new();
     payload.schema == SCHEMA
+        && valid_time(Some(&payload.generated_at))
         && payload.providers.len() <= 256
         && payload.errors.len() <= 256
         && payload.providers.iter().all(|provider| {
-            provider.provider_id.starts_with("provider_")
-                && provider.account_key.starts_with("account_")
+            let mut resources = HashSet::new();
+            valid_id(&provider.provider_id, "provider_")
+                && valid_id(&provider.account_key, "account_")
+                && accounts.insert(&provider.account_key)
+                && providers.insert(&provider.provider_id)
+                && valid_time(provider.observed_at.as_deref())
+                && matches!(provider.cache_state.as_str(), "live" | "stale" | "unknown")
                 && provider.resources.len() <= 128
                 && provider.resources.iter().all(|resource| {
-                    resource.resource_id.starts_with("res_")
+                    valid_id(&resource.resource_id, "res_")
+                        && resources.insert(&resource.resource_id)
                         && !resource.label.is_empty()
                         && matches!(resource.kind.as_str(), "consumption" | "balance")
                         && !resource.unit.is_empty()
+                        && valid_time(resource.observed_at.as_deref())
+                        && valid_time(resource.resets_at.as_deref())
+                        && resource.window_seconds.is_none_or(|seconds| seconds >= 0)
+                        && resource
+                            .utilization
+                            .is_none_or(|ratio| (0.0..=1.0).contains(&ratio))
                 })
         })
 }
@@ -138,11 +179,21 @@ async fn fetch() -> Result<PaneQuota, &'static str> {
         .timeout(TIMEOUT)
         .build()
         .map_err(|_| "unavailable")?;
-    let response = client.get(ENDPOINT).send().await.map_err(|_| "unavailable")?;
+    let response = client
+        .get(ENDPOINT)
+        .send()
+        .await
+        .map_err(|_| "unavailable")?;
+    if response.status() == reqwest::StatusCode::NOT_FOUND || response.status().is_redirection() {
+        return Err("incompatible");
+    }
     if !response.status().is_success() {
         return Err("unavailable");
     }
-    if response.content_length().is_some_and(|length| length > MAX_BODY as u64) {
+    if response
+        .content_length()
+        .is_some_and(|length| length > MAX_BODY as u64)
+    {
         return Err("incompatible");
     }
     let mut body = Vec::new();
@@ -239,6 +290,10 @@ mod tests {
         let mut empty_unit = payload();
         empty_unit.providers[0].resources[0].unit.clear();
         assert!(!valid(&empty_unit));
+        let mut duplicates = payload();
+        let repeated = duplicates.providers[0].resources[0].clone();
+        duplicates.providers[0].resources.push(repeated);
+        assert!(!valid(&duplicates));
     }
 
     #[test]
@@ -256,6 +311,10 @@ mod tests {
             read.snapshot.providers[0].observed_at.as_deref(),
             Some("2026-12-05T07:59:30Z")
         );
+        let mut invalid = cached;
+        invalid.snapshot.generated_at = "invalid".into();
+        write_cache(&path, &invalid).expect("write");
+        assert!(read_cache(&path).is_none());
     }
 
     #[test]

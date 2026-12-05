@@ -109,6 +109,7 @@ export type AgentText = {
     rings: (label: string, windows: string[]) => string;
   };
   paneQuota: {
+    enableLocal: string;
     tabSessions: string;
     tabQuota: string;
     title: string;
@@ -282,6 +283,7 @@ export const zhCN: AgentText = {
     rings: (label, windows) => [label, ...windows].join("；"),
   },
   paneQuota: {
+    enableLocal: "读取本机 Pane",
     tabSessions: "会话",
     tabQuota: "额度",
     title: "Pane 额度",
@@ -453,6 +455,7 @@ export const en: AgentText = {
     rings: (label, windows) => [label, ...windows].join("; "),
   },
   paneQuota: {
+    enableLocal: "Read local Pane",
     tabSessions: "Sessions",
     tabQuota: "Quota",
     title: "Pane quota",

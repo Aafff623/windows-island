@@ -16,6 +16,7 @@ const NO_QUOTA_RINGS: readonly AgentQuotaSource[] = [];
  * and Codex's usage limits for the Agent page.
  */
 export function useIslandAgents(settings: IslandSettings) {
+  const paneQuota = usePaneQuota(settings.agentStatusEnabled);
   const agentStatus = useAgentStatus(settings.agentStatusEnabled);
   const sessions = useIslandAgentSessions(settings);
   const others = agentStatus.others;
@@ -74,5 +75,6 @@ export function useIslandAgents(settings: IslandSettings) {
     readAt: usages.readAt,
   }), [usages.claude, usages.codex, usages.dsh, usages.kimi, usages.zcode, usages.antigravity, usages.readAt, claudeCode, codex, dsh, kimiCode, zcode, antigravity, workbuddyUsage, watchesWorkbuddy]);
 
-  return { agentStatus, ...sessions, agentSession, runningAgents, agentUsages, alertUsages };
+  return { agentStatus, ...sessions, agentSession, runningAgents, agentUsages, alertUsages, paneQuota };
 }
+import { usePaneQuota } from "../../features/agent-status/usePaneQuota";

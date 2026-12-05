@@ -1,43 +1,69 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getPaneQuota, type PaneQuotaState } from "./paneQuotaApi";
+import { getPaneQuota } from "./api";
+import type { PaneQuotaState } from "./paneQuotaApi";
 
 const LIVE_REFRESH_MS = 30_000;
 const OFFLINE_REFRESH_MS = 60_000;
 const EMPTY: PaneQuotaState = { sourceStatus: "unavailable", sourceDetail: null, lastSuccessfulSync: null, snapshot: null };
+const ENABLED_KEY = "island-pane-quota-enabled";
 
-export function usePaneQuota(enabled: boolean) {
+export function usePaneQuota(agentEnabled: boolean) {
+  const [enabled, setEnabled] = useState(() => {
+    try { return localStorage.getItem(ENABLED_KEY) === "true"; } catch { return false; }
+  });
   const [state, setState] = useState<PaneQuotaState>(EMPTY);
-  const [loading, setLoading] = useState(enabled);
+  const [loading, setLoading] = useState(false);
   const revision = useRef(0);
+  const inflight = useRef<Promise<PaneQuotaState["sourceStatus"]> | null>(null);
+  const setIntegrationEnabled = (next: boolean) => {
+    setEnabled(next);
+    try { localStorage.setItem(ENABLED_KEY, String(next)); } catch { /* current session still applies */ }
+  };
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(() => {
+    if (inflight.current) return inflight.current;
     const owner = ++revision.current;
     setLoading(true);
-    try {
-      const next = await getPaneQuota();
-      if (owner === revision.current) setState(next);
-    } catch {
-      if (owner === revision.current) setState((current) => ({ ...current, sourceStatus: "unavailable" }));
-    } finally {
-      if (owner === revision.current) setLoading(false);
-    }
+    const request = getPaneQuota().then((next) => {
+      if (owner === revision.current) {
+        setState((current) => next.snapshot === null && current.snapshot !== null
+          ? { ...current, sourceStatus: "cached", sourceDetail: next.sourceDetail }
+          : next);
+      }
+      return next.sourceStatus;
+    }).catch(() => {
+      if (owner === revision.current) setState((current) => ({
+        ...current, sourceStatus: current.snapshot ? "cached" : "unavailable", sourceDetail: "unavailable",
+      }));
+      return "unavailable" as const;
+    }).finally(() => {
+      if (owner === revision.current) {
+        inflight.current = null;
+        setLoading(false);
+      }
+    });
+    inflight.current = request;
+    return request;
   }, []);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !agentEnabled) return;
     let cancelled = false;
     let timer: number | undefined;
     const tick = async () => {
-      await refresh();
-      if (!cancelled) timer = window.setTimeout(tick, state.sourceStatus === "live" ? LIVE_REFRESH_MS : OFFLINE_REFRESH_MS);
+      const status = await refresh();
+      if (!cancelled) timer = window.setTimeout(tick, status === "live" ? LIVE_REFRESH_MS : OFFLINE_REFRESH_MS);
     };
     void tick();
     return () => {
       cancelled = true;
       revision.current += 1;
+      inflight.current = null;
       window.clearTimeout(timer);
     };
-  }, [enabled, refresh, state.sourceStatus]);
+  }, [agentEnabled, enabled, refresh]);
 
-  return { ...state, loading, refresh };
+  return { ...(enabled ? state : EMPTY), enabled, setEnabled: setIntegrationEnabled, loading: enabled && loading, refresh };
 }
+
+export type PaneQuotaController = ReturnType<typeof usePaneQuota>;

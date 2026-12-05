@@ -4,7 +4,7 @@ import { useTranslation } from "../../i18n";
 import { AgentProviderIcon } from "./AgentProviderIcon";
 import type { AgentProvider } from "./api";
 import type { PaneQuotaProvider, PaneQuotaResource } from "./paneQuotaApi";
-import { usePaneQuota } from "./usePaneQuota";
+import type { PaneQuotaController } from "./usePaneQuota";
 import { groupPaneQuota } from "./paneQuotaModel";
 import "./PaneQuotaPanel.css";
 
@@ -22,13 +22,13 @@ function selectedAccounts(): Record<string, string> {
   } catch { return {}; }
 }
 
-function dateTime(value: string | undefined) {
+function dateTime(value: string | null | undefined) {
   const parsed = Date.parse(value ?? "");
   if (!Number.isFinite(parsed)) return "";
   return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(parsed);
 }
 
-function windowLabel(seconds: number | undefined) {
+function windowLabel(seconds: number | null | undefined) {
   if (!seconds || seconds <= 0) return "";
   if (seconds === 18_000) return "5h";
   if (seconds === 604_800) return "7d";
@@ -39,14 +39,14 @@ function windowLabel(seconds: number | undefined) {
 function amount(resource: PaneQuotaResource, remaining: boolean) {
   const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
   const value = remaining ? resource.remaining : resource.used;
-  if (value === undefined) return null;
+  if (value == null) return null;
   if (resource.unit === "percent") return `${number.format(value)}%`;
   return `${number.format(value)} ${resource.unit.toUpperCase()}`;
 }
 
 function ResourceRow({ resource, provider }: { resource: PaneQuotaResource; provider: PaneQuotaProvider }) {
   const t = useTranslation().agent.paneQuota;
-  const percent = resource.unit === "percent" ? resource.used ?? null : resource.utilization !== undefined ? resource.utilization * 100 : null;
+  const percent = resource.unit === "percent" ? resource.used ?? null : resource.utilization == null ? null : resource.utilization * 100;
   const remaining = amount(resource, true);
   const used = amount(resource, false);
   const reset = dateTime(resource.resetsAt);
@@ -105,7 +105,7 @@ function ProductGroup({ product, plan, providers }: { product: string; plan: str
           </label>
         )}
       </header>
-      {observed && <p className="pane-quota__observed">{t.observed(observed)}</p>}
+      {(observed || provider.cacheState === "stale") && <p className="pane-quota__observed">{[provider.cacheState === "stale" ? t.cached : "", observed ? t.observed(observed) : ""].filter(Boolean).join(" · ")}</p>}
       {provider.resources.length
         ? <ul>{provider.resources.map((resource) => <ResourceRow key={resource.resourceId} resource={resource} provider={provider} />)}</ul>
         : <p className="pane-quota__empty">{t.noResources}</p>}
@@ -113,9 +113,9 @@ function ProductGroup({ product, plan, providers }: { product: string; plan: str
   );
 }
 
-export function PaneQuotaPanel() {
+export function PaneQuotaPanel({ quota }: { quota: PaneQuotaController }) {
   const t = useTranslation().agent.paneQuota;
-  const { sourceStatus, sourceDetail, lastSuccessfulSync, snapshot, loading, refresh } = usePaneQuota(true);
+  const { sourceStatus, sourceDetail, lastSuccessfulSync, snapshot, loading, refresh, enabled, setEnabled } = quota;
   const groups = useMemo(() => groupPaneQuota(snapshot?.providers ?? []), [snapshot]);
   const synced = lastSuccessfulSync ? dateTime(new Date(lastSuccessfulSync).toISOString()) : "";
   const stale = sourceStatus !== "live" && snapshot !== null;
@@ -124,18 +124,19 @@ export function PaneQuotaPanel() {
       <header className="pane-quota__head">
         <div>
           <strong>{t.title}</strong>
-          <span>{t.local} · {sourceStatus === "live" ? t.live : stale ? t.cached : sourceDetail === "incompatible" ? t.incompatible : t.unavailable}</span>
+          <span>{t.local}{enabled && ` · ${sourceStatus === "live" ? t.live : stale ? t.cached : sourceDetail === "incompatible" ? t.incompatible : t.unavailable}`}</span>
         </div>
-        <button type="button" onClick={() => void refresh()} disabled={loading} aria-label={t.refresh} title={t.refresh}>
+        <label><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} /> {t.enableLocal}</label>
+        <button type="button" onClick={() => void refresh()} disabled={!enabled || loading} aria-label={t.refresh} title={t.refresh}>
           <RefreshCw size={14} className={loading ? "pane-quota__spinning" : undefined} aria-hidden="true" />
         </button>
       </header>
       {stale && <p className="pane-quota__notice"><WifiOff size={13} aria-hidden="true" />{synced ? t.synced(synced) : t.never}</p>}
-      <div className="pane-quota__scroll">
+      {enabled && <div className="pane-quota__scroll">
         {groups.length
           ? groups.map((group) => <ProductGroup key={`${group.product}\0${group.plan ?? ""}`} {...group} />)
           : <p className="pane-quota__empty">{loading ? "…" : t.noAccounts}</p>}
-      </div>
+      </div>}
     </section>
   );
 }

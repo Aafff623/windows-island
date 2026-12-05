@@ -1,6 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import type { AgentEffortLabels } from "./effortLabels";
+import type { PaneQuotaState } from "./paneQuotaApi";
+
+export function getPaneQuota() {
+  return invoke<PaneQuotaState>("get_pane_quota");
+}
 
 // 与 src-tauri/src/agent_status/snapshot.rs 中的 AgentTaskStatus、AgentStatusSnapshot，以及 agent_status/mod.rs 中的 AgentHooksInstallResult 对应。
 export type AgentProvider = "codex" | "claudeCode" | "dsh" | "workbuddy" | "plugin" | NativeAgentProvider;

@@ -3,11 +3,12 @@ import { Gauge, MessageSquare } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { AgentSessionsPanel } from "./AgentSessionsPanel";
 import { PaneQuotaPanel } from "./PaneQuotaPanel";
+import type { PaneQuotaController } from "./usePaneQuota";
 import "./AgentPage.css";
 
 const VIEW_KEY = "island-agent-page-view";
 
-export function AgentPage(props: ComponentProps<typeof AgentSessionsPanel>) {
+export function AgentPage({ quota, ...props }: ComponentProps<typeof AgentSessionsPanel> & { quota: PaneQuotaController }) {
   const t = useTranslation().agent.paneQuota;
   const [view, setView] = useState<"sessions" | "quota">(() => {
     try { return localStorage.getItem(VIEW_KEY) === "quota" ? "quota" : "sessions"; } catch { return "sessions"; }
@@ -16,11 +17,11 @@ export function AgentPage(props: ComponentProps<typeof AgentSessionsPanel>) {
     setView(next);
     try { localStorage.setItem(VIEW_KEY, next); } catch { /* current view still applies */ }
   };
-  const approval = Boolean(props.approvals?.current);
-  const shown = approval ? "sessions" : view;
+  const showingAlert = Boolean(props.reveal || props.approvals?.current);
+  const shown = showingAlert ? "sessions" : view;
   return (
     <div className="agent-page">
-      {!props.reveal && !approval && (
+      {!showingAlert && (
         <div className="agent-page__switch" role="tablist" aria-label={t.title}>
           <button type="button" role="tab" aria-selected={shown === "sessions"} onClick={() => choose("sessions")}>
             <MessageSquare size={12} aria-hidden="true" />{t.tabSessions}
@@ -31,7 +32,7 @@ export function AgentPage(props: ComponentProps<typeof AgentSessionsPanel>) {
         </div>
       )}
       <div className="agent-page__body">
-        {shown === "sessions" ? <AgentSessionsPanel {...props} /> : <PaneQuotaPanel />}
+        {shown === "sessions" ? <AgentSessionsPanel {...props} /> : <PaneQuotaPanel quota={quota} />}
       </div>
     </div>
   );

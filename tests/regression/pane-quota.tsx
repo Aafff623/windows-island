@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { I18nProvider } from "../../src/i18n";
 import { PaneQuotaPanel } from "../../src/features/agent-status/PaneQuotaPanel";
+import { usePaneQuota } from "../../src/features/agent-status/usePaneQuota";
 import "../../src/styles/tokens.css";
 
 Object.assign(globalThis, { isTauri: true, IS_REACT_ACT_ENVIRONMENT: true });
@@ -40,8 +41,12 @@ mockIPC((command) => {
 });
 
 const root = createRoot(document.getElementById("fixture")!);
+function Fixture() {
+  return <PaneQuotaPanel quota={usePaneQuota(true)} />;
+}
+localStorage.setItem("island-pane-quota-enabled", "true");
 await act(async () => {
-  root.render(<I18nProvider><PaneQuotaPanel /></I18nProvider>);
+  root.render(<I18nProvider><Fixture /></I18nProvider>);
   await new Promise((resolve) => setTimeout(resolve, 80));
 });
 const products = [...document.querySelectorAll<HTMLElement>(".pane-quota__product")];

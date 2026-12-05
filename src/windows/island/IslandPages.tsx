@@ -14,6 +14,7 @@ import "../settings/IslandSettingsPage.css";
 import { AiPanel } from "../../features/ai/AiPanel";
 import { openExpandedAssistantWindow } from "../../features/translation/api";
 import { AgentPage } from "../../features/agent-status/AgentPage";
+import type { PaneQuotaController } from "../../features/agent-status/usePaneQuota";
 import type { AgentProvider, AgentSessionSummary } from "../../features/agent-status/api";
 import type { UnseenSessions } from "../../features/agent-status/useUnseenSessions";
 import type { AgentUsages } from "../../features/agent-status/usage";
@@ -53,6 +54,7 @@ type IslandPagesProps = {
   alertedSession: AgentAlerts["alertedSession"];
   agentApprovals: AgentAlerts["approvals"];
   agentUsages: AgentUsages;
+  paneQuota: PaneQuotaController;
   notebookProps: ReturnType<typeof useTodos>["notebookProps"];
   fileShelf: FileShelfController;
   isShelfDropping: boolean;
@@ -81,6 +83,7 @@ export function IslandPages({
   alertedSession,
   agentApprovals,
   agentUsages,
+  paneQuota,
   notebookProps,
   fileShelf,
   isShelfDropping,
@@ -107,7 +110,7 @@ export function IslandPages({
       )}
       {page === "authenticator" && mode === "expanded" && <div className="message-panel"><AuthenticatorPanel /></div>}
       {page === "agents" && (
-        <AgentPage sessions={agentSessions} view={settings.agentSessionView} sort={settings.agentSessionSort} group={settings.agentSessionGroup} archiveMotion={settings.agentArchiveMotion} cardEffects={settings.agentCardEffects} hostDisplay={settings.agentHostDisplay} showElapsed={settings.agentShowElapsed} showModel={settings.agentShowModel} showActivity={settings.agentShowActivity} unseen={unseenAgentSessions} removal={agentRemoval} reveal={alertedSession} showUsage={settings.agentShowUsage} usages={agentUsages} approvals={agentApprovals} presence={agentPresence} providerColumns />
+        <AgentPage quota={paneQuota} sessions={agentSessions} view={settings.agentSessionView} sort={settings.agentSessionSort} group={settings.agentSessionGroup} archiveMotion={settings.agentArchiveMotion} cardEffects={settings.agentCardEffects} hostDisplay={settings.agentHostDisplay} showElapsed={settings.agentShowElapsed} showModel={settings.agentShowModel} showActivity={settings.agentShowActivity} unseen={unseenAgentSessions} removal={agentRemoval} reveal={alertedSession} showUsage={settings.agentShowUsage} usages={agentUsages} approvals={agentApprovals} presence={agentPresence} providerColumns />
       )}
       {page === "translation" && (
         <div className="island-ai-page">

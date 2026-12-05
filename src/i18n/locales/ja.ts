@@ -615,6 +615,7 @@ const ja: Translations = {
       rings: (label, windows) => [label, ...windows].join("; "),
     },
     paneQuota: {
+      enableLocal: "ローカルの Pane を読み取る",
       tabSessions: "セッション",
       tabQuota: "クォータ",
       title: "Pane クォータ",

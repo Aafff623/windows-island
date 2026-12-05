@@ -615,6 +615,7 @@ const ko: Translations = {
       rings: (label, windows) => [label, ...windows].join("; "),
     },
     paneQuota: {
+      enableLocal: "로컬 Pane 읽기",
       tabSessions: "세션",
       tabQuota: "할당량",
       title: "Pane 할당량",

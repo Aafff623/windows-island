@@ -1,19 +1,17 @@
-import { invoke } from "@tauri-apps/api/core";
-
 export type PaneQuotaResource = {
   resourceId: string;
   label: string;
   kind: "consumption" | "balance";
   unit: string;
-  used?: number;
-  limit?: number;
-  remaining?: number;
-  utilization?: number;
-  resetsAt?: string;
-  windowSeconds?: number;
-  available?: boolean;
+  used?: number | null;
+  limit?: number | null;
+  remaining?: number | null;
+  utilization?: number | null;
+  resetsAt?: string | null;
+  windowSeconds?: number | null;
+  available?: boolean | null;
   estimated: boolean;
-  observedAt?: string;
+  observedAt?: string | null;
 };
 
 export type PaneQuotaProvider = {
@@ -23,7 +21,7 @@ export type PaneQuotaProvider = {
   accountLabel: string;
   productName: string;
   plan: string | null;
-  observedAt?: string;
+  observedAt?: string | null;
   cacheState: "live" | "stale" | "unknown";
   stale: boolean;
   resources: PaneQuotaResource[];
@@ -42,7 +40,3 @@ export type PaneQuotaState = {
   lastSuccessfulSync: number | null;
   snapshot: PaneQuotaSnapshot | null;
 };
-
-export function getPaneQuota() {
-  return invoke<PaneQuotaState>("get_pane_quota");
-}

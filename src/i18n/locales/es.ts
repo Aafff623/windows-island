@@ -615,6 +615,7 @@ const es: Translations = {
       rings: (label, windows) => [label, ...windows].join("; "),
     },
     paneQuota: {
+      enableLocal: "Leer Pane local",
       tabSessions: "Sesiones",
       tabQuota: "Cuota",
       title: "Cuota de Pane",
