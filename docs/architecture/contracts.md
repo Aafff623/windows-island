@@ -82,6 +82,7 @@ Codex 会话摘要（2026-11-15）：`list_agent_sessions` 可选返回 `lastCom
 | `fly-island-position-reset`（设置窗口 → 主窗口：让岛回到主屏顶部居中，`{ requestedAt }`，超过 5 秒的请求忽略） | `windows/settings/storage.ts` |
 | `fly-island-panel-preview`（设置窗口 → 主窗口：调外观或贴边样式时让岛实时预览，`{ mode, requestedAt }`，`mode` 为 `expanded` / `collapsed` / `tucked`（`tucked` 为 3.1.0 新增，旧格式照常可读），超过 2 秒的请求忽略） | `windows/settings/storage.ts` |
 | `fly-island-qq-mail-settings` | `features/messages/mail/storage.ts`（`{ accounts: [{ email, host, enabled }] }`，兼容读取旧的单账户 `{ email, enabled }`，解析在 `mailAccounts.ts`） |
+| `fly-island-mail-triage-provider` | `features/messages/mail/storage.ts`（用户确认的默认供应商 ID、地址、模型组成的字符串签名；缺失或 `null` 时关闭 AI 分拣；分类结果仅保留在内存） |
 | `fly-island-qq-mail-remote-images`（2026-11-11 起不再读写：邮件里的远程图片总是加载，已存的值留在原处不删） | 无 |
 | `fly-island-qq-notifications-enabled` | `features/messages/qq-notifications/storage.ts` |
 | `fly-island-qq-notification-access-requested` | `features/messages/qq-notifications/storage.ts` |

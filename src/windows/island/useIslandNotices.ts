@@ -22,7 +22,7 @@ export function useIslandNotices(settings: IslandSettings, { mode, isTucked, qui
   const previewSeconds = previewSecondsFor(settings, quiet);
   const qqNotifications = useQQNotifications(canPreviewMessages, previewSeconds);
   const wechatReminders = useWeChatReminders(canPreviewMessages, { previewSeconds });
-  const qqMail = useMail(canPreviewMessages, { previewSeconds, autoCopyOtp: settings.autoCopyOtp, previewBody: settings.messageAutoExpand });
+  const qqMail = useMail(canPreviewMessages, { previewSeconds, autoCopyOtp: settings.autoCopyOtp, previewBody: settings.messageAutoExpand, mailEnabled: settings.mailEnabled });
   const office = useOfficeIm(canPreviewMessages, previewSeconds);
   const telegram = useTelegramNotifications(canPreviewMessages, previewSeconds, true);
   // Kept while the cursor is on it, and counted as showing, so the island neither opens under the

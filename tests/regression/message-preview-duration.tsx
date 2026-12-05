@@ -32,7 +32,7 @@ window.clearTimeout = (id) => { if (id !== undefined) timers.delete(id as number
 const wechat = (pending = false) => ({ revision: ++revision, enabled: true, status: "listening", pending,
   lastAttentionAt: pending ? now : null, error: null, previewEnabled: false, previewStatus: "off", hideMinimizedTaskbar: false, messages: [] });
 const mail = (id = "") => ({ revision: ++revision, email: "test@qq.com", configured: true, enabled: true, syncing: false,
-  status: "connected", unreadCount: id ? 1 : 0, items: id ? [{ id, uid: revision, sender: "Mail", subject: id, receivedAt: now, unread: true }] : [], lastSyncedAt: now, error: null });
+  status: "connected", unreadCount: id ? 1 : 0, items: id ? [{ id, uid: revision, sender: "Mail", subject: `安全警报 ${id}`, receivedAt: now, unread: true }] : [], lastSyncedAt: now, error: null });
 mockIPC((command) => {
   calls.push(command);
   if (command === "set_qq_notifications_enabled") return { revision: ++revision, enabled: true, status: "listening", items: [], error: null };
@@ -42,7 +42,7 @@ mockIPC((command) => {
   return null;
 }, { shouldMockEvents: true });
 function Fixture() {
-  notice = useIslandNotices({ ...DEFAULT_SETTINGS, messagePreviewSeconds: seconds, messageAutoExpand: autoExpand,
+  notice = useIslandNotices({ ...DEFAULT_SETTINGS, mailEnabled: true, messagePreviewSeconds: seconds, messageAutoExpand: autoExpand,
     messageExpandSeconds: 12, gameShowNotices, gameNoticeSeconds: 2, revealOnMessage: false }, { mode: "collapsed", isTucked: tucked, quiet });
   return <div>{notice.qqNotifications.preview?.title}{notice.wechatReminders.preview?.source}{notice.qqMail.preview?.subject}</div>;
 }

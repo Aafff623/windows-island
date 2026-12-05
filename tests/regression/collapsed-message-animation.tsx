@@ -131,7 +131,7 @@ async function notify(source: MessageSource, long = false, visible = true, otpCo
       snapshot: { revision: ++revision, enabled: true, status: "listening", items: [{ id: `qq-${revision}`, title: long ? "这是一位名字特别特别长的好友" : "小林", body: long ? "明天下午三点一起讨论新项目的设计方案，记得带上之前整理的资料。" : "下午一起开会吗？", createdAt: receivedAt }], error: null }, newestId: `qq-${revision}`, windowVisible: visible,
     });
     if (source === "qqMail") {
-      mail = { ...mail, revision: ++revision, unreadCount: 1, items: [{ id: `mail-${revision}`, uid: revision, sender: "项目组", subject: long ? "本周项目进度和下阶段设计评审安排，请查收附件中的完整说明" : "本周项目进度已更新", unread: true, receivedAt, otpCode }] };
+      mail = { ...mail, revision: ++revision, unreadCount: 1, items: [{ id: `mail-${revision}`, uid: revision, sender: "安全团队", subject: long ? "检测到异常登录，请查看受影响的账号和设备，并尽快确认登录活动" : "安全警报", unread: true, receivedAt, otpCode }] };
       await emit("qq-mail-changed", { snapshot: mail, newestId: `mail-${revision}`, windowVisible: visible });
     }
   });
@@ -183,7 +183,7 @@ async function runChecks() {
     await notify("qqMail");
     check(summary().children.length === 2 && summary().firstElementChild?.textContent === "你收到了一条消息", "动画中被新来源打断时仅保留上一条和最新一条");
     check(entrance && summary().firstElementChild === enteringWeChat && enteringWeChat.firstElementChild!.getAnimations()[0] === entrance, "快速交接沿用原内容的运动进度，不跳回起点");
-    check(incoming().textContent === "本周项目进度已更新" && incoming().querySelector(".message-brand-icon--qqMail"), "邮箱显示图标和邮件摘要");
+    check(incoming().textContent === "安全警报" && incoming().querySelector(".message-brand-icon--qqMail"), "邮箱显示图标和邮件摘要");
     await settle();
     await act(async () => button().click());
     check(commands.includes("plugin:opener|open_url") || commands.includes("read_qq_mail"), "点击邮件仍进入现有邮件查看入口");
@@ -289,7 +289,7 @@ async function runChecks() {
     const reader = () => document.querySelector<HTMLElement>(".message-notice");
     const readerBody = () => document.querySelector<HTMLElement>(".message-notice__body");
     check(reader() && document.querySelector(".island--notice") && !document.querySelector(".island__collapsed:not([inert]) .island__open-button"), "长消息展开时整块换成阅读卡");
-    check(readerBody()?.textContent?.includes("下阶段设计评审安排") && getComputedStyle(readerBody()!).userSelect === "text", "阅读卡显示完整邮件主题且文字可选中");
+    check(readerBody()?.textContent?.includes("确认登录活动") && getComputedStyle(readerBody()!).userSelect === "text", "阅读卡显示完整邮件主题且文字可选中");
     check(readerBody()?.dataset.windowDrag === "false" && document.querySelector(".message-notice__body--scrolls"), "正文不拖动窗口，超出上限时可滚动");
     openedPage = null;
     const readsBeforeBody = commands.filter((command) => command === "read_qq_mail").length;

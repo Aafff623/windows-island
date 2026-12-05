@@ -6,6 +6,7 @@ import "../../src/styles/tokens.css";
 import { emit } from "@tauri-apps/api/event";
 import { useMail, type MailController, sanitizeMailHtml } from "../../src/features/messages/mail/MailPanel";
 import type { MailContent, MailSnapshot } from "../../src/features/messages/mail/api";
+import type { ChatMessage } from "../../src/features/ai/api";
 import { useQQNotifications } from "../../src/features/messages/qq-notifications/QQNotifications";
 import { useWeChatReminders } from "../../src/features/messages/wechat/WeChatReminders";
 import { MessagesPanel, messagePanelHeight, type MessageView } from "../../src/features/messages/Messages";
@@ -20,9 +21,13 @@ const params = new URLSearchParams(location.search);
 const state = params.get("state") ?? "qq";
 const now = Date.now();
 const wechatMessage = { id: "wechat-1", receivedAt: now - 120_000, contact: "项目群", body: "小林: 下午开会吗？" };
-const keys = ["fly-island-qq-mail-settings", "fly-island-qq-mail-remote-images", "fly-island-qq-notifications-enabled", "fly-island-wechat-reminders-enabled", "fly-island-qq-notification-access-requested"];
+const keys = ["fly-island-qq-mail-settings", "fly-island-qq-mail-remote-images", "fly-island-qq-notifications-enabled", "fly-island-wechat-reminders-enabled", "fly-island-qq-notification-access-requested", "fly-island-mail-triage-provider", "fly-island-llm-providers", "fly-island-translation-settings"];
 const original = keys.map(key => localStorage.getItem(key));
 keys.forEach(key => localStorage.removeItem(key));
+localStorage.setItem("fly-island-llm-providers", JSON.stringify({
+  providers: [{ id: "test", name: "Mock", baseUrl: "https://llm.example", model: "fixture", requiresKey: false }],
+  defaultProviderId: "test",
+}));
 const calls: { command: string; args: Record<string, unknown> }[] = [];
 let revision = 0;
 let canOpenChat = true;
@@ -72,7 +77,7 @@ mockIPC((command, payload) => {
 function Fixture() {
   // The real island observes every press/release, even outside a peek.
   useTuckPeek(false, () => {});
-  mail = useMail(false);
+  mail = useMail(true);
   const qqNotifications = useQQNotifications(false);
   const wechatReminders = useWeChatReminders(false);
   [view, setView] = useState<MessageView>(["reader", "html", "loading", "error", "auth", "mail", "disconnected"].includes(state) ? "qqMail" : ["wechat", "wechatError", "wechatPreview"].includes(state) ? "wechat" : "qq");
@@ -298,6 +303,49 @@ try {
       "保存附件发给这封邮件的这个分段，完成后显示已保存");
 
     await click("返回列表");
+
+    const arrival = { id: "7:21", uid: 21, sender: "财务组 <ap@example.com>", subject: "请今天确认付款 123456",
+      receivedAt: Date.now(), unread: true };
+    const promotion = { ...arrival, id: "7:22", uid: 22, subject: "【广告】周末促销" };
+    const oldMail = { ...arrival, id: "7:10", uid: 10, subject: "上月通知", receivedAt: now - 30 * 86_400_000 };
+    const replaceInbox = (items: MailSnapshot["items"], newestId: string | null = null) => act(async () => {
+      snapshot = { ...snapshot, revision: ++revision, items, unreadCount: 1312 };
+      await emit("qq-mail-changed", { snapshot, newestId, windowVisible: true });
+    });
+    await replaceInbox([promotion, arrival, oldMail], promotion.id);
+    const mailRow = (id: string) => document.querySelector(`[data-mail-id="${id}"]`);
+    check(mail!.recentUnreadTotal === 1 && !mailRow(oldMail.id) && !mailRow(promotion.id) && mailRow(arrival.id),
+      "默认只显示近期邮件，角标排除旧信和推广，普通来信不弹提示");
+    check(!mail!.preview && !calls.some(({ command }) => command === "start_ai_stream"), "默认仅本机分流，普通或广告新信不弹出");
+    await click("推广与低优先级 · 1");
+    check(mailRow(promotion.id), "展开后仍然能查看折叠的推广邮件");
+    await click("全部已同步");
+    check(mailRow(oldMail.id) && !mailRow(promotion.id), "切换时间范围可找更早的已同步邮件");
+    await click("近 7 天");
+    await act(async () => { document.querySelector<HTMLElement>(".qq-mail-filters__triage summary")?.click(); });
+    await click("开启 AI 分拣");
+    const lastStream = () => calls.filter(({ command }) => command === "start_ai_stream").pop();
+    const stream = lastStream();
+    const input = (stream?.args.messages as ChatMessage[])?.[1].content ?? "";
+    check(stream?.args.providerId === "test" && input.includes("[email]") && input.includes("[number]")
+      && !/ap@example\.com|123456|上月通知|周末促销/.test(input) && !stream.args.options,
+    "启用后只把近期未读的脱敏发件人和主题送给默认模型，禁止调用工具");
+    const replyPriority = (requestId: unknown, value: string) => act(async () => {
+      await emit("ai-stream", { type: "delta", requestId, seq: 1, channel: "content", text: value });
+      await emit("ai-stream", { type: "done", requestId, finishReason: "stop", toolCalls: [] });
+    });
+    await replyPriority(stream?.args.requestId, '["important"]');
+    check(mailRow(arrival.id)?.closest(".qq-mail-item--important") && mail!.preview === null,
+      "启用时可高亮已有的重要邮件，但不会补弹旧提醒");
+    const newMail = { ...arrival, id: "7:23", uid: 23, subject: "截止日期提前" };
+    const newPromotion = { ...promotion, id: "7:24", uid: 24, subject: "【广告】夏季促销" };
+    await replaceInbox([newPromotion, newMail, promotion, arrival, oldMail], newPromotion.id);
+    const next = lastStream();
+    check(next?.args.requestId !== stream?.args.requestId && mail!.preview === null, "同批更新会查找广告之前到达的重要候选");
+    await replyPriority(next?.args.requestId, '["important"]');
+    check(mail!.preview?.id === newMail.id && mailRow(newMail.id)?.closest(".qq-mail-item--important"), "AI 判为重要后高亮并从同批新邮件中发出提醒");
+    await click("关闭 AI 分拣");
+    check(!mail!.triage.active && !mailRow(newMail.id)?.closest(".qq-mail-item--important"), "关闭后停用模型分拣结果");
 
     const late = deferred();
     readBehavior = () => late.promise;

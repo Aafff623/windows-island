@@ -5,12 +5,13 @@ import type { MailSnapshot } from "./api";
 import { MAX_MAIL_ACCOUNTS } from "./mailAccounts";
 
 /** One tab per mailbox (status, address, unread count), and "+" to add one in settings. */
-export function MailAccountTabs({ mailboxes, selected, busy, onSelect, onAdd }: {
+export function MailAccountTabs({ mailboxes, selected, busy, onSelect, onAdd, unreadCount }: {
   mailboxes: MailSnapshot[];
   selected: string | null;
   busy: boolean;
   onSelect: (email: string) => void;
   onAdd?: () => void;
+  unreadCount: (mailbox: MailSnapshot) => number;
 }) {
   const t = useTranslation();
   return (
@@ -19,7 +20,7 @@ export function MailAccountTabs({ mailboxes, selected, busy, onSelect, onAdd }: 
         {mailboxes.map((mailbox) => {
           if (!mailbox.email) return null;
           const email = mailbox.email;
-          const unread = mailbox.enabled ? mailbox.unreadCount ?? 0 : 0;
+          const unread = unreadCount(mailbox);
           return (
             <button key={email} type="button" role="tab" className="qq-mail-account" aria-selected={email === selected} onClick={() => onSelect(email)}>
               <span className="message-status" data-state={mailbox.status} aria-label={t.mail.status[mailbox.status]} />

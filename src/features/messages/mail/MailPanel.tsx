@@ -1,12 +1,14 @@
 import { useTranslation } from "../../../i18n";
-import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
-import { ArrowLeft, ArrowUpRight, CheckCheck, KeyRound, LoaderCircle, MailCheck, Power, RefreshCw, Settings2 } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowUpRight, CheckCheck, Flag, KeyRound, LoaderCircle, MailCheck, Power, RefreshCw, Settings2 } from "lucide-react";
 import DOMPurify from "dompurify";
 import { MessageSourceIcon } from "../MessageSourceIcon";
 import type { MailMessage } from "./api";
 import { MailAccountTabs } from "./MailAccountTabs";
 import { MailAttachments } from "./MailAttachments";
 import { MailOtpCode } from "./MailOtpCode";
+import { MailTriageBar } from "./MailTriageBar";
+import { groupMail, type MailRange } from "./mailTriage";
 import { MAIL_OTP_ENABLED } from "../../releaseFlags.ts";
 import "./MailPanel.css";
 import type { MailController } from "./useMail";
@@ -89,6 +91,8 @@ export function MailPanel({ controller, navigation, sourceHealth, onRead, onBack
 }) {
   const { snapshot, mailboxes, busy, actionError, setEnabled, refresh, openMail, selectMailbox, markAllRead } = controller;
   const t = useTranslation();
+  const [range, setRange] = useState<MailRange>("week");
+  const [showPromotions, setShowPromotions] = useState(false);
   const error = actionError || snapshot.error;
   const listRef = useRef<HTMLDivElement>(null);
   const listScroll = useRef(0);
@@ -103,6 +107,23 @@ export function MailPanel({ controller, navigation, sourceHealth, onRead, onBack
   const selectedMailId = selectedMail?.id;
   const readerRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const groups = groupMail(snapshot.items, range, Date.now(), (item) => controller.triage.priorityFor(snapshot.email, item));
+  const { promotion, ...datedGroups } = groups;
+  const groupKeys = ["important", "today", "yesterday", "week", "older", "undated"] as const;
+  const visibleItems = [...Object.values(datedGroups).flat(), ...(showPromotions ? promotion : [])];
+  const displayItem = (item: MailMessage) => {
+    const important = controller.triage.priorityFor(snapshot.email, item) === "important";
+    return (
+      <article className={`qq-panel__item qq-mail-item${item.unread ? " qq-mail-item--unread" : ""}${important ? " qq-mail-item--important" : ""}`} key={item.id} role="listitem">
+        <button type="button" data-mail-id={item.id} onClick={() => { if (onRead) onRead(item); else void readMail(item); }} aria-label={t.mail.readMessage(item.subject, item.unread)}>
+          <div className="qq-panel__item-heading"><strong>{item.unread && <span className="qq-mail-unread-dot" aria-hidden="true" />}{important && <Flag size={12} aria-label={t.mail.triage.groups.important} />}<span>{item.sender}</span></strong>{item.receivedAt !== null && <time dateTime={new Date(item.receivedAt).toISOString()}>{formatMailTime(item.receivedAt, t.localeTag)}</time>}</div>
+          <p>{item.subject}</p>
+        </button>
+        {MAIL_OTP_ENABLED && item.otpCode && <div className="qq-mail-item__otp"><MailOtpCode code={item.otpCode}
+          copied={controller.copiedOtp === item.otpCode} onCopy={controller.copyOtp} /></div>}
+      </article>
+    );
+  };
 
   // 远程图可能失效或被 CDN 拒绝，出错时就地隐藏，避免正文里出现裂图占位
   useEffect(() => {
@@ -161,14 +182,15 @@ export function MailPanel({ controller, navigation, sourceHealth, onRead, onBack
       <header className="qq-panel__header">
         {navigation}
         <div className="qq-panel__toolbar">
-          <button className="icon-button" type="button" aria-label={t.messages.markAllRead} title={t.messages.markAllRead}
-            disabled={busy || !snapshot.items.some((item) => item.unread)} onClick={() => void markAllRead()}><CheckCheck size={16} strokeWidth={1.5} absoluteStrokeWidth /></button>
+          <button className="icon-button" type="button" aria-label={t.mail.triage.markVisibleRead} title={t.mail.triage.markVisibleRead}
+            disabled={busy || !visibleItems.some((item) => item.unread)} onClick={() => void markAllRead(visibleItems)}><CheckCheck size={16} strokeWidth={1.5} absoluteStrokeWidth /></button>
           {snapshot.configured && <button className="icon-button message-receiver-toggle" type="button" role="switch" aria-checked={snapshot.enabled} aria-label={t.mail.receive} disabled={busy || snapshot.status === "authRequired"} onClick={() => void setEnabled(!snapshot.enabled)}><Power size={15} strokeWidth={1.8} /></button>}
           <button className="icon-button" type="button" aria-label={t.mail.openLabel} onClick={() => void openMail()}><ArrowUpRight size={16} strokeWidth={1.8} /></button>
           {snapshot.configured && <button className="icon-button" type="button" aria-label={t.mail.refreshLabel} disabled={busy || snapshot.syncing || !snapshot.enabled || snapshot.status === "authRequired"} onClick={() => void refresh()}><RefreshCw size={16} strokeWidth={1.8} className={snapshot.syncing ? "qq-mail-spinning" : undefined} /></button>}
         </div>
       </header>
-      {mailboxes.length > 0 && <MailAccountTabs mailboxes={mailboxes} selected={snapshot.email} busy={busy} onSelect={selectMailbox} onAdd={onOpenSettings} />}
+      {mailboxes.length > 0 && <MailAccountTabs mailboxes={mailboxes} selected={snapshot.email} busy={busy} unreadCount={controller.recentUnread}
+        onSelect={(email) => { setShowPromotions(false); selectMailbox(email); }} onAdd={onOpenSettings} />}
       {sourceHealth}
       {error && <p className="qq-panel__error" role="alert">{error}</p>}
       {mailboxes.length === 0 ? (
@@ -184,20 +206,30 @@ export function MailPanel({ controller, navigation, sourceHealth, onRead, onBack
           {onOpenSettings && <button className="message-action" type="button" onClick={onOpenSettings}><Settings2 size={14} strokeWidth={1.8} />{t.mail.reauthorizeInSettings}</button>}
         </div>
       ) : (
-      <div className="qq-panel__list qq-mail-list" ref={listRef} onScroll={(event) => { listScroll.current = event.currentTarget.scrollTop; }} role="list" aria-label={t.mail.inbox} aria-busy={snapshot.syncing}>
-        {snapshot.items.length === 0 ? (
-          <div className="qq-panel__empty" role="status"><span className="message-empty-icon">{snapshot.syncing ? <LoaderCircle size={26} strokeWidth={1.5} className="qq-mail-spinning" /> : <MessageSourceIcon source="qqMail" size={28} />}</span><span>{snapshot.syncing ? t.mail.syncing : t.mail.empty}</span></div>
-        ) : snapshot.items.map((item) => (
-          <article className={`qq-panel__item qq-mail-item${item.unread ? " qq-mail-item--unread" : ""}`} key={item.id} role="listitem">
-            <button type="button" data-mail-id={item.id} onClick={() => { if (onRead) onRead(item); else void readMail(item); }} aria-label={t.mail.readMessage(item.subject, item.unread)}>
-              <div className="qq-panel__item-heading"><strong>{item.unread && <span className="qq-mail-unread-dot" aria-hidden="true" />}<span>{item.sender}</span></strong>{item.receivedAt !== null && <time dateTime={new Date(item.receivedAt).toISOString()}>{formatMailTime(item.receivedAt, t.localeTag)}</time>}</div>
-              <p>{item.subject}</p>
-            </button>
-            {MAIL_OTP_ENABLED && item.otpCode && <div className="qq-mail-item__otp"><MailOtpCode code={item.otpCode}
-              copied={controller.copiedOtp === item.otpCode} onCopy={controller.copyOtp} /></div>}
-          </article>
-        ))}
-      </div>
+        <>
+          <MailTriageBar range={range} triage={controller.triage} onRange={(value) => {
+            setRange(value);
+            setShowPromotions(false);
+            if (listRef.current) listRef.current.scrollTop = 0;
+          }} />
+          <div className="qq-panel__list qq-mail-list" ref={listRef} onScroll={(event) => { listScroll.current = event.currentTarget.scrollTop; }}
+            aria-label={t.mail.inbox} aria-busy={snapshot.syncing}>
+            {visibleItems.length === 0 && promotion.length === 0 && <div className="qq-panel__empty" role="status">
+              <span className="message-empty-icon">{snapshot.syncing ? <LoaderCircle size={26} strokeWidth={1.5} className="qq-mail-spinning" /> : <MessageSourceIcon source="qqMail" size={28} />}</span>
+              <span>{snapshot.syncing ? t.mail.syncing : t.mail.empty}</span>
+            </div>}
+            {groupKeys.map((group) => datedGroups[group].length > 0 && <section className="qq-mail-group" key={group}>
+              <h3>{t.mail.triage.groups[group]}</h3>
+              <div role="list" aria-label={t.mail.triage.groups[group]}>{datedGroups[group].map(displayItem)}</div>
+            </section>)}
+            {promotion.length > 0 && <section className="qq-mail-group qq-mail-group--promotion">
+              <button className="message-action" type="button" aria-expanded={showPromotions} onClick={() => setShowPromotions(!showPromotions)}>
+                {t.mail.triage.promotions(promotion.length)}
+              </button>
+              {showPromotions && <div role="list" aria-label={t.mail.triage.groups.promotion}>{promotion.map(displayItem)}</div>}
+            </section>}
+          </div>
+        </>
       )}
     </section>
   );

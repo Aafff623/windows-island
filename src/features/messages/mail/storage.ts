@@ -1,6 +1,17 @@
 import { normalizeMailAccounts, type MailAccountSettings } from "./mailAccounts.ts";
+import { readJson, writeJson } from "../../../lib/storage.ts";
 
 export const SETTINGS_KEY = "fly-island-qq-mail-settings";
+const TRIAGE_PROVIDER_KEY = "fly-island-mail-triage-provider";
+
+export function loadMailTriageProvider() {
+  const value = readJson(TRIAGE_PROVIDER_KEY);
+  return typeof value === "string" ? value : null;
+}
+
+export function saveMailTriageProvider(value: string | null) {
+  return writeJson(TRIAGE_PROVIDER_KEY, value);
+}
 
 /** Saved mailboxes; the single-account format of older versions is read too. */
 export function loadMailAccounts(): MailAccountSettings[] {

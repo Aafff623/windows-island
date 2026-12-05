@@ -58,6 +58,20 @@ export type MailText = {
   unread: (count: number) => string;
   connect: string;
   inbox: string;
+  triage: {
+    range: string;
+    ranges: { today: string; week: string; synced: string };
+    groups: { important: string; today: string; yesterday: string; week: string; older: string; undated: string; promotion: string };
+    promotions: (count: number) => string;
+    markVisibleRead: string;
+    assistant: string;
+    consent: string;
+    enable: string;
+    disable: string;
+    needsProvider: string;
+    pending: string;
+    failed: string;
+  };
   syncing: string;
   empty: string;
   status: {
@@ -131,6 +145,20 @@ export const zhCN: MailText = {
   unread: (count) => `${count} 封未读`,
   connect: "连接",
   inbox: "收件箱最近 20 封邮件",
+  triage: {
+    range: "收件时间",
+    ranges: { today: "今天", week: "近 7 天", synced: "全部已同步" },
+    groups: { important: "重要未读", today: "今天", yesterday: "昨天", week: "近 7 天内", older: "更早", undated: "日期未知", promotion: "推广与低优先级" },
+    promotions: (count) => `推广与低优先级 · ${count}`,
+    markVisibleRead: "标为已读（当前列表）",
+    assistant: "AI 分拣",
+    consent: "开启后，最近 7 天的未读邮件会将处理过的发件人和主题发给此模型分类。不发送邮件正文、附件或授权码。",
+    enable: "开启 AI 分拣",
+    disable: "关闭 AI 分拣",
+    needsProvider: "请先在设置中配置默认模型。",
+    pending: "正在分拣新邮件…",
+    failed: "部分邮件分拣失败。可关闭后重新开启重试。",
+  },
   syncing: "同步中",
   empty: "暂无邮件",
   status: {
@@ -204,6 +232,20 @@ export const en: MailText = {
   unread: (count) => `${count} unread`,
   connect: "Connect",
   inbox: "Latest 20 inbox messages",
+  triage: {
+    range: "Received date",
+    ranges: { today: "Today", week: "Last 7 days", synced: "All synced" },
+    groups: { important: "Important unread", today: "Today", yesterday: "Yesterday", week: "Earlier this week", older: "Older", undated: "Date unknown", promotion: "Promotions and low priority" },
+    promotions: (count) => `Promotions and low priority · ${count}`,
+    markVisibleRead: "Mark visible emails as read",
+    assistant: "AI triage",
+    consent: "When enabled, this model receives redacted senders and subjects from unread mail in the last 7 days. Email bodies, attachments and authorization codes stay out of the request.",
+    enable: "Enable AI triage",
+    disable: "Disable AI triage",
+    needsProvider: "Configure a default model in Settings first.",
+    pending: "Sorting recent mail…",
+    failed: "Some messages could not be sorted. Turn AI triage off and on to retry.",
+  },
   syncing: "Syncing",
   empty: "No mail",
   status: {

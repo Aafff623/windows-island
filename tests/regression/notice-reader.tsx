@@ -22,7 +22,7 @@ localStorage.setItem(LOCALE_STORAGE_KEY, params.get("lang") === "en" ? "en" : "z
 let settings = { messageAutoExpand: true, messageExpandMaxWidth: 520, messageExpandMaxHeight: 160,
   messageExpandSeconds: 60, gameShowNotices: false, gameDoNotDisturb: true, gameAutoTuck: true,
   autoTuck: false, autoCollapseSeconds: 0, revealOnMessage: false, agentStatusEnabled: false,
-  musicEnabled: false, shelfEnabled: false, colorScheme: params.get("theme") ?? "dark",
+  musicEnabled: false, shelfEnabled: false, mailEnabled: true, colorScheme: params.get("theme") ?? "dark",
   collapsedScale: Number(params.get("scale") ?? 1), islandFontPercent: 120 };
 localStorage.setItem("fly-island-settings", JSON.stringify(settings));
 let revision = 0;
@@ -69,7 +69,7 @@ const qq = async (text: string) => act(async () => {
   await emit("qq-notifications-changed", { snapshot: { revision: ++revision, enabled: true, status: "listening", items: [{ id: String(revision), title: "项目组", body: text, createdAt: Date.now() }], error: null }, newestId: String(revision), windowVisible: true });
 });
 const arrive = async (id: string) => act(async () => {
-  mail = { ...mail, revision: ++revision, unreadCount: 1, items: [{ id, uid: revision, sender: "订单团队", subject: `订单确认 ${id}`, unread: true, receivedAt: Date.now() }] };
+  mail = { ...mail, revision: ++revision, unreadCount: 1, items: [{ id, uid: revision, sender: "安全团队", subject: `安全警报 ${id}`, unread: true, receivedAt: Date.now() }] };
   await emit("qq-mail-changed", { snapshot: mail, newestId: id, windowVisible: true });
 });
 const settle = async () => {

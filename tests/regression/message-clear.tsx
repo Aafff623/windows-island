@@ -32,10 +32,12 @@ let qq = { revision, enabled: true, status: "listening", error: null,
 let wechat = { revision, enabled: true, status: "listening", pending: true, lastAttentionAt: Date.now(), error: null,
   previewEnabled: true, previewStatus: "ready", hideMinimizedTaskbar: false,
   messages: [{ id: "wechat-1", contact: "协作群", body: "小林：下午开会", receivedAt: Date.now() }] };
+const mailboxTime = Date.now();
 let mailState: MailSnapshot = { revision, email: "demo@qq.com", configured: true, enabled: true, syncing: false,
-  status: "connected", error: null, unreadCount: 3, lastSyncedAt: Date.now(),
-  items: ["a", "b", "c", "read"].map((id, uid) => ({ id, uid, sender: "团队", subject: `工作安排 ${id}`,
-    receivedAt: Date.now(), unread: id !== "read" })) };
+  status: "connected", error: null, unreadCount: 5, lastSyncedAt: mailboxTime,
+  items: ["a", "b", "c", "read", "older", "advert"].map((id, uid) => ({ id, uid, sender: "团队",
+    subject: id === "advert" ? "【广告】限时特惠" : `工作安排 ${id}`,
+    receivedAt: mailboxTime - (id === "older" ? 30 * 86_400_000 : uid * 60_000), unread: id !== "read" })) };
 let telegram = { revision, enabled: true, status: "listening", error: null,
   items: ["tg-1", "tg-2"].map((id) => ({ id, title: "项目群", body: id, createdAt: Date.now() })) };
 const telegramOpened: unknown[] = [];
@@ -108,7 +110,7 @@ const check = (condition: unknown, message: string) => {
   passed.push(`PASS ${message}`);
 };
 const clearLabel = en ? "Mark all read and clear" : "全部已读并清空";
-const readLabel = en ? "Mark all read" : "全部标为已读";
+const readLabel = en ? "Mark visible emails as read" : "标为已读（当前列表）";
 const action = (label: string) => document.querySelector<HTMLButtonElement>(`.qq-panel__toolbar button[aria-label="${label}"]`)!;
 const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 220)); });
 try {
@@ -223,13 +225,14 @@ try {
     check(action(clearLabel).disabled && !document.querySelector(".message-card"), "WeChat content-free reminder clears");
     await act(async () => setSource("qqMail"));
     await act(async () => action(readLabel).click());
-    check(marked.join() === "a,b,c" && maxConcurrent === 1, "Mail marks only unread messages serially and continues after a failure");
-    check(mail!.snapshot.items.length === 4 && mail!.snapshot.items.filter((item) => item.unread).map((item) => item.id).join() === "b"
+    check(marked.join() === "a,b,c" && maxConcurrent === 1, "Mail marks only visible unread messages serially and continues after a failure");
+    check(mail!.snapshot.items.length === 6 && mail!.snapshot.items.filter((item) => item.unread).map((item) => item.id).join() === "b,older,advert"
       && document.querySelector("[role=alert]")?.textContent && !action(readLabel).disabled,
       "Mail keeps the list and failed unread message, and shows an error");
     failMail = false;
     await act(async () => action(readLabel).click());
-    check(action(readLabel).disabled && marked.join() === "a,b,c,b" && mail!.snapshot.items.length === 4,
+    check(action(readLabel).disabled && marked.join() === "a,b,c,b" && mail!.snapshot.items.length === 6
+      && mail!.snapshot.items.filter((item) => item.unread).map((item) => item.id).join() === "older,advert",
       "Retry marks only the remaining unread message and leaves the list intact");
     results.dataset.result = "passed";
     results.textContent = passed.join("\n");

@@ -44,7 +44,7 @@ export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegr
   const { order: baseOrder, handlers, consumeDragClick } = useSourceReorder(LIVE_SOURCES);
   const navigationRef = useRef<HTMLDivElement>(null);
   const restoreSourceFocus = useRef(false);
-  const counts = { qq: qq.items.length, qqMail: qqMail.unreadTotal, telegram: telegramCount };
+  const counts = { qq: qq.items.length, qqMail: qqMail.recentUnreadTotal, telegram: telegramCount };
   const activity: Partial<Record<MessageSource, SourceActivity>> = {};
   const receiver: Partial<Record<MessageSource, { ready: boolean; label: string }>> = {};
   for (const candidate of LIVE_SOURCES) {

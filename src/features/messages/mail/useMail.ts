@@ -4,6 +4,8 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { nextQQPreview, type QQPreviewTiming } from "../qqNotificationTiming";
 import type { MailEvent, MailMessage, MailSnapshot } from "./api";
 import { mailWebUrl } from "./mailDomain";
+import { inMailRange } from "./mailTriage";
+import { useMailTriage } from "./useMailTriage";
 import { useMailAccounts } from "./useMailAccounts";
 import { useMailReader } from "./useMailReader";
 import { useMarkAllRead } from "./useMarkAllRead";
@@ -16,12 +18,16 @@ const EMPTY_SNAPSHOT: MailSnapshot = {
 };
 
 type PreviewWindow = { email: string; id: string; receivedAt: number; expiresAt: number };
+type MailArrival = { email: string; id: string; receivedAt: number };
+const ARRIVAL_TIMEOUT_MS = 30_000;
 
 /** The island's mail: which mailbox tab is shown, new-mail previews and the reader. */
-export function useMail(canPreview: boolean, { previewSeconds = 5, autoCopyOtp = true, previewBody = false } = {}) {
+export function useMail(canPreview: boolean, { previewSeconds = 5, autoCopyOtp = true, previewBody = false, mailEnabled = true } = {}) {
   const t = useTranslation();
   const [selectedEmail, setSelectedEmail] = useState<string | null>(null);
   const [previewWindow, setPreviewWindow] = useState<PreviewWindow | null>(null);
+  const [arrivals, setArrivals] = useState<MailArrival[]>([]);
+  const previousInboxes = useRef(new Map<string, MailMessage>());
   const previewRef = useRef<PreviewWindow | null>(null);
   const canPreviewRef = useRef(canPreview);
   const previewSecondsRef = useRef(previewSeconds);
@@ -54,18 +60,52 @@ export function useMail(canPreview: boolean, { previewSeconds = 5, autoCopyOtp =
   }, [clearPreview, closeReader]);
   const onEvent = useCallback((event: MailEvent) => {
     copyArrival(event);
-    if (!canPreviewRef.current || !event.windowVisible) { clearPreview(); return; }
-    const { email, enabled, status } = event.snapshot;
-    if (event.newestId && email && enabled && status === "connected") {
-      const receivedAt = Date.now();
-      const { timing, expiresAt } = nextQQPreview(timingRef.current, receivedAt, previewSecondsRef.current);
-      timingRef.current = timing;
-      showPreview(expiresAt === null ? null : { email, id: event.newestId, receivedAt, expiresAt });
+    const { email, enabled, status, items, configured } = event.snapshot;
+    if (!email) return;
+    const previous = previousInboxes.current.get(email);
+    const newest = items.reduce<MailMessage | undefined>((max, item) => !max || item.uid > max.uid ? item : max, undefined);
+    if (!configured) previousInboxes.current.delete(email);
+    else if (newest && status === "connected") previousInboxes.current.set(email, newest);
+    if (!canPreviewRef.current || !event.windowVisible) { clearPreview(); setArrivals((current) => current.length ? [] : current); return; }
+    if (event.newestId && enabled && status === "connected") {
+      const validity = event.newestId.split(":")[0];
+      const ids = items.filter((item) => item.unread && (item.id === event.newestId
+        || (previous && previous.id.split(":")[0] === validity && item.id.startsWith(`${validity}:`) && item.uid > previous.uid)));
+      if (ids.length) {
+        const receivedAt = Date.now();
+        setArrivals((current) => [...ids.sort((a, b) => b.uid - a.uid).map(({ id }) => ({ email, id, receivedAt })),
+          ...current.filter((arrival) => receivedAt - arrival.receivedAt < ARRIVAL_TIMEOUT_MS
+            && (arrival.email !== email || !ids.some((item) => item.id === arrival.id)))].slice(0, 100));
+      }
     }
-  }, [clearPreview, showPreview, copyArrival]);
+  }, [clearPreview, copyArrival]);
   const accounts = useMailAccounts({ restore: true, onSnapshot, onEvent });
   const { mailboxes, setActionError } = accounts;
   reportErrorRef.current = setActionError;
+  const triage = useMailTriage(mailboxes, mailEnabled);
+  const { priorityFor } = triage;
+
+  useEffect(() => {
+    if (!arrivals.length) return;
+    if (!canPreview || !mailEnabled) { setArrivals([]); return; }
+    const now = Date.now();
+    const eligible = arrivals.filter(({ receivedAt }) => now - receivedAt < ARRIVAL_TIMEOUT_MS);
+    const important = eligible.find(({ email, id }) => {
+      const mailbox = mailboxes.find((item) => item.email === email && item.enabled && item.status === "connected");
+      return mailbox?.items.some((item) => item.id === id && item.unread && priorityFor(email, item) === "important");
+    });
+    if (important) {
+      const { timing, expiresAt } = nextQQPreview(timingRef.current, now, previewSecondsRef.current);
+      timingRef.current = timing;
+      showPreview(expiresAt === null ? null : { email: important.email, id: important.id, receivedAt: now, expiresAt });
+      setArrivals(eligible.filter((arrival) => arrival.email !== important.email || arrival.receivedAt !== important.receivedAt));
+      return;
+    }
+    if (!triage.active || !eligible.length) { setArrivals([]); return; }
+    const timer = window.setTimeout(() => setArrivals((current) => current.filter(({ receivedAt }) => Date.now() - receivedAt < ARRIVAL_TIMEOUT_MS)),
+      Math.max(1, ARRIVAL_TIMEOUT_MS - (now - eligible[eligible.length - 1].receivedAt)));
+    return () => window.clearTimeout(timer);
+  }, [arrivals, canPreview, mailEnabled, mailboxes, priorityFor, showPreview, triage.active]);
 
   useLayoutEffect(() => {
     canPreviewRef.current = canPreview;
@@ -80,7 +120,7 @@ export function useMail(canPreview: boolean, { previewSeconds = 5, autoCopyOtp =
 
   const snapshot = mailboxes.find((mailbox) => mailbox.email === selectedEmail) ?? mailboxes[0] ?? EMPTY_SNAPSHOT;
   const email = snapshot.email;
-  const { markingAll, markAllRead } = useMarkAllRead(snapshot, accounts);
+  const { markingAll, markAllRead } = useMarkAllRead(email, accounts);
   const { setEnabled: setMailboxEnabled, refresh: refreshMailbox } = accounts;
 
   const setEnabled = useCallback((enabled: boolean) =>
@@ -110,10 +150,15 @@ export function useMail(canPreview: boolean, { previewSeconds = 5, autoCopyOtp =
     ? previewBox.items.find((item) => item.id === previewWindow.id && item.unread) ?? null : null;
   const previewAccount = preview ? previewWindow?.email ?? null : null;
   const previewContent = useMailPreviewContent(preview, previewAccount, previewBody);
+  const now = Date.now();
+  const recentUnread = (mailbox: MailSnapshot) => mailbox.enabled
+    ? mailbox.items.filter((item) => item.unread && inMailRange(item, "week", now) && priorityFor(mailbox.email, item) !== "promotion").length
+    : 0;
 
   return {
     ...accounts, ...reader, snapshot, setEnabled, refresh, selectMailbox, readMail, openMail, markAllRead,
     copyOtp, copiedOtp,
+    triage, recentUnread, recentUnreadTotal: mailboxes.reduce((total, mailbox) => total + recentUnread(mailbox), 0),
     busy: accounts.busy || markingAll,
     /** Reading a mail: the island gives the panel more height. */
     wantsTallPanel: Boolean(reader.selectedMail),
