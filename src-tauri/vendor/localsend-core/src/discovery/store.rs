@@ -43,6 +43,9 @@ pub struct DiscoveredDevice {
 /// A [`DiscoveredDevice`] as kept in the store.
 #[derive(Clone, Debug)]
 pub struct StatefulDevice {
+    /// When anything was last heard from this device.
+    last_seen: SystemTime,
+
     /// The device as it was most recently confirmed. For an unconfirmed
     /// device: as it most recently announced itself.
     pub device: DiscoveredDevice,
@@ -230,6 +233,7 @@ impl StatefulDevice {
         observation: Observation,
         timestamp: SystemTime,
     ) -> DiscoveryEvent {
+        self.last_seen = timestamp;
         self.update_channel(&device.channel, &observation, timestamp);
 
         let channel = device.channel.clone();
@@ -485,6 +489,7 @@ impl DeviceStore {
             Some(index) => index,
             None => {
                 devices.push(StatefulDevice {
+                    last_seen: timestamp,
                     device: device.clone(),
                     confirmed: false,
                     verified: false,
@@ -566,6 +571,14 @@ impl DeviceStore {
             .iter()
             .find(|known| known.confirmed && known.device.fingerprint == fingerprint)
             .cloned()
+    }
+
+    /// Forgets devices that have not been observed for `max_age`.
+    pub(super) fn prune_stale(&self, max_age: std::time::Duration, now: SystemTime) -> usize {
+        let mut devices = self.devices.lock().unwrap();
+        let before = devices.len();
+        devices.retain(|known| now.duration_since(known.last_seen).map_or(true, |age| age <= max_age));
+        before - devices.len()
     }
 
     fn filtered(&self, predicate: impl Fn(&StatefulDevice) -> bool) -> Vec<StatefulDevice> {
@@ -942,6 +955,35 @@ mod tests {
             state_of(&unconfirmed[0], "192.168.0.10").outbound,
             Outbound::Failed(_)
         ));
+    }
+
+    #[test]
+    fn stale_devices_are_forgotten_without_dropping_recent_ones() {
+        let store = DeviceStore::new();
+        let start = SystemTime::now();
+        store.observe(device("old", "192.168.0.10"), Observation::Reached, None, start);
+        store.observe(device("recent", "192.168.0.11"), Observation::Reached, None, start + std::time::Duration::from_secs(30));
+        assert_eq!(store.prune_stale(std::time::Duration::from_secs(60), start + std::time::Duration::from_secs(70)), 1);
+        assert_eq!(store.devices().iter().map(|known| known.device.fingerprint.as_str()).collect::<Vec<_>>(), ["recent"]);
+    }
+
+    #[test]
+    fn repeated_same_alias_test_instances_do_not_accumulate_forever() {
+        let store = DeviceStore::new();
+        let now = SystemTime::now();
+        for index in 0..15 {
+            let mut repeated = device(&format!("stale-{index}"), "192.168.1.8");
+            repeated.alias = "F23".into();
+            repeated.device_model = Some("AI Native Island".into());
+            store.observe(repeated, Observation::Reached, None, now - std::time::Duration::from_secs(61));
+        }
+        let mut live = device("live", "192.168.1.8");
+        live.alias = "F23".into();
+        live.device_model = Some("AI Native Island".into());
+        store.observe(live, Observation::Reached, None, now - std::time::Duration::from_secs(5));
+        assert_eq!(store.prune_stale(std::time::Duration::from_secs(60), now), 15);
+        assert_eq!(store.devices().len(), 1);
+        assert_eq!(store.devices()[0].device.fingerprint, "live");
     }
 
     #[test]

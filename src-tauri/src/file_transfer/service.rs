@@ -104,6 +104,7 @@ fn set_error(service: &Service, message: String) {
 
 pub(super) fn update_devices(service: &Service) {
     let Some(discovery) = service.discovery.lock().ok().and_then(|guard| guard.clone()) else { return };
+    discovery.prune_stale(Duration::from_secs(60));
     let own = service.state.lock().ok().map(|state| state.identity.fingerprint.clone()).unwrap_or_default();
     let mut devices = Vec::new();
     for stateful in discovery.devices() {
