@@ -1,18 +1,19 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, CircleHelp, LoaderCircle } from "lucide-react";
 import { useTranslation } from "../../../i18n";
-import { hasQQMailHelp, maskMailbox } from "./mailDomain";
+import { hasQQMailHelp, isGmailMailbox, maskMailbox } from "./mailDomain";
 import "./MailSettings.css";
 
 /**
  * Adds a mailbox, or, given `reauthorizing`, re-enters the code of a known one; its
  * address is then fixed and its saved IMAP server kept.
  */
-export function MailConnectForm({ reauthorizing, busy, onConnect, onHelp, onCancel }: {
+export function MailConnectForm({ reauthorizing, busy, onConnect, onHelp, onGmailHelp, onCancel }: {
   reauthorizing: string | null;
   busy: boolean;
   onConnect: (email: string, authorizationCode: string, host?: string) => Promise<boolean>;
   onHelp: () => void;
+  onGmailHelp: () => void;
   onCancel?: () => void;
 }) {
   const t = useTranslation();
@@ -48,10 +49,16 @@ export function MailConnectForm({ reauthorizing, busy, onConnect, onHelp, onCanc
           <input type="text" autoComplete="off" spellCheck={false} placeholder={t.mail.imapHostPlaceholder} maxLength={253} value={host} disabled={busy} onChange={(event) => setHost(event.currentTarget.value)} />
         </label>
       )}
+      {isGmailMailbox(email) && <p className="mail-settings__hint">{t.mail.gmailAppPasswordHint}</p>}
       <div className="mail-settings__buttons">
         {hasQQMailHelp(email) && (
           <button className="mail-settings__button" type="button" aria-label={t.mail.helpLabel} onClick={onHelp}>
             <CircleHelp size={13} strokeWidth={2} aria-hidden="true" />{t.mail.help}
+          </button>
+        )}
+        {isGmailMailbox(email) && (
+          <button className="mail-settings__button" type="button" aria-label={t.mail.gmailHelpLabel} onClick={onGmailHelp}>
+            <CircleHelp size={13} strokeWidth={2} aria-hidden="true" />{t.mail.gmailHelp}
           </button>
         )}
         {onCancel && <button className="mail-settings__button" type="button" disabled={busy} onClick={onCancel}>{t.mail.cancel}</button>}

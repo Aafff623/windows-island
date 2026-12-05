@@ -5,6 +5,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { getMailState, invokeMailCommand, listenMailChanged, type MailEvent, type MailSnapshot, type MailCommand } from "./api";
 import { loadMailAccounts, saveMailAccounts } from "./storage";
 import { orderMailboxes, rememberMailbox, totalUnread, upsertMailbox } from "./mailAccounts";
+import { GOOGLE_APP_PASSWORD_URL } from "./mailDomain";
 
 /**
  * Every mailbox the backend knows and the commands that change one. Both the island
@@ -114,9 +115,13 @@ export function useMailAccounts({ restore, onSnapshot, onEvent }: {
     try { await openUrl("https://service.mail.qq.com/"); }
     catch { setActionError(t.mail.helpFailed); }
   }, [t]);
+  const openGoogleHelp = useCallback(async () => {
+    try { await openUrl(GOOGLE_APP_PASSWORD_URL); }
+    catch { setActionError(t.mail.helpFailed); }
+  }, [t]);
 
   return {
-    mailboxes, busy, actionError, setActionError, connect, setEnabled, setAllEnabled, refresh, disconnect, markRead, openHelp,
+    mailboxes, busy, actionError, setActionError, connect, setEnabled, setAllEnabled, refresh, disconnect, markRead, openHelp, openGoogleHelp,
     unreadTotal: totalUnread(mailboxes),
     anyConfigured: mailboxes.some((mailbox) => mailbox.configured),
     anyReceiving: mailboxes.some((mailbox) => mailbox.configured && mailbox.enabled),

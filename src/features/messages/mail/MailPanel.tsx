@@ -9,6 +9,8 @@ import { MailAttachments } from "./MailAttachments";
 import { MailOtpCode } from "./MailOtpCode";
 import { MailTriageBar } from "./MailTriageBar";
 import { groupMail, type MailRange } from "./mailTriage";
+import { ALL_MAIL_ACCOUNTS } from "./mailAccounts";
+import { maskMailbox } from "./mailDomain";
 import { MAIL_OTP_ENABLED } from "../../releaseFlags.ts";
 import "./MailPanel.css";
 import type { MailController } from "./useMail";
@@ -89,6 +91,7 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
   onBack?: () => void;
 }) {
   const { snapshot, mailboxes, busy, actionError, setEnabled, refresh, openMail, selectMailbox, markAllRead } = controller;
+  const allSelected = snapshot.email === ALL_MAIL_ACCOUNTS;
   const t = useTranslation();
   const [range, setRange] = useState<MailRange>("week");
   const [showPromotions, setShowPromotions] = useState(false);
@@ -106,16 +109,17 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
   const selectedMailId = selectedMail?.id;
   const readerRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const groups = groupMail(snapshot.items, range, Date.now(), (item) => controller.triage.priorityFor(snapshot.email, item));
+  const groups = groupMail(snapshot.items, range, Date.now(), (item) => controller.triage.priorityFor(item.account ?? snapshot.email, item));
   const { promotion, ...datedGroups } = groups;
   const groupKeys = ["important", "today", "yesterday", "week", "older", "undated"] as const;
   const visibleItems = [...Object.values(datedGroups).flat(), ...(showPromotions ? promotion : [])];
-  const displayItem = (item: MailMessage) => {
-    const important = controller.triage.priorityFor(snapshot.email, item) === "important";
+  const displayItem = (item: MailMessage, account?: string | null) => {
+    const owner = account ?? item.account ?? snapshot.email;
+    const important = controller.triage.priorityFor(owner, item) === "important";
     return (
-      <article className={`qq-panel__item qq-mail-item${item.unread ? " qq-mail-item--unread" : ""}${important ? " qq-mail-item--important" : ""}`} key={item.id} role="listitem">
-        <button type="button" data-mail-id={item.id} onClick={() => { if (onRead) onRead(item); else void readMail(item); }} aria-label={t.mail.readMessage(item.subject, item.unread)}>
-          <div className="qq-panel__item-heading"><strong>{item.unread && <span className="qq-mail-unread-dot" aria-hidden="true" />}{important && <Flag size={12} aria-label={t.mail.triage.groups.important} />}<span>{item.sender}</span></strong>{item.receivedAt !== null && <time dateTime={new Date(item.receivedAt).toISOString()}>{formatMailTime(item.receivedAt, t.localeTag)}</time>}</div>
+      <article className={`qq-panel__item qq-mail-item${item.unread ? " qq-mail-item--unread" : ""}${important ? " qq-mail-item--important" : ""}`} key={`${owner ?? ""}:${item.id}`} role="listitem">
+        <button type="button" data-mail-id={item.id} onClick={() => { if (onRead) onRead(item); else void readMail(item, owner); }} aria-label={t.mail.readMessage(item.subject, item.unread)}>
+          <div className="qq-panel__item-heading"><strong>{item.unread && <span className="qq-mail-unread-dot" aria-hidden="true" />}{important && <Flag size={12} aria-label={t.mail.triage.groups.important} />}<span>{item.sender}</span></strong>{allSelected && owner && <span className="qq-mail-item__account">{maskMailbox(owner)}</span>}{item.receivedAt !== null && <time dateTime={new Date(item.receivedAt).toISOString()}>{formatMailTime(item.receivedAt, t.localeTag)}</time>}</div>
           <p>{item.subject}</p>
         </button>
         {MAIL_OTP_ENABLED && item.otpCode && <div className="qq-mail-item__otp"><MailOtpCode code={item.otpCode}
@@ -181,15 +185,15 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
       <header className="qq-panel__header">
         {navigation}
         <div className="qq-panel__toolbar">
-          <button className="icon-button" type="button" aria-label={t.mail.triage.markVisibleRead} title={t.mail.triage.markVisibleRead}
-            disabled={busy || !visibleItems.some((item) => item.unread)} onClick={() => void markAllRead(visibleItems)}><CheckCheck size={16} strokeWidth={1.5} absoluteStrokeWidth /></button>
-          {snapshot.configured && <button className="icon-button message-receiver-toggle" type="button" role="switch" aria-checked={snapshot.enabled} aria-label={t.mail.receive} disabled={busy || snapshot.status === "authRequired"} onClick={() => void setEnabled(!snapshot.enabled)}><Power size={15} strokeWidth={1.8} /></button>}
-          <button className="icon-button" type="button" aria-label={t.mail.openLabel} onClick={() => void openMail()}><ArrowUpRight size={16} strokeWidth={1.8} /></button>
+          {!allSelected && <button className="icon-button" type="button" aria-label={t.mail.triage.markVisibleRead} title={t.mail.triage.markVisibleRead}
+            disabled={busy || !visibleItems.some((item) => item.unread)} onClick={() => void markAllRead(visibleItems)}><CheckCheck size={16} strokeWidth={1.5} absoluteStrokeWidth /></button>}
+          {!allSelected && snapshot.configured && <button className="icon-button message-receiver-toggle" type="button" role="switch" aria-checked={snapshot.enabled} aria-label={t.mail.receive} disabled={busy || snapshot.status === "authRequired"} onClick={() => void setEnabled(!snapshot.enabled)}><Power size={15} strokeWidth={1.8} /></button>}
+          {!allSelected && <button className="icon-button" type="button" aria-label={t.mail.openLabel} onClick={() => void openMail()}><ArrowUpRight size={16} strokeWidth={1.8} /></button>}
           {snapshot.configured && <button className="icon-button" type="button" aria-label={t.mail.refreshLabel} disabled={busy || snapshot.syncing || !snapshot.enabled || snapshot.status === "authRequired"} onClick={() => void refresh()}><RefreshCw size={16} strokeWidth={1.8} className={snapshot.syncing ? "qq-mail-spinning" : undefined} /></button>}
         </div>
       </header>
-      {mailboxes.length > 0 && <MailAccountTabs mailboxes={mailboxes} selected={snapshot} busy={busy} unreadCount={controller.recentUnread}
-        onSelect={(email) => { setShowPromotions(false); selectMailbox(email); }} onAdd={onOpenSettings}
+      {mailboxes.length > 0 && <MailAccountTabs mailboxes={mailboxes} selected={snapshot} busy={busy} allSelected={allSelected} allUnread={controller.allUnread} unreadCount={controller.recentUnread}
+        onSelect={(email) => { setShowPromotions(false); selectMailbox(email); }} onSelectAll={() => { setShowPromotions(false); selectMailbox(ALL_MAIL_ACCOUNTS); }} onAdd={onOpenSettings}
         controls={snapshot.status !== "authRequired" && <MailTriageBar range={range} triage={controller.triage} onRange={(value) => {
           setRange(value);
           setShowPromotions(false);
@@ -217,13 +221,13 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
             </div>}
             {groupKeys.map((group) => datedGroups[group].length > 0 && <section className="qq-mail-group" key={group}>
               <h3>{t.mail.triage.groups[group]}</h3>
-              <div role="list" aria-label={t.mail.triage.groups[group]}>{datedGroups[group].map(displayItem)}</div>
+              <div role="list" aria-label={t.mail.triage.groups[group]}>{datedGroups[group].map((item) => displayItem(item, item.account ?? snapshot.email))}</div>
             </section>)}
             {promotion.length > 0 && <section className="qq-mail-group qq-mail-group--promotion">
               <button className="message-action" type="button" aria-expanded={showPromotions} onClick={() => setShowPromotions(!showPromotions)}>
                 {t.mail.triage.promotions(promotion.length)}
               </button>
-              {showPromotions && <div role="list" aria-label={t.mail.triage.groups.promotion}>{promotion.map(displayItem)}</div>}
+              {showPromotions && <div role="list" aria-label={t.mail.triage.groups.promotion}>{promotion.map((item) => displayItem(item, item.account ?? snapshot.email))}</div>}
             </section>}
           </div>
       )}

@@ -152,7 +152,7 @@ function QQGroup({ controller, title, hint }: { controller: QQNotificationsContr
 function MailGroups({ settings, onSettingsChange }: { settings: IslandSettings; onSettingsChange: (settings: IslandSettings) => void }) {
   const t = useTranslation();
   // The island reconnects the saved mailboxes at startup; this page only follows them.
-  const { mailboxes, busy, actionError, connect, setEnabled, disconnect, openHelp } = useMailAccounts({ restore: false });
+  const { mailboxes, busy, actionError, connect, setEnabled, disconnect, openHelp, openGoogleHelp } = useMailAccounts({ restore: false });
   const [reauthorizing, setReauthorizing] = useState<string | null>(null);
   const hosts = Object.fromEntries(loadMailAccounts().map((account) => [account.email, account.host]));
   const full = mailboxes.length >= MAX_MAIL_ACCOUNTS;
@@ -201,6 +201,7 @@ function MailGroups({ settings, onSettingsChange }: { settings: IslandSettings; 
                   return connected;
                 }}
                 onHelp={() => void openHelp()}
+                onGmailHelp={() => void openGoogleHelp()}
                 onCancel={target ? () => setReauthorizing(null) : undefined}
               />
             </div>

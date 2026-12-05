@@ -5,6 +5,8 @@ export type MailAccountSettings = { email: string; host: string; enabled: boolea
 
 /** Up to this many accounts are kept, matching MAX_ACCOUNTS in mail/accounts.rs. */
 export const MAX_MAIL_ACCOUNTS = 5;
+/** The merged inbox tab; never a mailbox address. */
+export const ALL_MAIL_ACCOUNTS = "__all__";
 
 function account(value: unknown): MailAccountSettings | null {
   if (!value || typeof value !== "object") return null;

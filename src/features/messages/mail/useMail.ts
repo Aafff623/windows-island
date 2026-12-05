@@ -11,6 +11,7 @@ import { useMailReader } from "./useMailReader";
 import { useMarkAllRead } from "./useMarkAllRead";
 import { useMailOtp } from "./useMailOtp";
 import { useMailPreviewContent } from "./useMailPreviewContent";
+import { ALL_MAIL_ACCOUNTS } from "./mailAccounts";
 
 const EMPTY_SNAPSHOT: MailSnapshot = {
   revision: 0, email: null, configured: false, enabled: false, syncing: false,
@@ -118,22 +119,42 @@ export function useMail(canPreview: boolean, { previewSeconds = 5, autoCopyOtp =
     return () => window.clearTimeout(timer);
   }, [previewWindow, showPreview]);
 
-  const snapshot = mailboxes.find((mailbox) => mailbox.email === selectedEmail) ?? mailboxes[0] ?? EMPTY_SNAPSHOT;
+  const allSelected = selectedEmail === ALL_MAIL_ACCOUNTS;
+  const allMailboxes = mailboxes.filter((mailbox) => mailbox.email);
+  const allItems = allMailboxes.flatMap((mailbox) => mailbox.items.map((item) => ({ ...item, account: mailbox.email ?? undefined })));
+  const allStatus: MailSnapshot["status"] = allMailboxes.some((mailbox) => mailbox.status === "connected") ? "connected"
+    : allMailboxes.some((mailbox) => mailbox.status === "authRequired") ? "authRequired"
+      : allMailboxes.some((mailbox) => mailbox.status === "error") ? "error"
+        : allMailboxes.some((mailbox) => mailbox.status === "paused") ? "paused"
+          : allMailboxes.some((mailbox) => mailbox.status === "connecting") ? "connecting" : "disconnected";
+  const snapshot = allSelected ? {
+    revision: 0, email: ALL_MAIL_ACCOUNTS, configured: allMailboxes.some((mailbox) => mailbox.configured),
+    enabled: allMailboxes.some((mailbox) => mailbox.enabled), syncing: allMailboxes.some((mailbox) => mailbox.syncing),
+    status: allStatus, unreadCount: allMailboxes.reduce((sum, mailbox) => sum + (mailbox.enabled ? mailbox.unreadCount ?? 0 : 0), 0),
+    items: allItems, lastSyncedAt: allMailboxes.reduce<number | null>((latest, mailbox) => mailbox.lastSyncedAt === null ? latest : Math.max(latest ?? 0, mailbox.lastSyncedAt), null),
+    error: allMailboxes.find((mailbox) => mailbox.error)?.error ?? null,
+  } : mailboxes.find((mailbox) => mailbox.email === selectedEmail) ?? mailboxes[0] ?? EMPTY_SNAPSHOT;
   const email = snapshot.email;
   const { markingAll, markAllRead } = useMarkAllRead(email, accounts);
   const { setEnabled: setMailboxEnabled, refresh: refreshMailbox } = accounts;
 
   const setEnabled = useCallback((enabled: boolean) =>
-    email ? setMailboxEnabled(email, enabled) : Promise.resolve(false), [email, setMailboxEnabled]);
-  const refresh = useCallback(() => (email ? refreshMailbox(email) : Promise.resolve(false)), [email, refreshMailbox]);
+    email && email !== ALL_MAIL_ACCOUNTS ? setMailboxEnabled(email, enabled) : Promise.resolve(false), [email, setMailboxEnabled]);
+  const refresh = useCallback(async () => {
+    if (email === ALL_MAIL_ACCOUNTS) {
+      const results = await Promise.all(allMailboxes.map((mailbox) => refreshMailbox(mailbox.email!)));
+      return results.every(Boolean);
+    }
+    return email ? refreshMailbox(email) : false;
+  }, [email, refreshMailbox, allMailboxes]);
   const selectMailbox = useCallback((next: string) => { setSelectedEmail(next); setActionError(null); }, [setActionError]);
   /** Opens a mail in the island; the mailbox defaults to the one shown. */
   const readMail = useCallback((message: MailMessage, account?: string | null) => {
-    const target = account ?? email;
+    const target = account ?? message.account ?? (email === ALL_MAIL_ACCOUNTS ? null : email);
     if (!target) return Promise.resolve(false);
-    setSelectedEmail(target);
+    if (selectedEmail !== ALL_MAIL_ACCOUNTS) setSelectedEmail(target);
     return openInReader(target, message);
-  }, [email, openInReader]);
+  }, [email, openInReader, selectedEmail]);
   const openMail = useCallback(async () => {
     try {
       await openUrl(mailWebUrl(readerAccount ?? email));
@@ -159,6 +180,7 @@ export function useMail(canPreview: boolean, { previewSeconds = 5, autoCopyOtp =
     ...accounts, ...reader, snapshot, setEnabled, refresh, selectMailbox, readMail, openMail, markAllRead,
     copyOtp, copiedOtp,
     triage, recentUnread, recentUnreadTotal: mailboxes.reduce((total, mailbox) => total + recentUnread(mailbox), 0),
+    allSelected, allUnread: mailboxes.reduce((total, mailbox) => total + recentUnread(mailbox), 0),
     busy: accounts.busy || markingAll,
     /** Reading a mail: the island gives the panel more height. */
     wantsTallPanel: Boolean(reader.selectedMail),

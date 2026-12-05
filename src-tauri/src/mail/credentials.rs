@@ -58,6 +58,9 @@ pub(super) fn normalize_email(email: &str) -> Result<String, String> {
 /// `imap.<domain>` serves QQ, 163, 126 and most school and company mail.
 pub(super) fn imap_host(email: &str) -> String {
     let domain = email.split_once('@').map_or(email, |(_, domain)| domain);
+    if matches!(domain, "gmail.com" | "googlemail.com") {
+        return "imap.gmail.com".to_string();
+    }
     format!("imap.{domain}")
 }
 
@@ -91,5 +94,17 @@ pub(super) fn server_address(server: &str) -> (&str, u16) {
     match server.split_once(':') {
         Some((name, port)) => (name, port.parse().unwrap_or(DEFAULT_IMAP_PORT)),
         None => (server, DEFAULT_IMAP_PORT),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gmail_domains_use_the_official_imap_host() {
+        assert_eq!(imap_host("first@gmail.com"), "imap.gmail.com");
+        assert_eq!(imap_host("second@googlemail.com"), "imap.gmail.com");
+        assert_eq!(imap_host("person@example.com"), "imap.example.com");
     }
 }
