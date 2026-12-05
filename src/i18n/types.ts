@@ -1,3 +1,4 @@
+import type { AuthenticatorText } from "./sections/authenticator";
 import type { CommonText } from "./sections/common";
 import type { MessagesText } from "./sections/messages";
 import type { QqText } from "./sections/qq";
@@ -30,6 +31,7 @@ export type Translations = {
 
   common: CommonText;
   messages: MessagesText;
+  authenticator: AuthenticatorText;
   qq: QqText;
   wechat: WechatText;
   mail: MailText;

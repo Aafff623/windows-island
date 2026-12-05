@@ -24,14 +24,11 @@ export type IslandFeatures = {
   plugin?: boolean;
 };
 
-/** The five product entries: Agent, schedule (todo), messages, AI, transfer. */
-const PAGE_ORDER: BuiltinPage[] = ["todo", "qq", "agents", "translation", "shelf"];
+const PAGE_ORDER: BuiltinPage[] = ["todo", "qq", "agents", "translation", "shelf", "authenticator"];
 
 export function isPageEnabled(page: IslandPage, features: IslandFeatures): boolean {
   if (page === "settings") return true;
-  // Messages is one of the five product entries. Its seven sources are always listed;
-  // whether each client is running only changes its place and brightness.
-  if (page === "qq") return true;
+  if (page === "qq" || page === "authenticator") return true;
   if (page === "todo" || page === "shelf" || page === "agents" || page === "translation") {
     return features[page] === true;
   }

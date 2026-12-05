@@ -2,7 +2,7 @@
 
 适用于 `src/` 下的所有文件，在根目录 [AGENTS.md](../AGENTS.md) 的基础上补充前端细则。各文件从旧位置迁到新位置的映射见 [docs/architecture/migration-map.md](../docs/architecture/migration-map.md)。
 
-> **2026-12-01 Phase 1 说明**：产品收敛为 Agent、日程、消息、AI 快捷窗口、文件传输五个入口。`features/` 下的 clipboard、media、screenshot、weather、battery、plugins、device-battery、eye-care、off-work-countdown、centered-clock、file-shelf 目录和对应窗口已移除；`features/file-transfer` 目前是待接入 LocalSend 的占位页。下文的目录树包含部分历史条目，新代码以当前实际目录和五入口为准。
+> 当前顶栏提供 Agent、日程、文件传输、AI 助手、消息和授权码。下文目录树包含历史条目，以工作树实际目录为准。
 
 ## 目标结构
 
@@ -20,6 +20,7 @@ src/
 │   ├── screenshot-translation/ # 原图与逐段原文/译文对照、布局切换
 │   └── translation/         # 快捷翻译窗口
 ├── features/                # 业务领域，每个领域自包含
+│   ├── authenticator/      # 授权码独立页，Ente CLI 只读接口和临时会话
 │   ├── todos/               # 待办、每日笔记、归档、Markdown 导出及可选反向同步
 │   ├── media/               # 媒体控制、全局快捷键（useMusicShortcuts）、波形、播放器诊断卡片与兼容性设置；lyrics/ 为同步歌词（解析 LRC、跟随进度、点击校准、设置项）
 │   ├── clipboard/           # 剪贴板历史、快捷键

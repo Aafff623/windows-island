@@ -10,7 +10,7 @@
 
 ## 项目概览
 
-**AI Native Island**（安装包名 `ai-native-island`）是 Windows 优先的轻量 AI Native 灵动岛，以透明、无边框、始终置顶的 Tauri 悬浮岛形式运行。产品只有五个业务入口：Agent、日程、消息、AI 快捷窗口、文件传输；设置独立存在。
+**AI Native Island**（安装包名 `ai-native-island`）是 Windows 优先的轻量 AI Native 灵动岛，以透明、无边框、始终置顶的 Tauri 悬浮岛形式运行。顶栏包含 Agent、日程、文件传输、AI 助手、消息和授权码。设置独立存在。
 
 **命名**：产品名一律写 **AI Native Island**，文件名、包名和标识里写 `ai-native-island`。它基于 `flyl1u/fly-island`（GPL-3.0）演进；最早的产品名只允许出现在迁移模块、旧 key 迁移、NSIS 迁移钩子和守卫白名单中。上游的自动更新、插件市场和已移除的工具不再属于本产品。
 

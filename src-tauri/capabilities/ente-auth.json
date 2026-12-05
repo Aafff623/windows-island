@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "ente-auth",
+  "description": "Read-only Ente Auth access from the main island",
+  "windows": ["main"],
+  "permissions": ["ente-auth:read-only"]
+}

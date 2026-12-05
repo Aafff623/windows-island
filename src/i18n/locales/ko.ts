@@ -1,3 +1,4 @@
+import { ko as authenticator } from "../sections/authenticator.ts";
 import type { Translations } from "../types";
 import { ko as webSearch } from "../sections/settings/webSearch.ts";
 
@@ -15,6 +16,7 @@ const ko: Translations = {
     connecting: "연결 중",
     noMessages: "메시지 없음",
   },
+  authenticator,
   messages: {
     title: "메시지",
     sources: "메시지 소스",

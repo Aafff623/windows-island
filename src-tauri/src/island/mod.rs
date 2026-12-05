@@ -43,6 +43,11 @@ pub(crate) use state::{record_dragged_position, IslandPosition, IslandWindowStat
 
 pub(crate) const WINDOW_LABEL: &str = "main";
 
+pub(crate) fn allows_sensitive_panel() -> bool {
+    let state = read_window_state();
+    matches!(state.mode, IslandMode::Expanded) && !state.is_tucked && !state.click_through
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IslandLayout {

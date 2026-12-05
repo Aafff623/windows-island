@@ -1,3 +1,4 @@
+import { ja as authenticator } from "../sections/authenticator.ts";
 import type { Translations } from "../types";
 import { ja as webSearch } from "../sections/settings/webSearch.ts";
 
@@ -15,6 +16,7 @@ const ja: Translations = {
     connecting: "接続中",
     noMessages: "メッセージはありません",
   },
+  authenticator,
   messages: {
     title: "メッセージ",
     sources: "メッセージソース",

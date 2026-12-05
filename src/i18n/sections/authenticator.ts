@@ -1,0 +1,223 @@
+export type AuthenticatorText = {
+  title: string;
+  search: string;
+  open: string;
+  loading: string;
+  sync: string;
+  synced: string;
+  stale: string;
+  lock: string;
+  readOnly: string;
+  desktop: string;
+  guide: string;
+  account: string;
+  defaultAccount: string;
+  noMatches: string;
+  empty: string;
+  show: string;
+  copy: string;
+  copied: string;
+  cache: string;
+  seconds: (count: number) => string;
+  errors: Record<string, string>;
+};
+
+export const zhCN: AuthenticatorText = {
+  title: "授权码",
+  search: "搜索平台或账号",
+  open: "查看授权码条目",
+  loading: "正在读取…",
+  sync: "在线同步",
+  synced: "条目已同步",
+  stale: "在线同步失败，正在显示本机缓存。",
+  lock: "锁定面板",
+  readOnly: "读取本机 Ente CLI，按需查看或复制动态验证码。",
+  desktop: "请在 Windows 桌面版使用。",
+  guide: "Ente CLI 指南",
+  account: "Ente 账号名",
+  defaultAccount: "使用 CLI 默认账号",
+  noMatches: "没有匹配的账号",
+  empty: "没有可用的 TOTP 条目。可在 Ente 添加后同步。",
+  show: "查看或隐藏验证码",
+  copy: "复制验证码",
+  copied: "已复制验证码",
+  cache: "本机缓存",
+  seconds: (count) => `${count} 秒`,
+  errors: {
+    missingCli: "未找到 Ente CLI。请安装官方 Windows 版。",
+    incompatibleCli: "需要 Ente CLI 0.4.7 或更新版本。",
+    startFailed: "无法启动 Ente CLI。",
+    needsLogin: "请先在官方 Ente CLI 登录或检查账号名。",
+    vaultLocked: "Ente 凭据库无法解锁，请在官方 CLI 检查。",
+    needsSync: "本机缓存不可用，请尝试在线同步。",
+    invalidAccount: "Ente 账号名格式不正确。",
+    locked: "请先解锁 Windows。",
+    closed: "面板已关闭，请重新打开。",
+    unavailable: "此窗口或条目无法访问授权码。",
+    expired: "验证码即将或已经过期，请重试。",
+    timeout: "Ente CLI 超时，请重试。",
+    copyFailed: "无法安全写入剪贴板。",
+    invalidResponse: "Ente 返回了无法识别的数据。",
+    requestFailed: "无法读取 Ente。请检查 CLI 或重试。",
+  },
+};
+
+export const en: AuthenticatorText = {
+  title: "Authenticator",
+  search: "Search services or accounts",
+  open: "View entries",
+  loading: "Reading…",
+  sync: "Sync online",
+  synced: "Entries synced",
+  stale: "Online sync failed. Showing the local cache.",
+  lock: "Lock panel",
+  readOnly: "Read your local Ente CLI to view or copy codes on demand.",
+  desktop: "Available in the Windows desktop app.",
+  guide: "Ente CLI guide",
+  account: "Ente account name",
+  defaultAccount: "Use the CLI default account",
+  noMatches: "No matching accounts",
+  empty: "No TOTP entries. Add them in Ente, then sync.",
+  show: "Show or hide code",
+  copy: "Copy code",
+  copied: "Code copied",
+  cache: "Local cache",
+  seconds: (count) => `${count}s`,
+  errors: {
+    missingCli: "Ente CLI was not found. Install its official Windows release.",
+    incompatibleCli: "Ente CLI 0.4.7 or later is required.",
+    startFailed: "Could not launch Ente CLI.",
+    needsLogin: "Sign in using the official Ente CLI or check the account name.",
+    vaultLocked: "Ente could not unlock its vault. Check the official CLI.",
+    needsSync: "The local cache is unavailable. Try syncing online.",
+    invalidAccount: "The Ente account name is invalid.",
+    locked: "Unlock Windows first.",
+    closed: "The panel closed. Open it again.",
+    unavailable: "This window or entry cannot access the code.",
+    expired: "The code is expiring or expired. Try again.",
+    timeout: "Ente CLI timed out. Try again.",
+    copyFailed: "Could not write securely to the clipboard.",
+    invalidResponse: "Ente returned unrecognized data.",
+    requestFailed: "Could not read Ente. Check the CLI or try again.",
+  },
+};
+
+export const es: AuthenticatorText = {
+  title: "Códigos",
+  search: "Buscar servicios o cuentas",
+  open: "Ver entradas",
+  loading: "Leyendo…",
+  sync: "Sincronizar",
+  synced: "Entradas sincronizadas",
+  stale: "Falló la sincronización. Se muestra la caché local.",
+  lock: "Bloquear panel",
+  readOnly: "Consulta o copia códigos del CLI local de Ente.",
+  desktop: "Disponible en la aplicación de Windows.",
+  guide: "Guía de Ente CLI",
+  account: "Nombre de cuenta de Ente",
+  defaultAccount: "Cuenta predeterminada del CLI",
+  noMatches: "No hay coincidencias",
+  empty: "No hay entradas TOTP. Añádelas en Ente y sincroniza.",
+  show: "Mostrar u ocultar código",
+  copy: "Copiar código",
+  copied: "Código copiado",
+  cache: "Caché local",
+  seconds: (count) => `${count} s`,
+  errors: {
+    missingCli: "Instala la versión oficial de Ente CLI para Windows.",
+    incompatibleCli: "Se requiere Ente CLI 0.4.7 o posterior.",
+    startFailed: "No se pudo iniciar Ente CLI.",
+    needsLogin: "Inicia sesión en el CLI oficial o comprueba la cuenta.",
+    vaultLocked: "Comprueba el almacén en el CLI oficial.",
+    needsSync: "Sin caché local. Intenta sincronizar.",
+    invalidAccount: "El nombre de cuenta no es válido.",
+    locked: "Desbloquea Windows.",
+    closed: "El panel se cerró. Vuelve a abrirlo.",
+    unavailable: "Este código no está disponible.",
+    expired: "El código está caducando. Reintenta.",
+    timeout: "Ente CLI no respondió a tiempo.",
+    copyFailed: "No se pudo copiar de forma segura.",
+    invalidResponse: "Ente devolvió datos no reconocidos.",
+    requestFailed: "Comprueba Ente CLI o vuelve a intentarlo.",
+  },
+};
+
+export const ja: AuthenticatorText = {
+  title: "認証コード",
+  search: "サービスやアカウントを検索",
+  open: "一覧を表示",
+  loading: "読み込み中…",
+  sync: "オンライン同期",
+  synced: "同期しました",
+  stale: "同期できませんでした。ローカルキャッシュを表示しています。",
+  lock: "パネルをロック",
+  readOnly: "ローカルの Ente CLI を使い、必要なコードを表示・コピーします。",
+  desktop: "Windows デスクトップ版で利用できます。",
+  guide: "Ente CLI ガイド",
+  account: "Ente アカウント名",
+  defaultAccount: "CLI の既定アカウント",
+  noMatches: "一致するアカウントはありません",
+  empty: "TOTP がありません。Ente で追加して同期してください。",
+  show: "コードを表示・非表示",
+  copy: "コードをコピー",
+  copied: "コピーしました",
+  cache: "ローカルキャッシュ",
+  seconds: (count) => `${count} 秒`,
+  errors: {
+    missingCli: "公式の Windows 版 Ente CLI をインストールしてください。",
+    incompatibleCli: "Ente CLI 0.4.7 以降が必要です。",
+    startFailed: "Ente CLI を起動できません。",
+    needsLogin: "公式 CLI でログインするかアカウント名を確認してください。",
+    vaultLocked: "公式 CLI で認証情報を確認してください。",
+    needsSync: "キャッシュがありません。オンライン同期してください。",
+    invalidAccount: "無効なアカウント名です。",
+    locked: "Windows のロックを解除してください。",
+    closed: "パネルを開き直してください。",
+    unavailable: "コードを読み込めません。",
+    expired: "コードが期限切れです。再試行してください。",
+    timeout: "Ente CLI がタイムアウトしました。",
+    copyFailed: "安全にコピーできませんでした。",
+    invalidResponse: "Ente から認識できないデータが返されました。",
+    requestFailed: "Ente CLI を確認するか再試行してください。",
+  },
+};
+
+export const ko: AuthenticatorText = {
+  title: "인증 코드",
+  search: "서비스 또는 계정 검색",
+  open: "항목 보기",
+  loading: "읽는 중…",
+  sync: "온라인 동기화",
+  synced: "동기화 완료",
+  stale: "온라인 동기화에 실패했습니다. 로컬 캐시를 표시합니다.",
+  lock: "패널 잠금",
+  readOnly: "로컬 Ente CLI에서 필요한 코드를 확인하고 복사합니다.",
+  desktop: "Windows 데스크톱 앱에서 사용할 수 있습니다.",
+  guide: "Ente CLI 안내",
+  account: "Ente 계정 이름",
+  defaultAccount: "CLI 기본 계정 사용",
+  noMatches: "일치하는 계정이 없습니다",
+  empty: "TOTP 항목이 없습니다. Ente에서 추가 후 동기화하세요.",
+  show: "코드 표시 또는 숨기기",
+  copy: "코드 복사",
+  copied: "코드를 복사했습니다",
+  cache: "로컬 캐시",
+  seconds: (count) => `${count}초`,
+  errors: {
+    missingCli: "공식 Windows용 Ente CLI를 설치하세요.",
+    incompatibleCli: "Ente CLI 0.4.7 이상이 필요합니다.",
+    startFailed: "Ente CLI를 시작할 수 없습니다.",
+    needsLogin: "공식 CLI에 로그인하거나 계정 이름을 확인하세요.",
+    vaultLocked: "공식 CLI에서 잠금 상태를 확인하세요.",
+    needsSync: "캐시가 없습니다. 온라인 동기화를 시도하세요.",
+    invalidAccount: "계정 이름이 올바르지 않습니다.",
+    locked: "Windows 잠금을 해제하세요.",
+    closed: "패널을 다시 여세요.",
+    unavailable: "이 코드에 접근할 수 없습니다.",
+    expired: "코드가 만료됩니다. 다시 시도하세요.",
+    timeout: "Ente CLI 응답 시간이 초과되었습니다.",
+    copyFailed: "안전하게 복사할 수 없습니다.",
+    invalidResponse: "Ente에서 인식할 수 없는 데이터가 반환되었습니다.",
+    requestFailed: "Ente CLI를 확인하거나 다시 시도하세요.",
+  },
+};

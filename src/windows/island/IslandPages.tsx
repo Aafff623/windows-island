@@ -1,6 +1,7 @@
 import type { SessionRemoval } from "../../features/agent-status/useHiddenSessions";
 import { Suspense, type ReactNode } from "react";
 import { MessagesPanel } from "../../features/messages/Messages";
+import { AuthenticatorPanel } from "../../features/authenticator/AuthenticatorPanel";
 import type { useQQNotifications } from "../../features/messages/qq-notifications/QQNotifications";
 import type { useWeChatReminders } from "../../features/messages/wechat/WeChatReminders";
 import type { TelegramNotificationsController } from "../../features/messages/telegram/useTelegramNotifications";
@@ -104,6 +105,7 @@ export function IslandPages({
           <MessagesPanel qqMail={qqMail} qqNotifications={qqNotifications} wechatReminders={wechatReminders} telegram={telegram} source={messageSource} enabledSources={features} onSourceChange={openMessages} onOpenMailSettings={() => openSettingsWindow("mail")} />
         </div>
       )}
+      {page === "authenticator" && mode === "expanded" && <div className="message-panel"><AuthenticatorPanel /></div>}
       {page === "agents" && (
         <AgentSessionsPanel sessions={agentSessions} view={settings.agentSessionView} sort={settings.agentSessionSort} group={settings.agentSessionGroup} archiveMotion={settings.agentArchiveMotion} cardEffects={settings.agentCardEffects} hostDisplay={settings.agentHostDisplay} showElapsed={settings.agentShowElapsed} showModel={settings.agentShowModel} showActivity={settings.agentShowActivity} unseen={unseenAgentSessions} removal={agentRemoval} reveal={alertedSession} showUsage={settings.agentShowUsage} usages={agentUsages} approvals={agentApprovals} presence={agentPresence} providerColumns />
       )}

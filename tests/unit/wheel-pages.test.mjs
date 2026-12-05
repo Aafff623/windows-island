@@ -5,13 +5,13 @@ import { nextWheelPage, wheelPageOrder } from "../../src/windows/island/wheelPag
 const features = { todo: true, music: true, clipboard: true, shelf: false, qq: true, wechat: false, qqMail: false, agents: true, translation: false };
 const order = ["todo", "music", "clipboard", "shelf", "translation"];
 
-test("Ctrl + wheel follows the header: Agent, the enabled page dots, then messages", () => {
-  assert.deepEqual(wheelPageOrder(order, features, false), ["agents", "todo", "qq"]);
+test("Ctrl + wheel follows the header through Messages and Authenticator", () => {
+  assert.deepEqual(wheelPageOrder(order, features, false), ["agents", "todo", "qq", "authenticator"]);
 });
 
 test("pages that open a window of their own are skipped", () => {
-  assert.deepEqual(wheelPageOrder(order, features, true), ["agents", "todo", "qq"]);
-  assert.deepEqual(wheelPageOrder(order, { ...features, translation: true }, false), ["agents", "todo", "translation", "qq"]);
+  assert.deepEqual(wheelPageOrder(order, features, true), ["agents", "todo", "qq", "authenticator"]);
+  assert.deepEqual(wheelPageOrder(order, { ...features, translation: true }, false), ["agents", "todo", "translation", "qq", "authenticator"]);
 });
 
 test("the wheel steps one page and wraps round the ends", () => {

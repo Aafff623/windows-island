@@ -143,7 +143,16 @@ else {
     const agentPanel = getComputedStyle(document.querySelector<HTMLElement>(".island__expanded")!);
     check(cornerTexture.display === "block" && cornerTexture.maskImage.includes("radial-gradient") && agentPanel.maskImage === "none",
       "The Agent page draws the arc texture on its background without masking the text");
+    const authenticatorButton = document.querySelector(".dot-button--authenticator");
+    check(authenticatorButton?.previousElementSibling?.matches(".dot-button--messages")
+      && authenticatorButton.getAttribute("aria-label") === "Authenticator",
+    "Authenticator sits immediately to the right of Messages in the top navigation");
+    await click(".dot-button--authenticator");
+    check(document.querySelector(".ente-auth") && !document.querySelector(".message-sources")
+      && authenticatorButton?.getAttribute("aria-current") === "page",
+    "Authenticator opens its own panel outside the message sources");
     await click(".dot-button--translation");
+    check(!document.querySelector(".ente-auth"), "Leaving Authenticator removes its panel");
     const stage = document.querySelector<HTMLElement>(".stage")!;
     stage.style.setProperty("--island-corner-radius-size", "96");
     const expandedHeight = stage.style.getPropertyValue("--expanded-island-height");

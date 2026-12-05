@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "read-only"
+description = "List Ente Auth entries and explicitly show or copy their current codes"
+commands.allow = ["ente_auth_list", "ente_auth_read", "ente_auth_copy", "ente_auth_close"]

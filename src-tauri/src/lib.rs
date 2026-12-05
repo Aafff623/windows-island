@@ -2,6 +2,7 @@ mod agent_approval;
 mod app_log;
 mod agent_status;
 mod config_transfer;
+mod ente_auth;
 mod file_icons;
 mod file_shelf;
 mod file_transfer;
@@ -77,6 +78,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(ente_auth::ipc())
         .on_window_event(|window, event| {
             if window.label() == "translation" {
                 if let WindowEvent::CloseRequested { api, .. } = event {

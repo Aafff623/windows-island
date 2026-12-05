@@ -7,6 +7,7 @@ import type { IslandPage } from "./types";
 // AI chat: header, conversation, a roomy composer and its action row. It is a working
 // conversation surface rather than the old two-pane translator.
 const TRANSLATION_EXPANDED_ISLAND_HEIGHT = 490;
+const AUTHENTICATOR_EXPANDED_ISLAND_HEIGHT = 390;
 const TODO_LINEAR_EXPANDED_ISLAND_HEIGHT = 430;
 const AGENT_PROVIDER_GROUP_HEIGHT = 32;
 // Settings fit their open page (useSettingsPageHeight): the island's padding, header and gap
@@ -119,6 +120,8 @@ export function getExpandedIslandHeight({
       : Math.min(todoListMax, BASE_EXPANDED_ISLAND_HEIGHT + (todoListHeight === null
         ? Math.max(0, visibleTodoRows - TODO_GROW_START_ROWS) * TODO_ROW_HEIGHT
         : Math.max(0, todoListHeight - (TODO_GROW_START_ROWS * TODO_ROW_HEIGHT - 6))))
+    : page === "authenticator"
+        ? Math.min(AUTHENTICATOR_EXPANDED_ISLAND_HEIGHT, maxPanelHeight)
     : page === "translation"
         ? Math.min(TRANSLATION_EXPANDED_ISLAND_HEIGHT, maxPanelHeight)
       : page === "agents"

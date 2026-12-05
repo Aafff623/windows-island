@@ -4,7 +4,9 @@
 
 > **2026-12-03 当前实现**：消息页固定展示七个来源并按运行和待处理状态稳定排序。日程支持跨日待办、日期区间、每日笔记和后台提醒。`features/ai/AiPanel` 在岛内和 `translation` 窗口中提供同一套对话界面，翻译和解释作为输入栏快捷操作，通过 `llm` 统一发起流式请求。文件传输包含文件中转和 LocalSend，Explorer 拖入由 `useIslandShelf` 接入文件中转。`file_transfer` 直接依赖随仓库固定的 LocalSend Core，`StagedPath` 是本地补丁，接收文件确认落盘后才向发送端确认成功。本文的旧功能段落属于上游历史记录。
 
-> **2026-12-01 Phase 1 说明**：产品已收敛为 Agent、日程、消息、AI 快捷窗口、文件传输五个入口；插件市场、外部插件宿主、剪贴板历史、音乐/歌词、截图/OCR/贴图、天气/时钟/倒计时、护眼/电池和旧文件中转已从当前代码移除。本文和 `plugins.md` 中的相关段落属于历史记录，窗口包括 `main` / `translation` / `settings` / `transfer-receive`，更新默认关闭。
+> **授权码**：独立顶栏入口位于消息右侧。`features/authenticator` 管理临时面板和倒计时。`src-tauri/src/ente_auth` 通过仅主窗口可用的 IPC 调用外部官方 Ente CLI，只读取条目与动态验证码。
+
+> **2026-12-01 Phase 1 说明**：当时产品收敛为 Agent、日程、消息、AI 快捷窗口、文件传输五个入口；插件市场、外部插件宿主、剪贴板历史、音乐/歌词、截图/OCR/贴图、天气/时钟/倒计时、护眼/电池和旧文件中转已移除。本文和 `plugins.md` 中的相关段落属于历史记录，窗口包括 `main` / `translation` / `settings` / `transfer-receive`，更新默认关闭。
 
 ## 运行时架构
 

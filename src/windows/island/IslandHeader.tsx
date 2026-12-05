@@ -4,7 +4,7 @@ import { PageButtonContent } from "../../features/appearance/PageButtonContent";
 import { PAGE_ICONS } from "../../features/appearance/pageIcons";
 import { usePageButtonLabels } from "../../features/appearance/usePageButtonLabels";
 import type { PageButtonStyle, PageDot } from "../../features/appearance/types";
-import { Bell, Bot, CircleDot, Minus, RotateCcw, Settings } from "lucide-react";
+import { Bell, Bot, CircleDot, Minus, RotateCcw, Settings, ShieldCheck } from "lucide-react";
 import type { AgentVisualState } from "../../features/agent-status/status";
 import { useUpdatePending } from "../../features/updater/useUpdatePending";
 import type { MessageSource, OfficeSource } from "../../features/messages/messagePreview";
@@ -251,6 +251,17 @@ export function IslandHeader({
               label={labeled ? t.messages.title : undefined}
             />}
             {(qqNotificationCount > 0 || wechatPending || telegramPending || officePending) && <span className="island-message-button__dot" aria-hidden="true" />}
+          </button>
+        )}
+        {isPageEnabled("authenticator", features) && (
+          <button type="button" className={`dot-button dot-button--authenticator ${dotStyle}${page === "authenticator" ? " dot-button--active" : ""}`}
+            aria-label={t.authenticator.title} aria-current={page === "authenticator" ? "page" : undefined}
+            data-tip={t.authenticator.title} data-page-button={labeled ? "authenticator" : undefined}
+            data-page-button-current={labeled && page === "authenticator" ? "" : undefined}
+            onClick={(event) => { event.stopPropagation(); onPageChange("authenticator"); }}>
+            {showIcons && <PageButtonContent
+              icon={<ShieldCheck size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" />}
+              label={labeled ? t.authenticator.title : undefined} />}
           </button>
         )}
         {labeled && collapseTarget}

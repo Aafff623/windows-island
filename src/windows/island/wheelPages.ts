@@ -5,7 +5,7 @@ import type { IslandPage } from "./types";
 /**
  * The pages Ctrl + wheel steps through, in the header's order: the Agent page, the page dots
  * (translation only while it opens inside the island, a detached clipboard not at all, since
- * both open a window of their own), installed plugin pages, then messages.
+ * both open a window of their own), then Messages and Authenticator.
  */
 export function wheelPageOrder(pageOrder: PageDot[], features: IslandFeatures, clipboardDetached: boolean): IslandPage[] {
   const pages: IslandPage[] = [];
@@ -15,6 +15,7 @@ export function wheelPageOrder(pageOrder: PageDot[], features: IslandFeatures, c
     if (isPageEnabled(dot, features)) pages.push(dot);
   }
   if (isPageEnabled("qq", features)) pages.push("qq");
+  if (isPageEnabled("authenticator", features)) pages.push("authenticator");
   return pages;
 }
 

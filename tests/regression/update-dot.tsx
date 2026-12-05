@@ -101,10 +101,10 @@ async function checkPageButtonLabels() {
   };
 
   fixture.style.setProperty("--island-font-scale", "1.25");
-  await resize(800);
+  await resize(920);
   await act(async () => setStyle("iconLabel"));
   await settleLabels();
-  check(row().dataset.pageLabelMode === "all" && visiblePages() === "agents,todo,music,clipboard,shelf,translation,qq"
+  check(row().dataset.pageLabelMode === "all" && visiblePages() === "agents,todo,music,clipboard,shelf,translation,qq,authenticator"
     && visible().every((label) => label.getBoundingClientRect().left >= label.previousElementSibling!.getBoundingClientRect().right
       && label.getBoundingClientRect().width >= label.querySelector(".page-button-content__text")!.getBoundingClientRect().width - 0.5)
     && visible()[0].textContent === "AI Agent" && visible()[1].textContent === (en ? "Todo" : "待办") && fits(),
@@ -146,9 +146,9 @@ async function checkPageButtonLabels() {
   await resize(220);
   check(row().dataset.pageLabelMode === "icons" && visible().length === 0 && fits()
     && buttons().every((button) => button.querySelector("svg") && button.getAttribute("aria-label") && button.dataset.tip),
-    `The narrowest header fits all the icons and keeps their accessible names and tooltips (${row().dataset.pageLabelMode}, ${visible().length} labels, fit=${fits()})`);
-  await resize(800);
-  check(row().dataset.pageLabelMode === "all" && visible().length === 7 && fits(),
+    `The narrowest header fits all the icons and keeps their accessible names and tooltips (${row().dataset.pageLabelMode}, ${visible().length} labels, fit=${fits()}, available=${row().clientWidth}, used=${(buttons().pop()?.getBoundingClientRect().right ?? 0) - row().getBoundingClientRect().left})`);
+  await resize(920);
+  check(row().dataset.pageLabelMode === "all" && visible().length === 8 && fits(),
     "Widening the header restores all page names");
 
   fixture.style.removeProperty("width");

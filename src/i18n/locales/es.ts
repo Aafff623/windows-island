@@ -1,3 +1,4 @@
+import { es as authenticator } from "../sections/authenticator.ts";
 import type { Translations } from "../types";
 import { es as webSearch } from "../sections/settings/webSearch.ts";
 
@@ -15,6 +16,7 @@ const es: Translations = {
     connecting: "Conectando",
     noMessages: "Sin mensajes",
   },
+  authenticator,
   messages: {
     title: "Mensajes",
     sources: "Fuentes de mensajes",

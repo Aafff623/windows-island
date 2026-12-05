@@ -1,3 +1,4 @@
+import { zhCN as authenticator } from "../sections/authenticator.ts";
 import { zhCN as deviceBattery } from "../sections/deviceBattery.ts";
 import type { Translations } from "../types";
 import * as common from "../sections/common.ts";
@@ -26,6 +27,7 @@ const zhCN: Translations = {
   localeTag: "zh-CN",
 
   common: common.zhCN,
+  authenticator,
   messages: messages.zhCN,
   qq: qq.zhCN,
   wechat: wechat.zhCN,

@@ -210,6 +210,11 @@
   --dot-glow: rgba(229, 142, 226, 0.44);
 }
 
+.dot-button--authenticator {
+  --dot-color: var(--color-accent);
+  --dot-glow: color-mix(in srgb, var(--color-accent) 42%, transparent);
+}
+
 /* Every plugin page shares one colour: its icon says which feature it is, and an installed
    plugin cannot pick a colour of its own. */
 .dot-button--plugin {

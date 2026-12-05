@@ -1,3 +1,4 @@
+import { en as authenticator } from "../sections/authenticator.ts";
 import { en as deviceBattery } from "../sections/deviceBattery.ts";
 import type { Translations } from "../types";
 import * as common from "../sections/common.ts";
@@ -26,6 +27,7 @@ const en: Translations = {
   localeTag: "en",
 
   common: common.en,
+  authenticator,
   messages: messages.en,
   qq: qq.en,
   wechat: wechat.en,

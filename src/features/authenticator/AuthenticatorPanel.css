@@ -1,0 +1,46 @@
+.ente-auth__header h2 { margin: 0; color: var(--color-page-text); font-size: calc(14px * var(--island-font-scale, 1)); font-weight: 650; }
+
+.ente-auth__setup {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  color: var(--text-2);
+  font-size: calc(12px * var(--island-font-scale, 1));
+  text-align: center;
+}
+
+.ente-auth__setup > svg { color: var(--text-2); }
+.ente-auth__setup p { margin: var(--space-xs) 0 0; }
+.ente-auth__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-xs); }
+.ente-auth__account { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-sm); }
+
+.ente-auth :is(.ente-auth__search, .ente-auth__account input) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px var(--space-md);
+  color: var(--color-page-text);
+  background: var(--color-white-a06);
+  border: 1px solid var(--color-white-a12);
+  border-radius: var(--corner-sm);
+  font: inherit;
+}
+
+.ente-auth__search { margin-block-end: var(--space-xs); font-size: calc(12px * var(--island-font-scale, 1)); }
+.ente-auth__entry { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; padding: var(--space-xs) 0; border-bottom: 1px solid var(--color-white-a08); }
+.ente-auth__identity { flex: 1 1 auto; display: grid; min-width: 0; font-size: calc(12px * var(--island-font-scale, 1)); }
+.ente-auth__identity > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ente-auth__identity small, .ente-auth__code small, .ente-auth__mask, .ente-auth__footnote, .ente-auth__notice { color: var(--text-2); }
+.ente-auth__code { display: grid; text-align: end; font-variant-numeric: tabular-nums; }
+.ente-auth__code code { color: var(--color-page-text); font-weight: 600; }
+.ente-auth__mask { white-space: nowrap; opacity: .75; }
+.ente-auth__entry .ente-auth__actions { flex: 0 0 auto; flex-wrap: nowrap; }
+.ente-auth__footnote, .ente-auth__notice { margin: var(--space-xs) 0; font-size: calc(11px * var(--island-font-scale, 1)); }
+
+@container (max-width: 255px) {
+  .ente-auth__entry { gap: 2px; }
+  .ente-auth__entry .icon-button { width: 24px; }
+  .ente-auth__mask { display: none; }
+}

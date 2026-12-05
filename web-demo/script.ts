@@ -12,6 +12,7 @@ export const PAGE_BUTTONS: Record<IslandPage, string> = {
   shelf: ".dot-button--shelf",
   // A page button since messages joined the page row; the header button before that.
   qq: ".dot-button--messages, .island-message-button",
+  authenticator: ".dot-button--authenticator",
   // A page capsule since the translate button became one; the header button before that.
   translation: ".dot-button--translation, .island-translate-button",
   agents: ".island__agent-button",

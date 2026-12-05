@@ -32,6 +32,7 @@ export const PAGES = [
   ]),
   "mail-reader.html?run=1",
   "mail-accounts-layout.html",
+  "authenticator.html",
   "mail-reader.html?run=1&features=enabled",
   "message-clear.html",
   "message-clear.html?lang=en",

@@ -20,7 +20,7 @@ export const PAGE_BUTTON_LABEL_SPACING = {
   gap: COMPACT_SPACING,
   font: COMPACT_SPACING,
   current: COMPACT_SPACING,
-  icons: COMPACT_SPACING,
+  icons: { padding: 0, rowGap: 1, iconGap: 0 },
 } as const;
 
 // The widths come from hidden probes and the row is measured on a box that does not change with

@@ -17,7 +17,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::env::set_var("TAURI_CONFIG", &patch);
         println!("cargo:rustc-env=TAURI_CONFIG={patch}");
     }
-    tauri_build::build();
+    println!("cargo:rerun-if-changed=permissions/ente-auth");
+    tauri_build::try_build(tauri_build::Attributes::new().plugin(
+        "ente-auth",
+        tauri_build::InlinedPlugin::new(),
+    ))?;
     // Delay-loading comctl32 is an MSVC linker feature; GNU links it normally.
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         println!("cargo:rustc-link-arg=/DELAYLOAD:comctl32.dll");
