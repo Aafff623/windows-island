@@ -168,12 +168,16 @@ pub async fn network_test(window: WebviewWindow, request: TestRequest) -> Result
 }
 
 async fn probe_llm(base: &str) -> Result<Option<u16>, String> {
-    let url = Url::parse(base).map_err(|_| "network:invalidUrl")?;
+    let mut url = Url::parse(base).map_err(|_| "network:invalidUrl")?;
     if !matches!(url.scheme(), "http" | "https") || !url.username().is_empty() || url.password().is_some() {
         return Err("network:invalidUrl".into());
     }
-    let origin = url.origin().ascii_serialization();
-    probe_http(Method::HEAD, &origin, false).await
+    let path = url.path().trim_end_matches('/');
+    if path == "/v1" || path.starts_with("/v1/") {
+        url.set_path("/v1/models");
+        url.set_query(None);
+    }
+    probe_http(Method::HEAD, url.as_str(), false).await
 }
 
 async fn probe_search(provider: Option<&str>) -> Result<Option<u16>, String> {
@@ -188,7 +192,9 @@ async fn probe_search(provider: Option<&str>) -> Result<Option<u16>, String> {
 }
 
 async fn probe_http(method: Method, url: &str, require_manifest: bool) -> Result<Option<u16>, String> {
-    let client = builder()?.connect_timeout(Duration::from_secs(6)).timeout(Duration::from_secs(12)).redirect(reqwest::redirect::Policy::limited(3)).build().map_err(|_| "network:client")?;
+    let client = builder()?.user_agent("AI-Native-Island/0.0.2")
+        .connect_timeout(Duration::from_secs(6)).timeout(Duration::from_secs(12))
+        .redirect(reqwest::redirect::Policy::limited(3)).build().map_err(|_| "network:client")?;
     let response = client.request(method, url).send().await.map_err(classify_reqwest)?;
     let status = response.status();
     if status.as_u16() == 407 { return Err("network:proxyAuth".into()); }
