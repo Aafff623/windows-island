@@ -77,6 +77,11 @@
   justify-content: space-between;
 }
 
+.performance-card__device {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
 .performance-network {
   display: flex;
   flex-wrap: wrap;

@@ -66,7 +66,8 @@ export function PerformancePanel({ settings, onChoose }: {
         const options = devices?.map(device => ({ id: device.id, label: device.label })) ?? [];
         const detail = shown?.connected === false ? text.disconnected
           : !shown ? devices ? text.noDevice : unavailable
-          : kind === "disks" ? `${text.read} ${speed(shown.secondary)} · ${text.write} ${speed(shown.tertiary)}` : shown.label;
+          : kind === "disks" ? <><span className="performance-card__device">{shown.label}</span>
+            <span>{text.read} {speed(shown.secondary)} · {text.write} {speed(shown.tertiary)}</span></> : shown.label;
         const metric = isNetwork && shown?.connected ? <span className="performance-network">
           <span aria-label={text.download}><ArrowDown />{speed(shown.primary)}</span>
           <span aria-label={text.upload}><ArrowUp />{speed(shown.secondary)}</span>
