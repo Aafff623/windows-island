@@ -183,6 +183,11 @@ pub fn local_interface_addresses(filter: &InterfaceFilter) -> std::io::Result<Ve
         .collect())
 }
 
+/// All addresses assigned to this host, including loopback and IPv6.
+pub fn host_addresses() -> std::io::Result<Vec<IpAddr>> {
+    Ok(if_addrs::get_if_addrs()?.iter().map(if_addrs::Interface::ip).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

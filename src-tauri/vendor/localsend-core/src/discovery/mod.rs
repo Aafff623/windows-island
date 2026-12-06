@@ -500,11 +500,6 @@ impl DiscoveryHandle {
         self.state.store.devices()
     }
 
-    /// Drops devices not observed for `max_age`; returns how many were removed.
-    pub fn prune_stale(&self, max_age: std::time::Duration) -> usize {
-        self.state.store.prune_stale(max_age, SystemTime::now())
-    }
-
     /// The devices that were heard announcing themselves but did not answer
     /// the register request, in the order they were first heard.
     ///

@@ -1,6 +1,6 @@
 //! Network lifecycle: LocalSend HTTP(S) server plus multicast discovery.
 
-use std::{sync::Arc, time::Duration};
+use std::{net::IpAddr, sync::Arc, time::Duration};
 
 use localsend::{
     discovery::{self, DeviceIdentity as CoreIdentity, DiscoveryConfig, DiscoveryEvent},
@@ -9,7 +9,7 @@ use localsend::{
     http::state::ClientInfo,
     model::discovery::{DeviceType, ProtocolType, PROTOCOL_VERSION_V2},
     multicast::{MulticastDevice, DEFAULT_MULTICAST_GROUP, DEFAULT_MULTICAST_GROUP_V6, DEFAULT_PORT},
-    util::interface::InterfaceFilter,
+    util::interface::{host_addresses, InterfaceFilter},
 };
 use tokio::sync::{mpsc, oneshot};
 
@@ -104,12 +104,12 @@ fn set_error(service: &Service, message: String) {
 
 pub(super) fn update_devices(service: &Service) {
     let Some(discovery) = service.discovery.lock().ok().and_then(|guard| guard.clone()) else { return };
-    discovery.prune_stale(Duration::from_secs(60));
     let own = service.state.lock().ok().map(|state| state.identity.fingerprint.clone()).unwrap_or_default();
+    let local_addresses = host_addresses().unwrap_or_default();
     let mut devices = Vec::new();
     for stateful in discovery.devices() {
         if !stateful.confirmed || stateful.device.fingerprint == own { continue; }
-        let Some(http) = stateful.get_best_channel().and_then(|channel| channel.http()) else { continue };
+        let Some(http) = remote_channel(&stateful, &local_addresses) else { continue };
         devices.push(TransferDevice {
             fingerprint: stateful.device.fingerprint.clone(),
             alias: stateful.device.alias.clone(),
@@ -123,6 +123,21 @@ pub(super) fn update_devices(service: &Service) {
     }
     devices.sort_by_key(|a| a.alias.to_lowercase());
     if let Ok(mut state) = service.state.lock() { state.devices = devices; }
+}
+
+pub(super) fn remote_channel<'a>(
+    device: &'a discovery::StatefulDevice,
+    local_addresses: &[IpAddr],
+) -> Option<&'a discovery::HttpChannel> {
+    device.get_ranked_channels().into_iter().filter_map(|channel| channel.http())
+        .find(|http| !same_host(&http.host, local_addresses))
+}
+
+fn same_host(host: &str, local_addresses: &[IpAddr]) -> bool {
+    let host = host.split('%').next().unwrap_or(host);
+    let Ok(address) = host.parse::<IpAddr>() else { return false };
+    let address = address.to_canonical();
+    address.is_loopback() || local_addresses.iter().any(|local| local.to_canonical() == address)
 }
 
 async fn discovery_pump(service: Arc<Service>, mut events: mpsc::Receiver<DiscoveryEvent>) {
@@ -147,6 +162,10 @@ async fn discovery_pump(service: Arc<Service>, mut events: mpsc::Receiver<Discov
 
 pub(super) fn observe_registration(service: &Service, ip: &localsend::http::server::PeerIp, info: &localsend::http::dto_v2::RegisterDtoV2) {
     let Some(discovery) = service.discovery.lock().ok().and_then(|guard| guard.clone()) else { return };
+    let host = ip.ip.to_string();
+    if same_host(&host, &host_addresses().unwrap_or_default()) {
+        return;
+    }
     let device = localsend::discovery::DiscoveredDevice {
         alias: info.alias.clone(),
         version: info.version.clone(),
@@ -154,12 +173,28 @@ pub(super) fn observe_registration(service: &Service, ip: &localsend::http::serv
         device_type: info.device_type.clone(),
         fingerprint: info.fingerprint.clone(),
         channel: localsend::discovery::DeviceChannel::Http(localsend::discovery::HttpChannel {
-            host: ip.ip.to_string(),
+            host,
             port: info.port,
             protocol: info.protocol,
         }),
         download: info.download,
     };
     tauri::async_runtime::spawn(async move { discovery.observe_inbound(device).await; });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nearby_self_filter_uses_addresses_not_display_names() {
+        let local = ["192.168.56.1".parse().unwrap(), "fe80::42".parse().unwrap()];
+        for host in ["192.168.56.1", "::ffff:192.168.56.1", "fe80::42%12", "127.0.0.1", "::1"] {
+            assert!(same_host(host, &local), "{host}");
+        }
+        for host in ["192.168.56.2", "fe80::43%12", "F23"] {
+            assert!(!same_host(host, &local), "{host}");
+        }
+    }
 }
 

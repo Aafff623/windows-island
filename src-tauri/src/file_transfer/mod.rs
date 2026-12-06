@@ -403,7 +403,7 @@ pub fn copy_file_transfer_paths_to_clipboard(paths: Vec<String>) -> Result<(), S
     copy_paths_to_clipboard(&paths)
 }
 
-pub fn init(app: &AppHandle) {
+pub fn init(app: &AppHandle, announce_on_lan: bool) {
     if SERVICE.get().is_some() { return; }
     let data_dir = match app.path().app_data_dir() {
         Ok(dir) => dir.join("file-transfer"),
@@ -444,7 +444,9 @@ pub fn init(app: &AppHandle) {
         discovery_stop: Mutex::new(None),
     });
     if SERVICE.set(service.clone()).is_err() { return; }
-    tauri::async_runtime::spawn(service::start(service));
+    if announce_on_lan {
+        tauri::async_runtime::spawn(service::start(service));
+    }
 }
 
 pub fn shutdown() {
