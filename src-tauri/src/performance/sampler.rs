@@ -1,6 +1,6 @@
 use std::{collections::BTreeMap, time::{Duration, Instant}};
 
-use crate::win32::performance::{self, Counter, CounterQuery, Interface};
+use crate::win32::performance::{self, Counter, CounterQuery, Interface, SystemTimes};
 use super::{Devices, Sample};
 
 type InstanceValues = Vec<(String, f64)>;
@@ -14,6 +14,7 @@ pub(super) struct Sampler {
     interfaces: BTreeMap<String, (Instant, u64, u64)>,
     adapters: Vec<(u64, String)>,
     adapter_check: Option<Instant>,
+    system_times: Option<SystemTimes>,
 }
 
 struct Counters {
@@ -58,6 +59,7 @@ impl Sampler {
             interfaces: BTreeMap::new(),
             adapters: Vec::new(),
             adapter_check: None,
+            system_times: None,
         }
     }
 
@@ -86,6 +88,7 @@ impl Sampler {
         }
         if self.counters.is_none() {
             self.counters = Counters::open(self.full);
+            self.system_times = None;
             sample.warming = false;
             return sample;
         }
@@ -93,11 +96,14 @@ impl Sampler {
         if !counters.query.collect() {
             self.warming = true;
             self.counters = Counters::open(self.full);
+            self.system_times = None;
             return sample;
         }
         self.warming = false;
         if !warming {
-            sample.cpu = counters.query.value(counters.cpu.as_ref()).map(percent);
+            let current_times = performance::system_times();
+            sample.cpu = cpu_value(counters.query.value(counters.cpu.as_ref()), self.system_times, current_times);
+            self.system_times = current_times;
             if self.full {
                 sample.cpu_ghz = cpu_frequency(counters.instances(&counters.cpu_frequency), counters.instances(&counters.cpu_performance));
                 sample.disks = disks(counters.instances(&counters.disk_idle), counters.instances(&counters.disk_read), counters.instances(&counters.disk_write));
@@ -141,6 +147,24 @@ fn percent(value: f64) -> f64 {
     value.clamp(0.0, 100.0)
 }
 
+fn cpu_times(previous: Option<SystemTimes>, current: Option<SystemTimes>) -> Option<f64> {
+    let previous = previous?;
+    let current = current?;
+    let kernel = current.kernel.checked_sub(previous.kernel)?;
+    let user = current.user.checked_sub(previous.user)?;
+    let idle = current.idle.checked_sub(previous.idle)?;
+    let total = kernel.checked_add(user)?;
+    if total == 0 {
+        return None;
+    }
+    let busy = total.saturating_sub(idle.min(total));
+    Some(percent(busy as f64 / total as f64 * 100.0))
+}
+
+fn cpu_value(pdh: Option<f64>, previous: Option<SystemTimes>, current: Option<SystemTimes>) -> Option<f64> {
+    pdh.map(percent).or_else(|| cpu_times(previous, current))
+}
+
 fn cpu_frequency(frequency: Option<InstanceValues>, performance: Option<InstanceValues>) -> Option<f64> {
     let frequency: BTreeMap<_, _> = frequency?.into_iter().collect();
     let (sum, count) = performance?.into_iter().filter_map(|(name, ratio)| {
@@ -162,7 +186,7 @@ fn disks(idle: Option<InstanceValues>, read: Option<InstanceValues>, write: Opti
         for (name, value) in values.into_iter().flatten() {
             let Some(index) = name.split_whitespace().next().and_then(|entry| entry.parse().ok()) else { continue };
             let device = devices.entry(index).or_insert_with(|| Devices {
-                id: format!("{index}:{name}"), label: name.clone(), connected: true, primary: None, secondary: None, tertiary: None,
+                id: format!("physical:{index}"), label: disk_label(index, name), connected: true, primary: None, secondary: None, tertiary: None,
             });
             let value = match field {
                 DiskField::Activity => 100.0 - percent(*value),
@@ -179,6 +203,13 @@ fn disks(idle: Option<InstanceValues>, read: Option<InstanceValues>, write: Opti
 }
 
 enum DiskField { Activity, Read, Write }
+
+fn disk_label(index: u32, name: &str) -> String {
+    match name.split_whitespace().skip(1).collect::<Vec<_>>().join(" ") {
+        volumes if volumes.is_empty() => format!("磁盘 {index}"),
+        volumes => format!("磁盘 {index} · {volumes}"),
+    }
+}
 
 fn engine_identity(name: &str) -> Option<(u64, u32, u32)> {
     let (_, identity) = name.split_once("_luid_")?;
@@ -242,5 +273,31 @@ mod tests {
         assert_eq!(devices.len(), 2);
         assert_eq!(devices[0].primary, Some(10.0));
         assert_eq!(devices[1].primary, Some(0.0));
+    }
+
+    #[test]
+    fn disk_identity_survives_instance_label_changes() {
+        let before = disks(Some(vec![("0 C:".into(), 90.0)]), None, None).unwrap();
+        let after = disks(Some(vec![("0 C: D:".into(), 90.0)]), None, None).unwrap();
+        assert_eq!(before[0].id, "physical:0");
+        assert_eq!(before[0].id, after[0].id);
+        assert_eq!(after[0].label, "磁盘 0 · C: D:");
+        let two = disks(Some(vec![("0 C:".into(), 90.0), ("1 C:".into(), 90.0)]), None, None).unwrap();
+        assert_eq!(two.len(), 2);
+        assert_ne!(two[0].id, two[1].id);
+    }
+
+    #[test]
+    fn cpu_fallback_uses_system_times_when_pdh_has_no_value() {
+        let previous = SystemTimes { idle: 100, kernel: 200, user: 100 };
+        let current = SystemTimes { idle: 140, kernel: 260, user: 140 };
+        assert_eq!(cpu_times(Some(previous), Some(current)), Some(60.0));
+        assert_eq!(cpu_times(None, Some(previous)), None);
+        assert_eq!(cpu_times(Some(previous), None), None);
+        assert_eq!(cpu_times(Some(previous), Some(previous)), None);
+        assert_eq!(cpu_times(Some(previous), Some(SystemTimes { idle: 50, kernel: 240, user: 120 })), None);
+        assert_eq!(cpu_value(Some(42.0), Some(previous), Some(current)), Some(42.0));
+        assert_eq!(cpu_value(None, Some(previous), Some(current)), Some(60.0));
+        assert_eq!(cpu_value(Some(120.0), None, None), Some(100.0));
     }
 }
