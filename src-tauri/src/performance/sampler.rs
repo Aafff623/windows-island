@@ -300,4 +300,15 @@ mod tests {
         assert_eq!(cpu_value(None, Some(previous), Some(current)), Some(60.0));
         assert_eq!(cpu_value(Some(120.0), None, None), Some(100.0));
     }
+
+    #[test]
+    fn system_times_advance_on_this_machine() {
+        let first = performance::system_times().expect("system times");
+        std::thread::sleep(Duration::from_millis(50));
+        let second = performance::system_times().expect("system times");
+        assert!(second.kernel >= first.kernel);
+        assert!(second.user >= first.user);
+        assert!(second.idle >= first.idle);
+        assert!(second.kernel - first.kernel + second.user - first.user > 0);
+    }
 }
