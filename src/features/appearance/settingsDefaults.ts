@@ -10,6 +10,7 @@ import {
   MESSAGE_EXPAND_SECONDS, GAME_NOTICE_SECONDS,
 } from "./settingsLimits.ts";
 import type { IslandSettings } from "./types";
+import { RECOMMENDED_APPEARANCE } from "../onboarding/recommendedPreset.ts";
 
 // normalizeSettings and reset actions keep these fallbacks. New profiles receive
 // FIRST_LAUNCH_SETTINGS once, without changing missing fields in older profiles.
@@ -176,16 +177,8 @@ export const DEFAULT_SETTINGS: IslandSettings = {
 /** Owner's preferences (2026-11-27), seeded only into a completely new profile. */
 export const FIRST_LAUNCH_SETTINGS: IslandSettings = {
   ...DEFAULT_SETTINGS,
-  localFontFamily: "KaiTi",
+  ...RECOMMENDED_APPEARANCE,
   glassIntensity: 100,
-  collapsedScale: 0.92,
-  collapsedAutoWidthMin: 240,
-  collapsedAutoWidthMax: 275,
-  collapsedWidth: 280,
-  collapsedHeight: 32,
-  collapsedPadding: 15,
-  islandCornerRadius: 17,
-  collapsedCornerRadius: 11,
   agentSessionGroup: "none",
   agentQuotaSources: ["claudeCode", "codex", "dsh", "kimiCode", "zcode", "antigravity"],
   todoTimerEnabled: true,
@@ -195,7 +188,6 @@ export const FIRST_LAUNCH_SETTINGS: IslandSettings = {
   todoTimerReminderSound: true,
   tuckDelaySeconds: 8,
   autoCollapseSeconds: 10,
-  expandTrigger: "click",
   keepVisibleWhileAgentRunning: true,
   keepVisibleWhileLyrics: false,
   keepVisibleWhileTodoRunning: true,

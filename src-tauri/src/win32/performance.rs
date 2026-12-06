@@ -2,6 +2,7 @@ use std::{mem::size_of, ptr, slice};
 use windows::{
     core::{HSTRING, PCWSTR},
     Win32::{
+        Foundation::FILETIME,
         Graphics::Dxgi::{CreateDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE, IDXGIFactory1},
         NetworkManagement::{IpHelper::{FreeMibTable, GetIfTable2, MIB_IF_TABLE2}, Ndis::IfOperStatusUp},
         System::{
@@ -12,6 +13,7 @@ use windows::{
                 PDH_MORE_DATA,
             },
             SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX},
+            Threading::GetSystemTimes,
         },
     },
 };
@@ -96,6 +98,24 @@ pub(crate) fn physical_memory() -> Option<(u64, u64)> {
     // SAFETY: the output is writable and the required length is initialized.
     unsafe { GlobalMemoryStatusEx(&mut memory) }.ok()?;
     Some((memory.ullTotalPhys.checked_sub(memory.ullAvailPhys)?, memory.ullTotalPhys))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct SystemTimes {
+    pub(crate) idle: u64,
+    pub(crate) kernel: u64,
+    pub(crate) user: u64,
+}
+
+pub(crate) fn system_times() -> Option<SystemTimes> {
+    let (mut idle, mut kernel, mut user) = (FILETIME::default(), FILETIME::default(), FILETIME::default());
+    // SAFETY: all three outputs are writable and stay alive for the call.
+    unsafe { GetSystemTimes(Some(&mut idle), Some(&mut kernel), Some(&mut user)) }.ok()?;
+    Some(SystemTimes { idle: ticks(idle), kernel: ticks(kernel), user: ticks(user) })
+}
+
+fn ticks(value: FILETIME) -> u64 {
+    (u64::from(value.dwHighDateTime) << 32) | u64::from(value.dwLowDateTime)
 }
 
 pub(crate) struct Interface {

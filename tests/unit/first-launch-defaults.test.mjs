@@ -11,6 +11,7 @@ import * as storage from "../../src/features/onboarding/storage.ts";
 import { migrateLegacyStorage, legacyStorageKey } from "../../src/shared/storage/legacyMigration.ts";
 import { applyConfigStorage } from "../../src/features/config-transfer/storage.ts";
 import { commitRecommendation, loadRecommendation, RECOMMENDATION_KEY } from "../../src/features/onboarding/recommendedStorage.ts";
+import { RECOMMENDED_APPEARANCE } from "../../src/features/onboarding/recommendedPreset.ts";
 
 function memoryStorage(initial = {}, failKey) {
   const data = new Map(Object.entries(initial));
@@ -43,6 +44,18 @@ test("a fresh profile receives the captured preferences and survives the setting
   for (const key of ["todos", "qq-mail-settings", "save-directory", "position", "weather-cache"]) {
     assert.equal(data.has(`fly-island-${key}`), false, key);
   }
+});
+
+test("fresh-install appearance is the recommended preset while older profiles keep their defaults", () => {
+  for (const [key, value] of Object.entries(RECOMMENDED_APPEARANCE)) {
+    assert.deepEqual(FIRST_LAUNCH_SETTINGS[key], value, key);
+  }
+  assert.equal(FIRST_LAUNCH_SETTINGS.localFontFamily, DEFAULT_SETTINGS.localFontFamily);
+  const old = normalizeSettings({});
+  assert.equal(old.islandCornerRadius, DEFAULT_SETTINGS.islandCornerRadius);
+  assert.equal(old.collapsedCornerRadius, DEFAULT_SETTINGS.collapsedCornerRadius);
+  assert.equal(old.pageButtonStyle, DEFAULT_SETTINGS.pageButtonStyle);
+  assert.equal(old.positionLocked, DEFAULT_SETTINGS.positionLocked);
 });
 
 test("existing profiles can skip or apply once and restore only the original appearance", async () => {
