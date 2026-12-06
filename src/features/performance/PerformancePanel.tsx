@@ -10,7 +10,7 @@ import "./PerformancePanel.css";
 type Reading = (sample: PerformanceSample) => number | null;
 
 function Sparkline({ history, primary, secondary }: { history: PerformanceSample[]; primary: Reading; secondary?: Reading }) {
-  const last = history.at(-1);
+  const last = history[history.length - 1];
   const maxRate = secondary ? Math.max(65_536, ...history.flatMap(sample => [primary(sample) ?? 0, secondary(sample) ?? 0])) : 100;
   const timestamp = last?.timestamp ?? 0;
   return <svg className="performance-chart" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true">
@@ -40,7 +40,7 @@ export function PerformancePanel({ settings, onChoose }: {
   const { performance: text, localeTag } = useTranslation();
   const { history, expired, failed } = usePerformanceFeed(true);
   const samplingFailed = useSamplingFailure();
-  const latest = expired ? undefined : history.at(-1);
+  const latest = expired ? undefined : history[history.length - 1];
   const bytes = (value: number | null | undefined) => value == null ? "—" : formatBytes(value, localeTag);
   const speed = (value: number | null | undefined) => value == null ? "—" : `${bytes(value)}/s`;
   const percent = (value: number | null | undefined) => value == null ? "—" : `${Math.round(value)}%`;
@@ -89,7 +89,7 @@ export function CompactPerformance() {
   const { performance: text } = useTranslation();
   const { history, expired } = usePerformanceFeed(true);
   const failed = useSamplingFailure();
-  const sample = expired || failed ? undefined : history.at(-1);
+  const sample = expired || failed ? undefined : history[history.length - 1];
   const metric = (value: number | null | undefined) => value == null ? "—" : `${Math.round(value)}%`;
   return <span className="performance-compact" aria-label={text.title}>
     <span>{text.cpu} {metric(sample?.cpu)}</span><span>{text.memory} {metric(sample && memoryPercent(sample))}</span>

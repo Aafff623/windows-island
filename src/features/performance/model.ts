@@ -4,7 +4,7 @@ export const HISTORY_MS = 60_000;
 export const PERFORMANCE_INTERVALS = [1_000, 2_000, 3_000, 5_000] as const;
 
 export function appendSample(history: readonly PerformanceSample[], sample: PerformanceSample) {
-  const previous = history.at(-1);
+  const previous = history[history.length - 1];
   if (previous && previous.timestamp > sample.timestamp) return [sample];
   return [...history.filter(item => item.timestamp > sample.timestamp - HISTORY_MS && item.timestamp < sample.timestamp), sample].slice(-61);
 }
