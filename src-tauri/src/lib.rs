@@ -50,6 +50,8 @@ pub fn run() {
     system::startup::note_launch();
     let mut context = tauri::generate_context!();
     let verification_identifier = notification_diagnostics::verification_identifier();
+    let announce_on_lan = verification_identifier.is_none()
+        || std::env::var_os("FLY_ISLAND_VERIFY_LAN").is_some_and(|value| value == "1");
     let debug_build = cfg!(debug_assertions);
     let isolated = debug_build || verification_identifier.is_some();
     // Migrate the old app-data roots before Tauri creates its first WebView; if that fails, stop
@@ -105,7 +107,7 @@ pub fn run() {
         })
         .setup(move |app| {
             config_transfer::prepare(app.handle());
-            file_transfer::init(app.handle());
+            file_transfer::init(app.handle(), announce_on_lan);
             // First, so whatever goes wrong while the rest starts is in the log.
             app_log::init(app.handle());
             tray::build_tray(app)?;
