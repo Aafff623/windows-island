@@ -4,29 +4,39 @@ import { useTranslation } from "../../../i18n";
 import { getLocalDateString } from "../../../utils/date";
 import { mailBadgeCount } from "../messagePreview";
 import type { MailSnapshot } from "./api";
-import { MAX_MAIL_ACCOUNTS } from "./mailAccounts";
+import { ALL_MAIL_ACCOUNTS, MAX_MAIL_ACCOUNTS } from "./mailAccounts";
 import { maskMailbox } from "./mailDomain";
 import "./MailAccountTabs.css";
 
-export function MailAccountTabs({ mailboxes, selected, busy, onSelect, onAdd, unreadCount, controls }: {
+export function MailAccountTabs({ mailboxes, selected, busy, allSelected, allUnread, onSelect, onSelectAll, onAdd, unreadCount, controls }: {
   mailboxes: MailSnapshot[];
   selected: MailSnapshot;
   busy: boolean;
+  allSelected: boolean;
+  allUnread: number;
   onSelect: (email: string) => void;
+  onSelectAll: () => void;
   onAdd?: () => void;
   unreadCount: (mailbox: MailSnapshot) => number;
   controls?: ReactNode;
 }) {
   const { mail, localeTag } = useTranslation();
-  const entries = mailboxes.flatMap((mailbox) => mailbox.email ? [{
+  const entries: { email: string; masked: string; status: MailSnapshot["status"]; count: number }[] = mailboxes.length > 1 ? [{
+    email: ALL_MAIL_ACCOUNTS, masked: mail.allAccounts, status: "connected", count: allUnread,
+  }] : [];
+  entries.push(...mailboxes.flatMap((mailbox) => mailbox.email ? [{
     email: mailbox.email, masked: maskMailbox(mailbox.email),
     status: mailbox.status, count: unreadCount(mailbox),
-  }] : []);
-  const rows = entries.map((entry, index) => ({
-    ...entry, label: entries.some((other) => other.email !== entry.email && other.masked === entry.masked)
-      ? `${entry.masked} (${index + 1})` : entry.masked,
-  }));
-  const active = rows.find((row) => row.email === selected.email);
+  }] : []));
+  const rows = entries.map((entry) => {
+    const same = entries.filter((other) => other.masked === entry.masked);
+    return {
+      ...entry,
+      label: same.length > 1 ? `${entry.masked} (${same.findIndex((other) => other.email === entry.email) + 1})` : entry.masked,
+    };
+  });
+  const selectedEmail = allSelected ? ALL_MAIL_ACCOUNTS : selected.email;
+  const active = rows.find((row) => row.email === selectedEmail);
   const ordered = active ? [active, ...rows.filter((row) => row !== active)] : rows;
   const showAdd = Boolean(onAdd && mailboxes.length < MAX_MAIL_ACCOUNTS);
   const lane = useRef<HTMLDivElement>(null);
@@ -82,7 +92,8 @@ export function MailAccountTabs({ mailboxes, selected, busy, onSelect, onAdd, un
       <div ref={lane} className="qq-mail-accounts__tabs" role="group" aria-label={mail.accounts}>
         {ordered.slice(0, visibleCount).map((row) => (
           <button key={row.email} type="button" className="qq-mail-account" aria-pressed={row === active}
-            aria-description={mail.status[row.status]} title={row.label} onClick={() => onSelect(row.email)}>{contents(row)}</button>
+            aria-description={row.email === ALL_MAIL_ACCOUNTS ? mail.status.connected : mail.status[row.status]} title={row.label}
+            onClick={() => row.email === ALL_MAIL_ACCOUNTS ? onSelectAll() : onSelect(row.email)}>{contents(row)}</button>
         ))}
         {hidden.length > 0 && (
           <details ref={menu} className="qq-mail-accounts__more" onBlur={(event) => {
@@ -96,9 +107,9 @@ export function MailAccountTabs({ mailboxes, selected, busy, onSelect, onAdd, un
             <summary className="qq-mail-account qq-mail-account--icon" aria-label={mail.moreAccounts(hidden.length)} title={mail.moreAccounts(hidden.length)}>{moreIcon}</summary>
             <div className="qq-mail-accounts__menu">
               {hidden.map((row) => <button key={row.email} type="button" className="qq-mail-account"
-                aria-description={mail.status[row.status]} title={row.label} onClick={() => {
+                aria-description={row.email === ALL_MAIL_ACCOUNTS ? mail.status.connected : mail.status[row.status]} title={row.label} onClick={() => {
                   if (menu.current) menu.current.open = false;
-                  onSelect(row.email);
+                  if (row.email === ALL_MAIL_ACCOUNTS) onSelectAll(); else onSelect(row.email);
                   requestAnimationFrame(() => lane.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus());
                 }}>{contents(row)}</button>)}
             </div>
