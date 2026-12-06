@@ -142,6 +142,7 @@ export function IslandHeader({
     battery: t.island.pageNames.battery,
     offWorkCountdown: t.island.pageNames.offWorkCountdown,
     history: t.island.pageNames.history,
+    performance: t.performance.title,
   };
   const reorderDots = useCallback(
     (next: PageDot[]) => onPageOrderChange([...next, ...pageOrder.filter((dot) => !next.includes(dot))]),
@@ -208,7 +209,7 @@ export function IslandHeader({
               type="button"
               aria-label={dot === "todo" && updatePending ? t.island.todoListWithUpdate : dotLabels[dot]}
               aria-current={page === dot ? "page" : undefined}
-              data-tip={t.island.pageNames[dot]}
+              data-tip={dot === "performance" ? t.performance.title : t.island.pageNames[dot]}
               data-page-button={labeled ? dot : undefined}
               data-page-button-current={labeled && page === dot ? "" : undefined}
               {...dotProps(dot)}
@@ -222,7 +223,7 @@ export function IslandHeader({
             >
               {showIcons && <PageButtonContent
                 icon={<Icon size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" />}
-                label={labeled ? t.island.pageNames[dot] : undefined}
+                label={labeled ? dot === "performance" ? t.performance.title : t.island.pageNames[dot] : undefined}
               />}
               {dot === "todo" && updatePending && <span className="island-update-dot" aria-hidden="true" />}
             </button>

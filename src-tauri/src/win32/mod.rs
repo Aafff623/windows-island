@@ -24,6 +24,7 @@ pub(crate) mod process_env;
 pub(crate) mod process_memory;
 pub(crate) mod process_times;
 pub(crate) mod process_tree;
+pub(crate) mod performance;
 pub(crate) mod registry;
 pub(crate) mod shell_hook;
 pub(crate) mod shell_open;

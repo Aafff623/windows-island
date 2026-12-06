@@ -1,5 +1,6 @@
 import { ja as authenticator } from "../sections/authenticator.ts";
 import { en as fileSearch } from "../sections/fileSearch.ts";
+import { en as performance } from "../sections/performance.ts";
 import type { Translations } from "../types";
 import { ja as webSearch } from "../sections/settings/webSearch.ts";
 
@@ -19,6 +20,7 @@ const ja: Translations = {
   },
   authenticator,
   fileSearch,
+  performance,
   messages: {
     title: "メッセージ",
     sources: "メッセージソース",

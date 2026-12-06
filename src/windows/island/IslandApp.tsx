@@ -45,6 +45,8 @@ import { useIslandMemoryPressure } from "./useIslandMemoryPressure";
 import { useIslandPickerOpen } from "../../lib/islandPicker";
 import { TODO_DATE_PICKER_EXPANDED_ISLAND_HEIGHT } from "./layout";
 import { IslandRecommendation } from "./IslandRecommendation";
+import { PerformanceSampling } from "../../features/performance/PerformanceSampling";
+import { CompactPerformance } from "../../features/performance/PerformancePanel";
 // Must stay the last import: IslandApp.css overrides the feature styles above.
 import "./IslandApp.css";
 
@@ -62,6 +64,9 @@ export function IslandApp() {
   const { mode, isTucked, page, setPage, collapseIsland, tuckIsland, revealIsland, minimizeToEdge, openIslandPage } = navigation;
   useIslandMemoryPressure(mode);
   const [settings, setSettings] = useIslandSettings();
+  const performanceMode = !settings.performanceEnabled || isTucked ? "off" : mode === "expanded"
+    ? page === "performance" ? "full" : "off"
+    : settings.performanceCompact ? "compact" : "off";
   const fileTransfer = useFileTransfer();
   const { fileShelf, isShelfDropping } = useIslandShelf(settings, navigation);
   const seenReceive = useRef<string | null>(null);
@@ -121,7 +126,8 @@ export function IslandApp() {
         alertText: quotaAlert ? quotaAlertText(quotaAlert, t.agent.quota) : null },
     );
   const notice = useMessageNotice(preview, settings, { mode, isTucked, quiet: game.quiet, collapsedIslandWidth: collapsedWidthTarget });
-  const widthMotion = useCollapsedWidthMotion(notice.size?.width ?? collapsedWidthTarget, collapsed);
+  const performanceWidth = performanceMode === "compact" ? Math.max(345, collapsedWidthTarget) : collapsedWidthTarget;
+  const widthMotion = useCollapsedWidthMotion(notice.size?.width ?? performanceWidth, collapsed);
   const collapsedIslandWidth = widthMotion.width;
   useIslandTucking({
     settings,
@@ -216,6 +222,7 @@ export function IslandApp() {
 
   return (
     <main className={`stage stage--font-${settings.fontFamily}`} data-tone={colors.tone} style={stageStyle}>
+      <PerformanceSampling mode={performanceMode} interval={settings.performanceIntervalMs} />
       <IslandShell
         qqMail={qqMail}
         qqNotifications={qqNotifications}
@@ -248,6 +255,7 @@ export function IslandApp() {
         collapsedItem={collapsedItem}
         onSwitchCollapsedItem={switchCollapsedItem}
         collapsedOrder={settings.collapsedLayout}
+        collapsedPerformance={performanceMode === "compact" && <CompactPerformance />}
         collapsedLayout={visibleCollapsedSlots(settings.collapsedLayout, [...settings.collapsedHidden,
           ...(statusFit.clock ? [] : ["clock" as const]), ...(statusFit.weather ? [] : ["weather" as const])])}
         pageOrder={settings.pageOrder}

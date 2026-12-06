@@ -46,6 +46,7 @@ export const PAGES = [
   "settings.html?test=1",
   "settings.html?test=1&features=enabled",
   "settings-sidebar.html",
+  "performance.html",
   "settings-sidebar.html?features=enabled",
   "settings-search.html",
   "settings-sync.html",
