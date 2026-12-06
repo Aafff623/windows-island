@@ -4,7 +4,7 @@ import { useTranslation } from "../../i18n";
 import type { IslandSettings } from "../appearance/types";
 import type { DeviceKind, PerformanceSample } from "./api";
 import { formatBytes, memoryPercent, selectedDevice, trendPath } from "./model";
-import { usePerformanceFeed } from "./usePerformance";
+import { usePerformanceFeed, useSamplingFailure } from "./usePerformance";
 import "./PerformancePanel.css";
 
 type Reading = (sample: PerformanceSample) => number | null;
@@ -39,6 +39,7 @@ export function PerformancePanel({ settings, onChoose }: {
 }) {
   const { performance: text, localeTag } = useTranslation();
   const { history, expired, failed } = usePerformanceFeed(true);
+  const samplingFailed = useSamplingFailure();
   const latest = expired ? undefined : history.at(-1);
   const bytes = (value: number | null | undefined) => value == null ? "—" : formatBytes(value, localeTag);
   const speed = (value: number | null | undefined) => value == null ? "—" : `${bytes(value)}/s`;
@@ -79,7 +80,7 @@ export function PerformancePanel({ settings, onChoose }: {
         </PerformanceCard>;
       })}
     </div>
-    <footer><span>{failed ? text.unavailable : expired ? text.stale : latest && !latest.warming ? text.live : text.sampling}</span>
+    <footer><span>{samplingFailed || failed ? text.unavailable : expired ? text.stale : latest && !latest.warming ? text.live : text.sampling}</span>
       <span>{text.window(settings.performanceIntervalMs / 1000)}</span></footer>
   </section>;
 }
@@ -87,7 +88,8 @@ export function PerformancePanel({ settings, onChoose }: {
 export function CompactPerformance() {
   const { performance: text } = useTranslation();
   const { history, expired } = usePerformanceFeed(true);
-  const sample = expired ? undefined : history.at(-1);
+  const failed = useSamplingFailure();
+  const sample = expired || failed ? undefined : history.at(-1);
   const metric = (value: number | null | undefined) => value == null ? "—" : `${Math.round(value)}%`;
   return <span className="performance-compact" aria-label={text.title}>
     <span>{text.cpu} {metric(sample?.cpu)}</span><span>{text.memory} {metric(sample && memoryPercent(sample))}</span>
