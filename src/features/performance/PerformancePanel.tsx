@@ -73,7 +73,7 @@ export function PerformancePanel({ settings, onChoose }: {
           <span aria-label={text.upload}><ArrowUp />{speed(shown.secondary)}</span>
         </span> : percent(shown?.primary);
         return <PerformanceCard key={kind} title={text[kind]} icon={<Icon />} metric={metric} detail={detail}
-          selector={options.length > 1 && <select aria-label={text[kind]} value={shown?.id}
+          selector={options.length > 1 && <select aria-label={text[kind]} value={shown?.id ?? ""}
             onChange={event => onChoose(kind, event.target.value)}>
             {options.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>}>
