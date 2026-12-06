@@ -45,7 +45,7 @@ pub struct RelayUsage {
 }
 
 fn client() -> Result<Client, String> {
-    Client::builder()
+    crate::network::builder()?
         .connect_timeout(Duration::from_secs(4))
         .timeout(Duration::from_secs(8))
         .redirect(Policy::none())

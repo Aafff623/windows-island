@@ -4,7 +4,6 @@ import {
   checkUpdate,
   cancelUpdateDownload,
   downloadUpdate,
-  getUpdaterProxy,
   isAutostartLaunch,
   isUpdaterConfigured,
   installVerifiedUpdate,
@@ -67,7 +66,6 @@ const initialState: UpdateState = {
 let state: UpdateState = initialState;
 const listeners = new Set<() => void>();
 
-let proxy: string | null = null;
 let initialized = false;
 let checkTimer: ReturnType<typeof setTimeout> | null = null;
 /** Automatic checks in a row that ended in an error; picks the retry delay. */
@@ -157,15 +155,10 @@ async function initialize() {
   }
 }
 
-async function refreshProxy() {
-  proxy = await getUpdaterProxy().catch(() => proxy);
-}
-
 async function findUpdate(target: UpdateTarget) {
   setState({ nextVersion: "", notes: "", downloaded: 0, total: 0, detail: "", dismissed: false, stage: "checking", target });
   try {
-    await refreshProxy();
-    const found = await checkUpdate(proxy, target);
+    const found = await checkUpdate(target);
     if (!found) {
       setState({ stage: "latest" });
       return false;
