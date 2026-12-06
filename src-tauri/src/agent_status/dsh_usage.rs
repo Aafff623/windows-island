@@ -208,7 +208,7 @@ async fn query_once(client: &reqwest::Client, credential: &Credential) -> Result
 /// Separate connect and total timeouts make a dead proxy fail fast; one retry covers a dropped
 /// connection. Runs on the async runtime, never on the IPC or UI thread.
 async fn query(credential: &Credential) -> Result<DshUsage, Problem> {
-    let client = reqwest::Client::builder().connect_timeout(Duration::from_secs(4)).timeout(Duration::from_secs(8))
+    let client = crate::network::builder().map_err(|_| NETWORK)?.connect_timeout(Duration::from_secs(4)).timeout(Duration::from_secs(8))
         .redirect(reqwest::redirect::Policy::none()).build().map_err(|_| NETWORK)?;
     match query_once(&client, credential).await {
         Err(TIMEOUT | NETWORK) => query_once(&client, credential).await,

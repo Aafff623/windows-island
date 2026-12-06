@@ -41,6 +41,7 @@ src-tauri/src/
 ├── screenshot/              # runtime.rs：可选插件门控与扩展能力；全分辨率抓屏、空闲 OCR 缓存、保存、快捷键、按需覆盖层与贴图/翻译窗口生命周期
 ├── settings_window/         # 设置窗口：按需创建与显示（mod.rs）；sizing.rs 按屏幕缩放窗口尺寸，剪贴板窗口共用
 ├── file_transfer/           # LocalSend 发现、发送、接收及独立收件窗口
+├── network/                 # 统一代理解析、reqwest 客户端、HTTP/SOCKS5 隧道与设置命令
 ├── clipboard_window/        # 剪贴板历史独立窗口：按需创建、显示、关闭与位置记忆
 ├── legacy_migration/        # 改名前安装的一次性迁移（数据目录、自启、凭据、日志名、Hook 文本），在 tauri::Builder 前运行；唯一允许出现旧产品名的 Rust 模块
 ├── messenger_activation.rs

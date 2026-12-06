@@ -425,6 +425,28 @@ fn socket_pair() -> (TcpStream, TcpStream) {
 }
 
 #[test]
+fn proxy_change_reconnects_enabled_mail_without_forgetting_the_arrival_cursor() {
+    let mut state = MailState::default();
+    state.snapshot.enabled = true;
+    let (connected, _) = state.accept(0, inbox(7, &[1])).unwrap();
+    state.snapshot.syncing = true;
+    let reconnecting = state.reconnect_for_network().unwrap();
+    assert_eq!(reconnecting.status, super::MailStatus::Connecting);
+    assert_eq!(reconnecting.items, connected.items);
+    assert_eq!(reconnecting.unread_count, connected.unread_count);
+    assert!(!reconnecting.syncing);
+    assert!(state.next_check.is_some_and(|deadline| deadline <= Instant::now()));
+    assert!(state.accept(0, inbox(7, &[1, 2])).is_none());
+    assert_eq!(state.accept(state.generation, inbox(7, &[1, 2])).unwrap().1.as_deref(), Some("7:2"));
+
+    state.snapshot.enabled = false;
+    assert!(state.reconnect_for_network().is_none());
+    state.snapshot.enabled = true;
+    state.snapshot.status = super::MailStatus::AuthRequired;
+    assert!(state.reconnect_for_network().is_none());
+}
+
+#[test]
 fn queued_refreshes_are_not_dropped_or_blocked_by_idle() {
     let (client, output) = client("* OK ready\r\na1 OK login\r\n".into());
     let mut session = client.login("user@qq.com", "test-secret").unwrap();

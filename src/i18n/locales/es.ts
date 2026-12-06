@@ -3,6 +3,7 @@ import { en as fileSearch } from "../sections/fileSearch.ts";
 import { en as performance } from "../sections/performance.ts";
 import type { Translations } from "../types";
 import { es as webSearch } from "../sections/settings/webSearch.ts";
+import { en as network } from "../sections/settings/network.ts";
 
 const es: Translations = {
   localeLabel: "Español",
@@ -174,6 +175,10 @@ const es: Translations = {
     disconnectLabel: "Desconecte el buzón y elimine el código de autorización guardado.",
     email: "Dirección de correo electrónico",
     emailPlaceholder: "QQ, 163, 126 u otra dirección",
+    allAccounts: "Todos",
+    gmailHelp: "Contraseña de aplicación de Google",
+    gmailHelpLabel: "Abrir la ayuda de contraseñas de aplicación de Gmail",
+    gmailAppPasswordHint: "Usa una contraseña de aplicación de Google para Gmail; no introduzcas tu contraseña de Google.",
     authorizationCode: "Código de autorización de correo",
     authorizationPlaceholder: "Código de autorización de correo",
     imapHost: "servidor IMAP",
@@ -1391,6 +1396,7 @@ const es: Translations = {
     translation: "Asistente de IA",
       llm: "Proveedores LLM",
       webSearch: "API de búsqueda web",
+      network: "Red y proxy",
       transfer: 'Transferencia de archivos',
       shelf: "estante de archivos",
       agents: "Sesiones de IA",
@@ -2280,6 +2286,7 @@ const es: Translations = {
       page: "Página",
     },
     webSearch,
+    network,
   },
 };
 

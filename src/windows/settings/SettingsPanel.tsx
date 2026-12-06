@@ -11,6 +11,7 @@ import { TodosSettingsPage } from "./TodosSettingsPage";
 import { TranslationSettingsPage } from "./TranslationSettingsPage";
 import { LlmSettingsPage } from "./LlmSettingsPage";
 import { WebSearchSettingsPage } from "./WebSearchSettingsPage";
+import { NetworkSettingsPage } from "./NetworkSettingsPage";
 import { TransferSettingsPage } from "./TransferSettingsPage";
 import { PerformanceSettingsPage } from "./PerformanceSettingsPage";
 import { DEFAULT_SETTINGS, withAppearanceFrom } from "../../features/appearance/settings";
@@ -71,6 +72,7 @@ export function SettingsPanel({
         {entry === "appearance" && (
           <AppearanceSettingsPage settings={settings} onSettingsChange={setSettings} />
         )}
+        {entry === "network" && <NetworkSettingsPage />}
         {entry === "todos" && (
           <TodosSettingsPage
             settings={settings}

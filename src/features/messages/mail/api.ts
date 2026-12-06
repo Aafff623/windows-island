@@ -4,6 +4,8 @@ import { listen, type EventCallback } from "@tauri-apps/api/event";
 // 与 src-tauri/src/mail/mod.rs 中返回给前端的结构对应。
 export type MailMessage = {
   id: string;
+  /** Set only for the merged "all accounts" view; server payloads omit it. */
+  account?: string;
   uid: number;
   sender: string;
   subject: string;

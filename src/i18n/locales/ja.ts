@@ -3,6 +3,7 @@ import { en as fileSearch } from "../sections/fileSearch.ts";
 import { en as performance } from "../sections/performance.ts";
 import type { Translations } from "../types";
 import { ja as webSearch } from "../sections/settings/webSearch.ts";
+import { en as network } from "../sections/settings/network.ts";
 
 const ja: Translations = {
   localeLabel: "日本語",
@@ -174,6 +175,10 @@ const ja: Translations = {
     disconnectLabel: "メールボックスを切断し、保存されている認証コードを削除します。",
     email: "メールアドレス",
     emailPlaceholder: "QQ、163、126、またはその他のアドレス",
+    allAccounts: "すべて",
+    gmailHelp: "Google アプリ パスワード",
+    gmailHelpLabel: "Gmail のアプリ パスワードのヘルプを開く",
+    gmailAppPasswordHint: "Gmail には Google のアプリ パスワードを使用し、Google のパスワードは入力しないでください。",
     authorizationCode: "メール認証コード",
     authorizationPlaceholder: "メール認証コード",
     imapHost: "IMAPサーバー",
@@ -1391,6 +1396,7 @@ const ja: Translations = {
     translation: "AI アシスタント",
       llm: "LLMプロバイダー",
       webSearch: "ウェブ検索 API",
+      network: "ネットワークとプロキシ",
       transfer: 'ファイル転送',
       shelf: "ファイル棚",
       agents: "AIセッション",
@@ -2280,6 +2286,7 @@ const ja: Translations = {
       page: "ページ",
     },
     webSearch,
+    network,
   },
 };
 

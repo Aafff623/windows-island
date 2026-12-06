@@ -93,6 +93,13 @@ width: 100%;
 border-color: var(--color-focus-ring);
 }
 
+.mail-settings__hint {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .mail-settings__row input:disabled {
   opacity: 0.6;
 }

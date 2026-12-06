@@ -29,6 +29,17 @@
 .qq-mail-item--unread .qq-panel__item-heading strong { color: var(--color-page-text); }
 .qq-mail-item p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .qq-mail-item .qq-panel__item-heading time { color: var(--text-2); font-size: calc(11px * var(--island-font-scale, 1)); font-variant-numeric: tabular-nums; }
+
+.qq-mail-item__account {
+  flex: 0 1 auto;
+  max-width: 34%;
+  margin-inline-start: auto;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: calc(10.5px * var(--island-font-scale, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .qq-mail-unread-dot { width: 5px; height: 5px; flex: 0 0 auto; border-radius: var(--radius-circle); background: var(--message-reminder-color); }
 .qq-mail-badge { animation: qq-mail-appear 180ms ease-out; }
 .qq-mail-spinning { animation: qq-mail-spin 1s linear infinite; }

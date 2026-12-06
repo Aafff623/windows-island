@@ -133,7 +133,7 @@ pub(super) async fn query(
     cookie: Option<header::HeaderValue>,
     user_agent: &str,
 ) -> Result<WorkbuddyUsage, AuthError> {
-    let client = reqwest::Client::builder()
+    let client = crate::network::builder().map_err(|_| AuthError::Network)?
         .timeout(Duration::from_secs(8))
         .redirect(Policy::none())
         .build()

@@ -33,10 +33,6 @@ export function isAutostartLaunch() {
   return invoke<boolean>("is_autostart_launch");
 }
 
-export function getUpdaterProxy() {
-  return invoke<string | null>("get_updater_proxy");
-}
-
 /** Mirrors UpdateInfo in src-tauri/src/system/update_channel.rs. */
 export type UpdateInfo = { version: string; body: string | null };
 
@@ -51,8 +47,8 @@ export type DownloadEvent =
  * download and install. The beta picked in settings until 3.0.2 is still ignored: only a beta
  * asked for in About, or a beta already running, checks the beta channel.
  */
-export function checkUpdate(proxy: string | null, target: UpdateTarget = "stable") {
-  return invoke<UpdateInfo | null>("updater_check", { ...checkArguments(target), proxy });
+export function checkUpdate(target: UpdateTarget = "stable") {
+  return invoke<UpdateInfo | null>("updater_check", checkArguments(target));
 }
 
 function eventChannel(onEvent: (event: DownloadEvent) => void) {

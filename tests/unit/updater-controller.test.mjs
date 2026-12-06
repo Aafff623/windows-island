@@ -32,13 +32,11 @@ async function controller({
   windowKind = null,
   autoUpdate = true,
   autostart = false,
-  proxies = [],
 } = {}) {
   const exports = {};
   const calls = [];
   const emitted = [];
   const saved = [];
-  const proxiesSeen = [];
   const requestListeners = [];
   // Timers never fire on their own; a test runs the pending one with `fireTimer`.
   const timers = new Map();
@@ -53,9 +51,7 @@ async function controller({
         const send = (event) => args.onEvent.onmessage(event);
         if (command === "updater_configured") return configured;
         if (command === "is_autostart_launch") return autostart;
-        if (command === "get_updater_proxy") return proxies.shift() ?? null;
         if (command === "updater_check") {
-          proxiesSeen.push(args.proxy);
           return check(args);
         }
         if (command === "updater_download") return download(send);
@@ -112,7 +108,7 @@ async function controller({
   };
   // The startup check is a zero-delay timer, as a real one would be.
   if (pendingDelays()[0] === 0) await fireTimer();
-  return Object.assign(exports, { calls, emitted, saved, proxiesSeen, pendingDelays, fireTimer, request });
+  return Object.assign(exports, { calls, emitted, saved, pendingDelays, fireTimer, request });
 }
 
 test("startup checks its channel and waits for separate download and install actions", async () => {
@@ -218,10 +214,9 @@ test("automatic updates check again every three hours", async () => {
   assert.deepEqual(updater.pendingDelays(), [schedule.CHECK_INTERVAL_MS]);
 });
 
-test("a failed check retries sooner and asks for the proxy again", async () => {
+test("a failed check retries sooner", async () => {
   let attempts = 0;
   const updater = await controller({
-    proxies: [null, "http://127.0.0.1:7890"],
     check: async () => {
       attempts += 1;
       if (attempts === 1) throw new Error("error sending request");
@@ -231,7 +226,6 @@ test("a failed check retries sooner and asks for the proxy again", async () => {
   assert.equal(updater.getUpdateState().stage, "error");
   assert.deepEqual(updater.pendingDelays(), [schedule.RETRY_DELAYS_MS[0]]);
   await updater.fireTimer();
-  assert.deepEqual(updater.proxiesSeen, [null, "http://127.0.0.1:7890"]);
   assert.equal(updater.getUpdateState().stage, "available");
   assert.deepEqual(updater.pendingDelays(), [schedule.CHECK_INTERVAL_MS]);
 });
