@@ -73,18 +73,17 @@ pub fn get_updater_proxy() -> Option<String> {
     normalize_proxy(&registry_value(INTERNET_SETTINGS_KEY, "ProxyServer")?)
 }
 
-/// Whether this build carries an updater public key. tauri.conf.json ships the
-/// fork's key, so every build can update; a build whose config clears it (for
-/// example another fork's) cannot, and the settings panel hides the action.
+/// Whether this build has both a public key and an update manifest.
 #[tauri::command]
 pub fn updater_configured(app: AppHandle) -> bool {
     app.config()
         .plugins
         .0
         .get("updater")
-        .and_then(|config| config.get("pubkey"))
-        .and_then(|value| value.as_str())
-        .is_some_and(|key| !key.trim().is_empty())
+        .is_some_and(|config| {
+            config["pubkey"].as_str().is_some_and(|key| !key.trim().is_empty())
+                && config["endpoints"].as_array().is_some_and(|endpoints| !endpoints.is_empty())
+        })
 }
 
 #[cfg(test)]

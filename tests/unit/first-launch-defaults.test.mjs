@@ -10,6 +10,8 @@ import * as defaults from "../../src/features/onboarding/defaults.ts";
 import * as storage from "../../src/features/onboarding/storage.ts";
 import { migrateLegacyStorage, legacyStorageKey } from "../../src/shared/storage/legacyMigration.ts";
 import { applyConfigStorage } from "../../src/features/config-transfer/storage.ts";
+import { commitRecommendation, loadRecommendation, RECOMMENDATION_KEY } from "../../src/features/onboarding/recommendedStorage.ts";
+import { RECOMMENDED_APPEARANCE } from "../../src/features/onboarding/recommendedPreset.ts";
 
 function memoryStorage(initial = {}, failKey) {
   const data = new Map(Object.entries(initial));
@@ -22,7 +24,7 @@ function memoryStorage(initial = {}, failKey) {
       data.set(key, String(value));
     },
     removeItem: key => data.delete(key),
-  } };
+  }, dispatchEvent() {} };
   return data;
 }
 
@@ -35,9 +37,49 @@ test("a fresh profile receives the captured preferences and survives the setting
   assert.equal(JSON.parse(data.get("fly-island-translation-settings")).shortcut, "Alt+V");
   assert.equal(data.get("fly-island-todo-remind-minutes"), "1");
   assert.equal(data.get("foreign"), "keep");
+  assert.deepEqual(loadRecommendation(), { choice: "skipped" });
+  assert.equal(storage.completeFirstLaunchDefaults(), true);
+  assert.equal(storage.seedFirstLaunchDefaults(), false);
+  assert.deepEqual(loadRecommendation(), { choice: "skipped" });
   for (const key of ["todos", "qq-mail-settings", "save-directory", "position", "weather-cache"]) {
     assert.equal(data.has(`fly-island-${key}`), false, key);
   }
+});
+
+test("fresh-install appearance is the recommended preset while older profiles keep their defaults", () => {
+  for (const [key, value] of Object.entries(RECOMMENDED_APPEARANCE)) {
+    assert.deepEqual(FIRST_LAUNCH_SETTINGS[key], value, key);
+  }
+  assert.equal(FIRST_LAUNCH_SETTINGS.localFontFamily, DEFAULT_SETTINGS.localFontFamily);
+  const old = normalizeSettings({});
+  assert.equal(old.islandCornerRadius, DEFAULT_SETTINGS.islandCornerRadius);
+  assert.equal(old.collapsedCornerRadius, DEFAULT_SETTINGS.collapsedCornerRadius);
+  assert.equal(old.pageButtonStyle, DEFAULT_SETTINGS.pageButtonStyle);
+  assert.equal(old.positionLocked, DEFAULT_SETTINGS.positionLocked);
+});
+
+test("existing profiles can skip or apply once and restore only the original appearance", async () => {
+  const data = memoryStorage({ "fly-island-settings": '{"islandCornerRadius":33,"todoEnabled":false}' });
+  assert.equal(storage.seedFirstLaunchDefaults(), false);
+  assert.equal(loadRecommendation(), null);
+  const first = await commitRecommendation("apply", true);
+  assert.equal(first.settings.islandCornerRadius, 83);
+  assert.deepEqual(await commitRecommendation("apply", true), {});
+  assert.deepEqual(await commitRecommendation("dismiss", false), {});
+  assert.equal(loadRecommendation().previous.islandCornerRadius, 33);
+  data.set("fly-island-settings", JSON.stringify({ ...first.settings, todoEnabled: true }));
+  const restored = await commitRecommendation("restore", false);
+  assert.equal(restored.settings.islandCornerRadius, 33);
+  assert.equal(restored.settings.todoEnabled, true);
+  assert.deepEqual(loadRecommendation(), { choice: "skipped" });
+});
+
+test("a failed recommendation write preserves the current appearance and eligibility", async () => {
+  const data = memoryStorage({ "fly-island-settings": '{"islandCornerRadius":33}' }, RECOMMENDATION_KEY);
+  assert.equal(await commitRecommendation("apply", true), null);
+  assert.equal(loadSettings().islandCornerRadius, 33);
+  assert.equal(loadRecommendation(), null);
+  assert.equal(data.has(RECOMMENDATION_KEY), false);
 });
 
 test("all existing profiles stay byte-for-byte unchanged, even with no settings or invalid JSON", () => {

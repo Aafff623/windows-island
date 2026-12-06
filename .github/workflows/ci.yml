@@ -115,18 +115,18 @@ jobs:
             }
           }
           Install-AndVerify $installer $env:INSTALLER_VERSION
-          if ($env:INSTALLER_VERSION -eq '0.0.1') {
-            $old = Join-Path $env:RUNNER_TEMP 'ai-native-island_3.4.10_x64-setup.exe'
-            Invoke-WebRequest 'https://github.com/Aafff623/windows-island/releases/download/v3.4.10/ai-native-island_3.4.10_x64-setup.exe' -OutFile $old
-            if ((Get-FileHash -Algorithm SHA256 $old).Hash -ne '2d54b07fb48b2e9a612441e13c81419631ae70a4516b3b9d1c84f7c7f1533804') {
+          if ($env:INSTALLER_VERSION -eq '0.0.2') {
+            $old = Join-Path $env:RUNNER_TEMP 'ai-native-island_0.0.1_x64-setup.exe'
+            Invoke-WebRequest 'https://github.com/Aafff623/windows-island/releases/download/v0.0.1/ai-native-island_0.0.1_x64-setup.exe' -OutFile $old
+            if ((Get-FileHash -Algorithm SHA256 $old).Hash -ne 'f44f12f900d7193bc576fae47ed4dde52892a52908d85467fd1005744ed133da') {
               throw 'The previous installer checksum did not match.'
             }
-            Install-AndVerify $old '3.4.10'
+            Install-AndVerify $old '0.0.1'
             $data = Join-Path $env:APPDATA 'com.ainativeisland.app'
             New-Item -ItemType Directory -Path $data -Force | Out-Null
             $marker = Join-Path $data 'installer-smoke-test.txt'
             'existing profile' | Set-Content -LiteralPath $marker
-            Install-AndVerify $installer '0.0.1'
+            Install-AndVerify $installer $env:INSTALLER_VERSION
             if ((Get-Content -LiteralPath $marker) -ne 'existing profile') { throw 'The existing app-data directory was changed.' }
           }
 

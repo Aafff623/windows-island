@@ -4,6 +4,7 @@
 pub(crate) mod caption_close;
 pub(crate) mod com;
 pub(crate) mod desktop_duplication;
+pub(crate) mod everything_sdk;
 pub(crate) mod folder_dialog;
 pub(crate) mod file_dialog;
 pub(crate) mod fonts;

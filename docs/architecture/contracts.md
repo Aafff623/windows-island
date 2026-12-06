@@ -1,6 +1,6 @@
 # 对外契约清单
 
-> **2026-12-01 Phase 1 说明**：本二开已将产品收敛为 Agent、日程、消息、AI 快捷窗口、文件传输五个入口，并移除剪贴板历史、音乐/歌词、插件市场与插件宿主、截图/OCR/贴图、天气/时钟/倒计时、护眼/电池、旧文件中转。下面的历史条目保留作为迁移与兼容参考；窗口包括 `main` / `translation` / `settings` / `transfer-receive`，更新端点默认为空，上游自动更新关闭。
+> **2026-12-05 Phase 1 说明**：本二开已将产品收敛为 Agent、日程、消息、AI 快捷窗口、文件传输、授权码和本地搜索，并移除剪贴板历史、音乐/歌词、插件市场与插件宿主、截图/OCR/贴图、天气/时钟/倒计时、护眼/电池、旧文件中转。窗口包括 `main` / `translation` / `settings` / `transfer-receive` / `file-search`。正式更新清单使用 `Aafff623/windows-island` 自己的 Release 与发布公钥；普通构建的端点为空。
 
 ## 配置备份 / Configuration backup（2026-11-19，issue #87）
 

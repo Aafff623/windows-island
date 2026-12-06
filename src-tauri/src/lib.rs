@@ -3,6 +3,7 @@ mod app_log;
 mod agent_status;
 mod config_transfer;
 mod ente_auth;
+mod everything;
 mod file_icons;
 mod file_shelf;
 mod file_transfer;
@@ -42,6 +43,9 @@ macro_rules! collect_commands {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if everything::run_query_worker() {
+        return;
+    }
     system::startup::note_launch();
     let mut context = tauri::generate_context!();
     let verification_identifier = notification_diagnostics::verification_identifier();
@@ -169,6 +173,7 @@ pub fn run() {
             file_transfer;
             llm;
             web_search;
+            everything;
             island;
             system;
             agent_status;

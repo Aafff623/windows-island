@@ -45,6 +45,7 @@ const overlay = {
   plugins: {
     updater: {
       pubkey,
+      endpoints: ["https://github.com/Aafff623/windows-island/releases/latest/download/latest.json"],
     },
   },
   bundle: {
@@ -75,6 +76,3 @@ if (version) {
 
 writeFileSync(TARGET, `${JSON.stringify(overlay, null, 2)}\n`);
 console.log(`Wrote ${TARGET} for v${version ?? base.version}`);
-if (!endpoints.length) {
-  console.log("Endpoints: inherited from src-tauri/tauri.conf.json");
-}

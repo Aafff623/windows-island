@@ -1,4 +1,5 @@
 import { ja as authenticator } from "../sections/authenticator.ts";
+import { en as fileSearch } from "../sections/fileSearch.ts";
 import type { Translations } from "../types";
 import { ja as webSearch } from "../sections/settings/webSearch.ts";
 
@@ -17,6 +18,7 @@ const ja: Translations = {
     noMessages: "メッセージはありません",
   },
   authenticator,
+  fileSearch,
   messages: {
     title: "メッセージ",
     sources: "メッセージソース",
@@ -1781,6 +1783,11 @@ const ja: Translations = {
         status: "アップデートを確認する",
         check: "今すぐチェック",
         installNow: "今すぐインストール",
+        center: "更新",
+        close: "閉じる",
+        download: "インストーラーをダウンロード",
+        cancelDownload: "ダウンロードをキャンセル",
+        retry: "ダウンロードを再試行",
         readyTitle: (version) => `v${version}がダウンロードされました`,
         readyHint: "島はインストール中に閉じられ、その後再び開きます。",
         idle: "まだチェックされていません",

@@ -4,9 +4,10 @@ import { PageButtonContent } from "../../features/appearance/PageButtonContent";
 import { PAGE_ICONS } from "../../features/appearance/pageIcons";
 import { usePageButtonLabels } from "../../features/appearance/usePageButtonLabels";
 import type { PageButtonStyle, PageDot } from "../../features/appearance/types";
-import { Bell, Bot, CircleDot, Minus, RotateCcw, Settings, ShieldCheck } from "lucide-react";
+import { Bell, Bot, CircleDot, Minus, RotateCcw, Search, Settings, ShieldCheck } from "lucide-react";
 import type { AgentVisualState } from "../../features/agent-status/status";
 import { useUpdatePending } from "../../features/updater/useUpdatePending";
+import { UpdateCenter } from "../../features/updater/UpdateCenter";
 import type { MessageSource, OfficeSource } from "../../features/messages/messagePreview";
 import { useTranslation } from "../../i18n";
 import { useWindowDragGesture } from "./useWindowDragGesture";
@@ -98,6 +99,7 @@ function IslandHeaderAgent({ style, enabled, active, state, statusLabel, onOpen 
  * target and window actions.
  */
 export function IslandHeader({
+  isExpanded,
   page,
   features,
   pageOrder,
@@ -264,11 +266,20 @@ export function IslandHeader({
               label={labeled ? t.authenticator.title : undefined} />}
           </button>
         )}
+        <button type="button" className={`dot-button dot-button--file-search ${dotStyle}${page === "file-search" ? " dot-button--active" : ""}`}
+          aria-label={t.fileSearch.title} aria-current={page === "file-search" ? "page" : undefined}
+          data-tip={t.fileSearch.title} data-page-button={labeled ? "file-search" : undefined}
+          data-page-button-current={labeled && page === "file-search" ? "" : undefined}
+          onClick={(event) => { event.stopPropagation(); onPageChange("file-search"); }}>
+          {showIcons && <PageButtonContent icon={<Search size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" />}
+            label={labeled ? t.fileSearch.title : undefined} />}
+        </button>
         {labeled && collapseTarget}
       </div>
       {!labeled && collapseTarget}
 
       <div className="window-actions">
+        <UpdateCenter expanded={isExpanded} />
         <button
           className={`icon-button island-settings-button${page === "settings" ? " island-settings-button--active" : ""}`}
           type="button"

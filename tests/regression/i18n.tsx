@@ -31,6 +31,7 @@ if (!translation) {
   if (automated || localStorage.getItem(LOCALE_STORAGE_KEY) === null) localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
   localStorage.setItem("fly-island-current-date", date);
   localStorage.setItem("fly-island-todos", JSON.stringify([{ id: "i18n-task", title: "保留用户任务 Привет", completed: false, createdAt: now.getTime() }]));
+  localStorage.setItem("fly-island-recommended-appearance-v0.0.2", JSON.stringify({ choice: "skipped" }));
   localStorage.setItem("fly-island-daily-note", "用户的中文笔记");
   localStorage.setItem("fly-island-archives", JSON.stringify([{ date: "2026-10-21", todos: [], dailyNote: "历史笔记", savedAt: now.getTime(), savedToDisk: false }]));
   localStorage.setItem("fly-island-save-directory", "");
@@ -168,11 +169,13 @@ else {
     localStorage.removeItem("fly-island-assistant-window-handoff");
     check(composer.querySelector("textarea")?.getAttribute("placeholder") === TRANSLATIONS.en.translator.ask,
       "The unified assistant opens with its localized chat placeholder");
-    check(island.getBoundingClientRect().bottom <= window.innerHeight - 7
-      && actions.getBoundingClientRect().bottom < island.getBoundingClientRect().bottom
+    const islandBounds = island.getBoundingClientRect();
+    const actionBounds = actions.getBoundingClientRect();
+    check(islandBounds.bottom <= window.innerHeight - 7
+      && actionBounds.bottom < islandBounds.bottom
       && send.contains(document.elementFromPoint(sendBounds.right - 6, sendBounds.bottom - 8))
       && getComputedStyle(island.querySelector(".island__expanded")!).maskImage === "none",
-    "A 96px island and its action row fit even when the requested height exceeds the viewport");
+    `A 96px island and its action row fit even when the requested height exceeds the viewport (island=${Math.round(islandBounds.bottom)}/${window.innerHeight}, actions=${Math.round(actionBounds.bottom)}, send hit=${send.contains(document.elementFromPoint(sendBounds.right - 6, sendBounds.bottom - 8))})`);
     stage.style.setProperty("--expanded-island-height", expandedHeight);
     const messageButton = "button.dot-button--messages[aria-label^='Messages']";
     rejectSettingsWindow = true;

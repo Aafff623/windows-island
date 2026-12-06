@@ -4,7 +4,7 @@ import type { UpdateState } from "./updaterController";
 import { checkArguments, type UpdateTarget } from "./updateChannel.ts";
 
 export type UpdateRequest =
-  | { action: "snapshot" | "check" | "install" | "dismiss" | "beta" | "restore" }
+  | { action: "snapshot" | "check" | "download" | "cancel" | "install" | "dismiss" | "beta" | "restore" }
   | { action: "auto"; enabled: boolean };
 const UPDATE_STATE_EVENT = "fly-island-update-state";
 const UPDATE_REQUEST_EVENT = "fly-island-update-request";
@@ -63,10 +63,13 @@ function eventChannel(onEvent: (event: DownloadEvent) => void) {
 
 /** Downloads the update the last check found, without installing it. */
 export function downloadUpdate(onEvent: (event: DownloadEvent) => void) {
-  return invoke<void>("updater_download", { onEvent: eventChannel(onEvent) });
+  return invoke<boolean>("updater_download", { onEvent: eventChannel(onEvent) });
 }
 
-/** Installs the update the last check found, downloading it first if needed. */
-export function downloadAndInstallUpdate(onEvent: (event: DownloadEvent) => void) {
-  return invoke<void>("updater_install", { onEvent: eventChannel(onEvent) });
+export function cancelUpdateDownload() {
+  return invoke<void>("updater_cancel_download");
+}
+
+export function installVerifiedUpdate() {
+  return invoke<void>("updater_install");
 }

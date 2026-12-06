@@ -25,7 +25,8 @@ const settle = () => new Promise(setImmediate);
 async function controller({
   configured = true,
   check = async () => null,
-  download = async () => {},
+  download = async () => true,
+  cancel = async () => {},
   install = async () => {},
   version = "0.2.11",
   windowKind = null,
@@ -58,7 +59,8 @@ async function controller({
           return check(args);
         }
         if (command === "updater_download") return download(send);
-        if (command === "updater_install") return install(send);
+        if (command === "updater_cancel_download") return cancel();
+        if (command === "updater_install") return install();
         throw new Error(`Unexpected command: ${command}`);
       },
     },
@@ -113,22 +115,28 @@ async function controller({
   return Object.assign(exports, { calls, emitted, saved, proxiesSeen, pendingDelays, fireTimer, request });
 }
 
-test("startup checks the running version's channel and downloads without installing", async () => {
+test("startup checks its channel and waits for separate download and install actions", async () => {
   const seen = [];
   const updater = await controller({
     // A beta keeps getting betas (and stable releases, which the beta manifest falls back to).
     version: "0.3.0-beta.1",
     check: async (args) => {
       seen.push(args.channel);
-      return { version: "0.3.0", body: null };
+      return { version: "0.3.0", body: "Release notes" };
     },
     download: async (send) => {
       send({ event: "Started", data: { contentLength: 10 } });
       send({ event: "Progress", data: { chunkLength: 10 } });
       send({ event: "Finished" });
+      return true;
     },
   });
   assert.deepEqual(seen, ["beta"]);
+  assert.equal(updater.getUpdateState().stage, "available");
+  assert.equal(updater.getUpdateState().notes, "Release notes");
+  await updater.installUpdate();
+  assert.ok(!updater.calls.includes("updater_install"));
+  await updater.downloadFound();
   const state = updater.getUpdateState();
   assert.equal(state.stage, "ready");
   assert.equal(state.nextVersion, "0.3.0");
@@ -147,34 +155,35 @@ test("autostart waits for startup services before its first update check", async
 test("installing a downloaded update goes straight to the installer", async () => {
   const updater = await controller({
     check: async () => ({ version: "0.3.0", body: null }),
-    install: async (send) => send({ event: "Finished" }),
   });
+  await updater.downloadFound();
   assert.equal(updater.getUpdateState().stage, "ready");
   await updater.installUpdate();
   assert.equal(updater.getUpdateState().stage, "done");
 });
 
-test("retrying a failed install checks and downloads again, then installs", async () => {
+test("retrying a failed installer launch reuses the verified download", async () => {
   let installs = 0;
   const updater = await controller({
     check: async () => ({ version: "0.3.0", body: null }),
-    install: async (send) => {
+    install: async () => {
       installs += 1;
       if (installs === 1) throw new Error("installer failed");
-      send({ event: "Finished" });
     },
   });
+  await updater.downloadFound();
   await updater.installUpdate();
   assert.equal(updater.getUpdateState().stage, "error");
-  assert.equal(updater.getUpdateState().nextVersion, "0.3.0", "the failure keeps its version, so the row offers a retry");
+  assert.match(updater.getUpdateState().detail, /installer failed/);
   const checks = updater.calls.filter((call) => call === "updater_check").length;
   await updater.installUpdate();
-  assert.equal(updater.calls.filter((call) => call === "updater_check").length, checks + 1);
+  assert.equal(updater.calls.filter((call) => call === "updater_check").length, checks);
   assert.equal(updater.getUpdateState().stage, "done");
 });
 
 test("hiding the update todo keeps the download", async () => {
   const updater = await controller({ check: async () => ({ version: "0.3.0", body: null }) });
+  await updater.downloadFound();
   updater.dismissUpdatePrompt();
   const state = updater.getUpdateState();
   assert.equal(state.dismissed, true);
@@ -223,7 +232,7 @@ test("a failed check retries sooner and asks for the proxy again", async () => {
   assert.deepEqual(updater.pendingDelays(), [schedule.RETRY_DELAYS_MS[0]]);
   await updater.fireTimer();
   assert.deepEqual(updater.proxiesSeen, [null, "http://127.0.0.1:7890"]);
-  assert.equal(updater.getUpdateState().stage, "ready");
+  assert.equal(updater.getUpdateState().stage, "available");
   assert.deepEqual(updater.pendingDelays(), [schedule.CHECK_INTERVAL_MS]);
 });
 
@@ -263,18 +272,39 @@ test("the settings window saves the switch and the main window applies it", asyn
   assert.deepEqual(main.pendingDelays(), []);
 });
 
-test("a failed background download keeps offering the update and retries soon", async () => {
+test("a failed download keeps offering an explicit retry", async () => {
   const updater = await controller({
     check: async () => ({ version: "0.3.0", body: null }),
     download: async () => { throw new Error("github unreachable"); },
   });
+  await updater.downloadFound();
   const state = updater.getUpdateState();
   assert.equal(state.stage, "available", "the todo stays; its button downloads again");
   assert.match(state.detail, /github unreachable/);
-  assert.deepEqual(updater.pendingDelays(), [schedule.RETRY_DELAYS_MS[0]]);
+  assert.deepEqual(updater.pendingDelays(), [schedule.CHECK_INTERVAL_MS]);
 });
 
-test("a stable user gets a beta only on request, and it downloads like any update", async () => {
+test("a cancelled download returns to available without retaining transfer progress", async () => {
+  let finish;
+  const updater = await controller({
+    check: async () => ({ version: "0.3.0", body: null }),
+    download: async (send) => {
+      send({ event: "Started", data: { contentLength: null } });
+      send({ event: "Progress", data: { chunkLength: 7 } });
+      return new Promise((resolve) => { finish = resolve; });
+    },
+    cancel: async () => finish(false),
+  });
+  const downloading = updater.downloadFound();
+  assert.equal(updater.getUpdateState().downloaded, 7);
+  assert.equal(updater.getUpdateState().total, 0);
+  await updater.cancelDownload();
+  await downloading;
+  assert.equal(updater.getUpdateState().stage, "available");
+  assert.equal(updater.getUpdateState().downloaded, 0);
+});
+
+test("a stable user gets a beta only on request", async () => {
   const seen = [];
   const updater = await controller({
     version: "3.2.6",
@@ -287,7 +317,7 @@ test("a stable user gets a beta only on request, and it downloads like any updat
   await updater.switchChannel("beta");
   const state = updater.getUpdateState();
   assert.deepEqual(seen, ["stable:false", "beta:false"]);
-  assert.equal(state.stage, "ready");
+  assert.equal(state.stage, "available");
   assert.equal(state.nextVersion, "3.2.7-beta.1");
   assert.equal(state.target, "beta");
 });
@@ -308,7 +338,7 @@ test("without a newer beta the check says so; a beta user restores the latest st
   });
   await beta.switchChannel("restore");
   assert.deepEqual(seen, ["beta:false", "stable:true"]);
-  assert.equal(beta.getUpdateState().stage, "ready");
+  assert.equal(beta.getUpdateState().stage, "available");
   assert.equal(beta.getUpdateState().nextVersion, "3.2.6");
 });
 
