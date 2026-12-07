@@ -13,7 +13,7 @@ use windows::{
                 PDH_MORE_DATA,
             },
             SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX},
-            Threading::GetSystemTimes,
+            Threading::{GetActiveProcessorGroupCount, GetSystemTimes},
         },
     },
 };
@@ -108,6 +108,15 @@ pub(crate) struct SystemTimes {
 }
 
 pub(crate) fn system_times() -> Option<SystemTimes> {
+    // SAFETY: the call takes no arguments and returns the active group count.
+    single_group_times(unsafe { GetActiveProcessorGroupCount() }, read_system_times)
+}
+
+fn single_group_times(groups: u16, read: impl FnOnce() -> Option<SystemTimes>) -> Option<SystemTimes> {
+    (groups == 1).then(read).flatten()
+}
+
+fn read_system_times() -> Option<SystemTimes> {
     let (mut idle, mut kernel, mut user) = (FILETIME::default(), FILETIME::default(), FILETIME::default());
     // SAFETY: all three outputs are writable and stay alive for the call.
     unsafe { GetSystemTimes(Some(&mut idle), Some(&mut kernel), Some(&mut user)) }.ok()?;
@@ -177,4 +186,19 @@ pub(crate) fn adapters() -> Option<Vec<(u64, String)>> {
 fn wide_name(units: &[u16]) -> String {
     let end = units.iter().position(|unit| *unit == 0).unwrap_or(units.len());
     String::from_utf16_lossy(&units[..end])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn group_local_times_are_never_used_as_system_times() {
+        let times = SystemTimes { idle: 10, kernel: 20, user: 30 };
+        assert_eq!(single_group_times(1, || Some(times)), Some(times));
+        assert_eq!(single_group_times(1, || None), None);
+        for groups in [0, 2, 4] {
+            assert_eq!(single_group_times(groups, || panic!("partial CPU totals")), None);
+        }
+    }
 }

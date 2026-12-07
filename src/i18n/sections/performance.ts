@@ -1,5 +1,6 @@
 const en = {
   title: "Performance", cpu: "CPU", memory: "Memory", disks: "Disk", ethernet: "Ethernet", wifi: "Wi-Fi", gpus: "GPU",
+  cpuBusyTime: "Share of processor time spent running, without frequency weighting.",
   frequency: (value: string) => `≈ ${value} GHz`, read: "Read", write: "Write", upload: "Upload", download: "Download",
   live: "Live", sampling: "Sampling…", unavailable: "Unavailable", disconnected: "Disconnected", noDevice: "No device",
   stale: "Waiting for a new sample", window: (seconds: number) => `Last 60 s · every ${seconds} s`,
@@ -12,6 +13,7 @@ export { en };
 
 export const zhCN: PerformanceText = {
   title: "性能", cpu: "CPU", memory: "内存", disks: "磁盘", ethernet: "以太网", wifi: "Wi-Fi", gpus: "GPU",
+  cpuBusyTime: "处理器非空闲时间占比，不按频率加权。",
   frequency: (value) => `约 ${value} GHz`, read: "读", write: "写", upload: "上传", download: "下载",
   live: "实时", sampling: "正在采样…", unavailable: "不可用", disconnected: "未连接", noDevice: "无设备",
   stale: "等待新数据", window: (seconds) => `最近 60 秒 · 每 ${seconds} 秒刷新`,

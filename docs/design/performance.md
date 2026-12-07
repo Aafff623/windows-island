@@ -6,7 +6,7 @@
 
 | 指标 | 口径 |
 | --- | --- |
-| CPU | `Processor Information(_Total)\% Processor Time`，用于全机运行时间占比。本机 `% Processor Utility` 随睿频超过 100%，不将它截断成利用率。显示的 GHz 为各逻辑处理器用 `Processor Frequency × % Processor Performance` 换算后平均的估算值。无法取得计数器时显示不可用。 |
+| CPU | `Processor Information(_Total)\% Processor Time` 表示整机非空闲时间占比。PDH 无有效样本时，单处理器组用独立采集的 `GetSystemTimes` 差分继续计算同一口径。多处理器组仅使用 PDH 整机计数，失败时显示不可用，因为 `GetSystemTimes` 可能只覆盖一个组。`% Processor Utility` 会随频率缩放，不用于这里的时间占比。GHz 为各逻辑处理器用 `Processor Frequency × % Processor Performance` 换算后平均的估算值。 |
 | 内存 | `GlobalMemoryStatusEx` 的物理总量减可用量。 |
 | 磁盘 | `PhysicalDisk` 的实例给出 Windows 磁盘编号与已挂载盘符，活动率取 `100 − % Idle Time`，另读磁盘读写字节率。暂不查询驱动器温度或存储设备句柄。 |
 | 网络 | `GetIfTable2` 的物理以太网与 Wi-Fi 接口，以接口 GUID 区分。使用 64 位字节计数与单调时间求差。断连、计数回退与长间隔重新建立基线。 |
