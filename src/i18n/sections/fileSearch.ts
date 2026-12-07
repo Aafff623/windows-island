@@ -3,6 +3,7 @@ const en = {
   setup: "Install and start Everything. Island queries it through the bundled official SDK.",
   normal: "Local", ai: "AI search", privacy: "Converting sends your query text to your default AI provider. File results stay on this device.",
   example: "PDFs modified yesterday", convert: "Convert to query", cancel: "Cancel", query: "File name, path or Everything query",
+  ready: "Ready to search", readyHint: "Search file names, paths, or Everything syntax.", results: "Search results",
   extension: "Extension", empty: "No matching files.", open: "Open", reveal: "Show in folder", copy: "Copy path",
   shelf: "Add to file shelf", copied: "Path copied.", added: "Added to the file shelf.", previous: "Previous", next: "Next",
   recommendation: {
@@ -28,6 +29,7 @@ export const zhCN: FileSearchText = {
   setup: "安装并启动 Everything；Island 通过内置的官方 SDK 查询。",
   normal: "本地搜索", ai: "AI 搜索", privacy: "转换时会把查询文字发送给默认模型服务。文件结果留在本机。",
   example: "昨天修改过的 PDF", convert: "转换成查询", cancel: "取消", query: "文件名、路径或 Everything 查询语法",
+  ready: "准备就绪", readyHint: "输入文件名、路径或 Everything 查询语法。", results: "搜索结果",
   extension: "后缀", empty: "没有匹配的文件。", open: "打开", reveal: "定位目录", copy: "复制路径",
   shelf: "加入文件中转", copied: "已复制路径。", added: "已加入文件中转。", previous: "上一页", next: "下一页",
   recommendation: {
