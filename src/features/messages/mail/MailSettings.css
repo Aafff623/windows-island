@@ -10,7 +10,7 @@ display: flex;
 .mail-settings__account {
 min-width: 0;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-lg);
   padding: 10px 0;

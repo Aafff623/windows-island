@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "../../../i18n";
 import { MessageSourceIcon } from "../MessageSourceIcon";
+import { MessageSourceActions } from "../MessageSourceActions";
 import { MessageCard } from "../MessageCard";
 import type { TelegramNotificationsController } from "./useTelegramNotifications";
 import "../qq-notifications/QQNotifications.css";
 import "../wechat/WeChatReminders.css";
 
-export function TelegramMessages({ controller, navigation, sourceHealth }: {
+export function TelegramMessages({ controller, navigation, sourceHealth, onOpenSettings }: {
   controller: TelegramNotificationsController;
   navigation: ReactNode;
   sourceHealth?: ReactNode;
+  onOpenSettings?: () => void;
 }) {
   const t = useTranslation();
   const { snapshot, actionError, busy, openApp, openNotice } = controller;
@@ -32,6 +34,7 @@ export function TelegramMessages({ controller, navigation, sourceHealth }: {
         <span className="wechat-launch__state" role="status">{label}</span>
         <span className="wechat-launch__hint">{t.messages.telegramClickToOpen}</span>
       </button>
+      <MessageSourceActions onOpen={() => void openApp()} onConfigure={onOpenSettings} opening={busy} disabled={busy} />
     </div>}
   </section>;
 }

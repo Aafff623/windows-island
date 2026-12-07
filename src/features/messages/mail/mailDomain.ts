@@ -31,6 +31,11 @@ export function isGmailMailbox(email: string | null | undefined): boolean {
   return domain !== null && GMAIL_DOMAINS.has(domain);
 }
 
+export function isQQMailbox(email: string | null | undefined): boolean {
+  const domain = domainOf(email);
+  return domain !== null && QQ_DOMAINS.has(domain);
+}
+
 export const GOOGLE_APP_PASSWORD_URL = "https://support.google.com/accounts/answer/185833";
 
 /** The IMAP / authorization-code help page only covers QQ Mail. */
