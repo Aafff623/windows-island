@@ -12,7 +12,7 @@ import { ALL_MAIL_ACCOUNTS } from "../../src/features/messages/mail/mailAccounts
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
-const addresses = ["1234567890@qq.com", "1298765490@qq.com", "alex@163.com", "accounts@outlook.com"];
+const addresses = ["1234567890@qq.com", "1298765490@qq.com", "alex@163.com", "test@gmail.com"];
 const mailboxes: MailSnapshot[] = addresses.map((email, index) => ({
   email, revision: 1, configured: true, enabled: true, syncing: false, status: "connected",
   unreadCount: index, items: [], lastSyncedAt: Date.now(), error: null,
@@ -58,6 +58,8 @@ try {
     widths: [...fixture.querySelectorAll(".qq-mail-accounts__measure > span")].map((node) => (node as HTMLElement).offsetWidth),
   });
   check(inlineAccounts().length === 5 && !details(), `宽屏足够时全部视图和所有账号在同一行展示 ${JSON.stringify(measured())}`);
+  check(Boolean(fixture.querySelector("img.message-brand-icon--qq-mail")) && Boolean(fixture.querySelector("img.message-brand-icon--gmail")),
+    "QQ Mail and Gmail accounts use their own provider icons");
   const allTab = [...inlineAccounts()].find((button) => button.textContent?.includes("全部")) as HTMLButtonElement;
   await act(async () => allTab.click());
   check(lastSelected === ALL_MAIL_ACCOUNTS && selectedButton().textContent?.includes("全部"),
@@ -80,9 +82,9 @@ try {
   const choices = [...menu.querySelectorAll("button")];
   check(menu.open && choices.length + inlineAccounts().length === 5 && addresses.every((email) => !fixture.innerHTML.includes(email)),
     "折叠菜单列出每个溢出账号，正文、提示与可访问名称都不泄露完整地址");
-  await act(async () => choices.find((button) => button.textContent?.includes("outlook.com"))!.click());
+  await act(async () => choices.find((button) => button.textContent?.includes("gmail.com"))!.click());
   await paint();
-  check(lastSelected === addresses[3] && selectedButton().textContent?.includes("outlook.com") && !details()?.open,
+  check(lastSelected === addresses[3] && selectedButton().textContent?.includes("gmail.com") && !details()?.open,
     "下拉切换使用正确的账号，自动收起并把所选账号放回主行");
   fixture.style.width = "1000px";
   await paint();

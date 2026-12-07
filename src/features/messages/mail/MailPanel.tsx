@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { ArrowLeft, ArrowUpRight, CheckCheck, Flag, KeyRound, LoaderCircle, MailCheck, Power, RefreshCw, Settings2 } from "lucide-react";
 import createDOMPurify from "dompurify";
 import { MessageSourceIcon } from "../MessageSourceIcon";
+import { MessageSourceActions } from "../MessageSourceActions";
 import type { MailMessage } from "./api";
 import { MailAccountTabs } from "./MailAccountTabs";
 import { MailAttachments } from "./MailAttachments";
@@ -200,7 +201,7 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
       {error && <p className="qq-panel__error" role="alert">{error}</p>}
       {mailboxes.length === 0 ? (
         <div className="qq-panel__empty qq-mail-setup" role="status">
-          <span className="message-empty-icon">{busy ? <LoaderCircle size={26} strokeWidth={1.5} className="qq-mail-spinning" /> : <MessageSourceIcon source="qqMail" size={28} />}</span>
+          <span className="message-empty-icon">{busy ? <LoaderCircle size={26} strokeWidth={1.5} className="qq-mail-spinning" /> : <MessageSourceIcon source="qqMail" email={snapshot.email} size={28} />}</span>
           <span>{busy ? t.common.connecting : t.mail.noMailbox}</span>
           {!busy && onOpenSettings && <button className="message-action" type="button" onClick={onOpenSettings}><Settings2 size={14} strokeWidth={1.8} />{t.mail.addInSettings}</button>}
         </div>
@@ -214,8 +215,9 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
           <div className="qq-panel__list qq-mail-list" ref={listRef} onScroll={(event) => { listScroll.current = event.currentTarget.scrollTop; }}
             aria-label={t.mail.inbox} aria-busy={snapshot.syncing}>
             {visibleItems.length === 0 && promotion.length === 0 && <div className="qq-panel__empty" role="status">
-              <span className="message-empty-icon">{snapshot.syncing ? <LoaderCircle size={26} strokeWidth={1.5} className="qq-mail-spinning" /> : <MessageSourceIcon source="qqMail" size={28} />}</span>
+              <span className="message-empty-icon">{snapshot.syncing ? <LoaderCircle size={26} strokeWidth={1.5} className="qq-mail-spinning" /> : <MessageSourceIcon source="qqMail" email={snapshot.email} size={28} />}</span>
               <span>{snapshot.syncing ? t.mail.syncing : t.mail.empty}</span>
+              {!snapshot.syncing && <MessageSourceActions onOpen={() => void openMail()} onConfigure={onOpenSettings} />}
             </div>}
             {groupKeys.map((group) => datedGroups[group].length > 0 && <section className="qq-mail-group" key={group}>
               <h3>{t.mail.triage.groups[group]}</h3>

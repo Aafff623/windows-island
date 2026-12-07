@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ArrowUpRight, CheckCheck, KeyRound, Power, RefreshCw, Settings2 } from "lucide-react";
 import { useMessageCardExit } from "../useMessageCardExit";
 import { MessageSourceIcon } from "../MessageSourceIcon";
+import { MessageSourceActions } from "../MessageSourceActions";
 import "./QQNotifications.css";
 import type { QQNotificationsController } from "./useQQNotifications";
 
@@ -32,7 +33,7 @@ export function QQNotificationControls({ controller, compact = false }: { contro
   </div>;
 }
 
-export function QQNotificationPanel({ controller, navigation, sourceHealth }: { controller: QQNotificationsController; navigation: ReactNode; sourceHealth?: ReactNode }) {
+export function QQNotificationPanel({ controller, navigation, sourceHealth, onOpenSettings }: { controller: QQNotificationsController; navigation: ReactNode; sourceHealth?: ReactNode; onOpenSettings?: () => void }) {
   const { snapshot, busy, actionError, refresh, clear, openQQ } = controller;
   const t = useTranslation();
   const displayed = useMessageCardExit(snapshot.items, snapshot.enabled);
@@ -52,7 +53,9 @@ export function QQNotificationPanel({ controller, navigation, sourceHealth }: { 
       {error && <p className="qq-panel__error" role="alert">{error}</p>}
       <div className="qq-panel__list message-card-list" role="list" aria-label={t.qq.list} aria-busy={busy}>
         {displayed.items.length === 0 ? (
-          <div className="qq-panel__empty" role="status"><span className="message-empty-icon"><MessageSourceIcon source="qq" size={28} /></span><span>{t.common.noMessages}</span></div>
+          <div className="qq-panel__empty" role="status"><span className="message-empty-icon"><MessageSourceIcon source="qq" size={28} /></span><span>{t.common.noMessages}</span>
+            <MessageSourceActions onOpen={() => void openQQ()} onConfigure={onOpenSettings} opening={busy} disabled={busy} />
+          </div>
         ) : displayed.items.map((item) => (
           <MessageCard key={item.id} source="qq" messageId={item.id} name={item.title} timestamp={item.createdAt} body={item.body}
             leaving={displayed.leaving} disabled={busy || displayed.leaving} ariaLabel={t.qq.openNotification(item.title)} onOpen={() => void openQQ(item.title)} />

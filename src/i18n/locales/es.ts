@@ -32,6 +32,8 @@ const es: Translations = {
     wechatReminders: "Recordatorios de WeChat",
     newReminder: "Nuevo recordatorio",
     clientNotRunning: "La aplicación no está en ejecución",
+    open: "Abrir",
+    configure: "Configurar",
     client: { running: "Aplicación en ejecución", missing: "No se detectó la aplicación de escritorio", checking: "Buscando la aplicación de escritorio…", error: "No se pudo comprobar la aplicación", receiving: "Recibiendo notificaciones", opening: "Abriendo…", recheck: "Comprobar de nuevo" },
     yesterday: "ayer",
     clearAll: "Marcar todo como leído y claro",

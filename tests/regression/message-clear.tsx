@@ -44,6 +44,7 @@ const telegramOpened: unknown[] = [];
 let telegramAppOpened = 0;
 let telegramAvailable = false;
 let qqRunning = false;
+let settingsOpened = 0;
 const clientProbes: string[] = [];
 let failMail = true;
 const marked: string[] = [];
@@ -100,7 +101,7 @@ function Fixture() {
   const wechatController = useWeChatReminders(false);
   const telegramController = useTelegramNotifications();
   return <MessagesPanel source={source} enabledSources={{ qq: true, wechat: true, qqMail: true, telegram: true }}
-    onSourceChange={changeSource} qqMail={mail} qqNotifications={qqController} wechatReminders={wechatController} telegram={telegramController} />;
+    onSourceChange={changeSource} onOpenSettings={() => { settingsOpened += 1; }} qqMail={mail} qqNotifications={qqController} wechatReminders={wechatController} telegram={telegramController} />;
 }
 const root = createRoot(document.getElementById("fixture")!);
 const results = document.getElementById("results")!;
@@ -111,6 +112,7 @@ const check = (condition: unknown, message: string) => {
 };
 const clearLabel = en ? "Mark all read and clear" : "全部已读并清空";
 const readLabel = en ? "Mark visible emails as read" : "标为已读（当前列表）";
+const configureLabel = en ? "Configure" : "配置";
 const action = (label: string) => document.querySelector<HTMLButtonElement>(`.qq-panel__toolbar button[aria-label="${label}"]`)!;
 const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 220)); });
 try {
@@ -210,6 +212,10 @@ try {
     await act(async () => action(clearLabel).click());
     await settle();
     check(action(clearLabel).disabled && document.querySelector(".qq-panel__empty") && !document.querySelector(".lucide-trash-2"), "QQ clears to its empty state with a single disabled bulk action");
+    const qqEmptyActions = [...document.querySelectorAll<HTMLButtonElement>(".message-source-actions .message-action")];
+    check(qqEmptyActions.some((button) => button.textContent?.includes(configureLabel)), "QQ empty state exposes Open and Configure actions");
+    await act(async () => qqEmptyActions.find((button) => button.textContent?.includes(configureLabel))!.click());
+    check(settingsOpened === 1, "Configure opens the Messages settings page");
     await act(async () => setSource("wechat"));
     await act(async () => action(clearLabel).click());
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) check(document.querySelector(".message-card--leaving"), "WeChat preview cards play their exit");

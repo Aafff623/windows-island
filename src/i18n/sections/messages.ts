@@ -8,6 +8,8 @@ export type MessagesText = {
   wechatReminders: string;
   newReminder: string;
   clientNotRunning: string;
+  open: string;
+  configure: string;
   client: { running: string; missing: string; checking: string; error: string; receiving: string; opening: string; recheck: string };
   yesterday: string;
   clearAll: string;
@@ -59,6 +61,8 @@ export const zhCN: MessagesText = {
   wechatReminders: "微信提醒",
   newReminder: "有新提醒",
   clientNotRunning: "应用未运行",
+  open: "打开",
+  configure: "配置",
   client: { running: "应用运行中", missing: "未检测到桌面客户端", checking: "正在检测客户端…", error: "暂时无法检测客户端", receiving: "正在接收提醒", opening: "正在打开…", recheck: "重新检测" },
   yesterday: "昨天",
   clearAll: "全部已读并清空",
@@ -109,6 +113,8 @@ export const en: MessagesText = {
   wechatReminders: "WeChat reminders",
   newReminder: "New reminder",
   clientNotRunning: "App not running",
+  open: "Open",
+  configure: "Configure",
   client: { running: "App running", missing: "Desktop app not detected", checking: "Checking for desktop app…", error: "Unable to check for the desktop app", receiving: "Receiving notifications", opening: "Opening…", recheck: "Check again" },
   yesterday: "Yesterday",
   clearAll: "Mark all read and clear",

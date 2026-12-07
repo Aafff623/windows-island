@@ -26,15 +26,15 @@ type MessagesProps = {
   /** Sources switched on; only their panels receive live updates, every tab still shows. */
   enabledSources: Partial<Record<MessageSource, boolean>>;
   onSourceChange: (source: MessageView) => void;
-  /** Opens the settings window on the mail page, where mailboxes are added. */
-  onOpenMailSettings?: () => void;
+  /** Opens the Messages page in Settings, where each source is configured. */
+  onOpenSettings?: () => void;
 };
 
 export function messagePanelHeight(source: MessageView, readingMail = false) {
   return source === "qqMail" && readingMail ? 450 : 350;
 }
 
-export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegram, source: requestedSource, onSourceChange, onOpenMailSettings }: MessagesProps) {
+export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegram, source: requestedSource, onSourceChange, onOpenSettings }: MessagesProps) {
   const t = useTranslation();
   const source = requestedSource === "plugin" ? "wechat" : requestedSource;
   const { snapshot: qq } = qqNotifications;
@@ -125,7 +125,7 @@ export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegr
             aria-label={labels[candidate]} aria-description={description || undefined} aria-pressed={current}
             tabIndex={current ? 0 : -1} onClick={() => { if (!consumeDragClick()) navigate(candidate); }} {...handlers(candidate)}>
             <span className="message-source-mark">
-              <MessageSourceIcon source={candidate} size={17} />
+              <MessageSourceIcon source={candidate} email={candidate === "qqMail" ? qqMail.snapshot.email : undefined} size={17} />
               {health?.ready && <span className="message-source-connected" aria-hidden="true" />}
               {pending && <span aria-hidden="true" className={count > 0 ? "message-source-count" : "message-source-dot"}>
                 {count > 0 ? mailBadgeCount(count) : null}
@@ -138,13 +138,16 @@ export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegr
     </div>
   );
 
-  if (source === "qqMail") return <MailPanel controller={qqMail} navigation={navigation} onOpenSettings={onOpenMailSettings} />;
+  if (source === "qqMail") return <MailPanel controller={qqMail} navigation={navigation} onOpenSettings={onOpenSettings} />;
   const current = receiver[source];
+  const sourceHasContent = source === "wechat" ? wechatReminders.snapshot.messages.length > 0 || wechatReminders.snapshot.pending
+    : isOfficeSource(source) ? office[source].pending
+    : source === "telegram" ? telegramCount > 0 : qq.items.length > 0;
   const sourceHealth = current && <MessageClientHealth key={source} source={source} refresh={refresh}
-    running={running[source]} receiverLabel={current.label} receiverReady={current.ready} />;
-  if (isOfficeSource(source)) return <OfficeImPanel source={source} navigation={navigation} sourceHealth={sourceHealth} />;
-  if (source === "wechat") return <WeChatReminderPanel controller={wechatReminders} navigation={navigation} sourceHealth={sourceHealth} />;
-  if (source === "telegram" && telegram) return <TelegramMessages controller={telegram} navigation={navigation} sourceHealth={sourceHealth} />;
-  return <QQNotificationPanel controller={qqNotifications} navigation={navigation} sourceHealth={sourceHealth} />;
+    running={running[source]} receiverLabel={current.label} receiverReady={current.ready} showOpen={sourceHasContent} />;
+  if (isOfficeSource(source)) return <OfficeImPanel source={source} navigation={navigation} sourceHealth={sourceHealth} onOpenSettings={onOpenSettings} />;
+  if (source === "wechat") return <WeChatReminderPanel controller={wechatReminders} navigation={navigation} sourceHealth={sourceHealth} onOpenSettings={onOpenSettings} />;
+  if (source === "telegram" && telegram) return <TelegramMessages controller={telegram} navigation={navigation} sourceHealth={sourceHealth} onOpenSettings={onOpenSettings} />;
+  return <QQNotificationPanel controller={qqNotifications} navigation={navigation} sourceHealth={sourceHealth} onOpenSettings={onOpenSettings} />;
 }
 

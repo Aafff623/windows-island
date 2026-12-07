@@ -3,6 +3,7 @@ import { ChevronDown, Ellipsis, Plus } from "lucide-react";
 import { useTranslation } from "../../../i18n";
 import { getLocalDateString } from "../../../utils/date";
 import { mailBadgeCount } from "../messagePreview";
+import { MessageSourceIcon } from "../MessageSourceIcon";
 import type { MailSnapshot } from "./api";
 import { ALL_MAIL_ACCOUNTS, MAX_MAIL_ACCOUNTS } from "./mailAccounts";
 import { maskMailbox } from "./mailDomain";
@@ -79,7 +80,8 @@ export function MailAccountTabs({ mailboxes, selected, busy, allSelected, allUnr
   const timestamp = selected.lastSyncedAt === null ? null : new Date(selected.lastSyncedAt);
   const syncedToday = timestamp && getLocalDateString(timestamp) === getLocalDateString();
   const syncTime = timestamp?.toLocaleString(localeTag, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-  const contents = ({ status, label, count }: typeof ordered[number]) => <>
+  const contents = ({ email, status, label, count }: typeof ordered[number]) => <>
+    <MessageSourceIcon source="qqMail" email={email === ALL_MAIL_ACCOUNTS ? null : email} size={12} />
     <span className="message-status" data-state={status} aria-hidden="true" />
     <span className="qq-mail-account__email">{label}</span>
     {count > 0 && <span className="message-source-count">{mailBadgeCount(count)}</span>}
