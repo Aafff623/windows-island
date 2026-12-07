@@ -27,6 +27,7 @@ import type { SettingsDiagnosticsText } from "./diagnostics";
 import type { SettingsConfigTransferText } from "./configTransfer";
 import type { SettingsSearchText } from "./search";
 import type { SettingsWebSearchText } from "./webSearch";
+import type { NetworkSettingsText } from "./network";
 import * as fileShelf from "./fileShelf.ts";
 import * as modules from "./modules.ts";
 import * as messageSources from "./messageSources.ts";
@@ -56,6 +57,7 @@ import * as diagnostics from "./diagnostics.ts";
 import * as configTransfer from "./configTransfer.ts";
 import * as search from "./search.ts";
 import * as webSearch from "./webSearch.ts";
+import * as network from "./network.ts";
 
 export type SettingsText = {
   configTransfer: SettingsConfigTransferText;
@@ -108,6 +110,7 @@ export type SettingsText = {
   diagnostics: SettingsDiagnosticsText;
   search: SettingsSearchText;
   webSearch: SettingsWebSearchText;
+  network: NetworkSettingsText;
 };
 
 export const zhCN: SettingsText = {
@@ -160,6 +163,7 @@ export const zhCN: SettingsText = {
   diagnostics: diagnostics.zhCN,
   search: search.zhCN,
   webSearch: webSearch.zhCN,
+  network: network.zhCN,
 };
 
 export const en: SettingsText = {
@@ -212,4 +216,5 @@ export const en: SettingsText = {
   diagnostics: diagnostics.en,
   search: search.en,
   webSearch: webSearch.en,
+  network: network.en,
 };

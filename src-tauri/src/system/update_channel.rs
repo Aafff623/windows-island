@@ -155,14 +155,13 @@ pub async fn updater_check(
     app: AppHandle,
     window: WebviewWindow,
     channel: String,
-    proxy: Option<String>,
+    _proxy: Option<String>,
     allow_downgrade: Option<bool>,
 ) -> Result<Option<UpdateInfo>, String> {
     require_main(&window)?;
     let _operation = Operation::start(Activity::Check)?;
     let start = std::time::Instant::now();
-    let using_proxy = proxy.is_some();
-    let result = check_update(&app, &channel, proxy, allow_downgrade).await;
+    let result = check_update(&app, &channel, allow_downgrade).await;
     let reason = match &result {
         Ok(Some(_)) => "available",
         Ok(None) => "no_update",
@@ -173,17 +172,22 @@ pub async fn updater_check(
     let target = match channel.as_str() { "stable" => "stable", "beta" => "beta", _ => "invalid" };
     let version = result.as_ref().ok().and_then(Option::as_ref).map_or("none", |info| info.version.as_str());
     crate::app_log::event(crate::app_log::Category::Update, "check", &[("reason", reason), ("channel", target),
-        ("version", version), ("proxy_configured", &using_proxy.to_string()), ("elapsed_ms", &start.elapsed().as_millis().to_string())]);
+        ("version", version), ("elapsed_ms", &start.elapsed().as_millis().to_string())]);
     result
 }
 
-async fn check_update(app: &tauri::AppHandle, channel: &str, proxy: Option<String>, allow_downgrade: Option<bool>) -> Result<Option<UpdateInfo>, String> {
+async fn check_update(app: &tauri::AppHandle, channel: &str, allow_downgrade: Option<bool>) -> Result<Option<UpdateInfo>, String> {
     {
         let mut state = state()?;
         state.pending = None;
         state.verified = None;
     }
     let endpoints = channel_endpoints(&configured_endpoints(app)?, channel)?;
+    let proxy = endpoints
+        .first()
+        .map(crate::network::updater_proxy)
+        .transpose()?
+        .flatten();
     let mut builder = app
         .updater_builder()
         .endpoints(endpoints)
@@ -193,9 +197,7 @@ async fn check_update(app: &tauri::AppHandle, channel: &str, proxy: Option<Strin
     if allow_downgrade == Some(true) {
         builder = builder.version_comparator(|current, update| update.version != current);
     }
-    if let Some(proxy) = proxy {
-        builder = builder.proxy(Url::parse(&proxy).map_err(|_| "The update proxy is invalid.")?);
-    }
+    builder = if let Some(proxy) = proxy { builder.proxy(proxy) } else { builder.no_proxy() };
     let found = builder
         .build()
         .map_err(safe_update_error)?
@@ -217,6 +219,8 @@ pub async fn updater_download(window: WebviewWindow, on_event: Channel<DownloadE
     let cancellation = CancellationToken::new();
     let _operation = Operation::start(Activity::Download(cancellation.clone()))?;
     let mut update = state()?.pending.clone().ok_or("No update to download.")?;
+    update.proxy = crate::network::updater_proxy(&update.download_url)?;
+    update.no_proxy = update.proxy.is_none();
     update.timeout = Some(DOWNLOAD_TIMEOUT);
     let bytes = tokio::select! {
         biased;

@@ -9,7 +9,7 @@ use imap_proto::types::StatusAttribute;
 use mailparse::MailHeaderMap;
 use std::{
     io::{Read, Write},
-    net::{Shutdown, TcpStream, ToSocketAddrs},
+    net::{Shutdown, TcpStream},
     sync::{mpsc, Arc, Mutex},
     time::Duration,
 };
@@ -61,6 +61,19 @@ impl MailFailure {
             message: "邮箱拒绝了连接，请确认已开启 IMAP，并重新输入邮箱授权码。",
         }
     }
+
+    pub(super) fn network_code(code: &str) -> Self {
+        let message = match code {
+            "network:proxyAuth" => "代理认证失败，请在设置 → 网络与代理中检查用户名和密码。",
+            "network:proxyRejected" => "代理拒绝了邮箱连接；HTTP 代理可能不允许 IMAP 993，请改用 SOCKS5 或 TUN。",
+            "network:proxyProtocol" => "代理返回了无法识别的响应，请检查代理协议和端口。",
+            "network:proxyTls" | "network:tls" => "代理或邮箱的 TLS 连接校验失败。",
+            "network:dns" => "无法解析邮箱服务器地址。",
+            "network:timeout" => "邮箱连接超时，请检查代理或网络。",
+            _ => "无法同步邮箱，请检查网络或稍后重试。",
+        };
+        Self { authentication: false, message }
+    }
 }
 
 #[derive(Debug)]
@@ -90,7 +103,33 @@ impl<T: SetReadTimeout> SetReadTimeout for BoundedStream<T> {
     }
 }
 
-type MailSession = Session<BoundedStream<SharedStream<native_tls::TlsStream<TcpStream>>>>;
+pub(super) struct MailTlsStream(native_tls::TlsStream<crate::network::tunnel::TunnelStream>);
+
+impl Read for MailTlsStream {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        self.0.read(buffer)
+    }
+}
+
+impl Write for MailTlsStream {
+    fn write(&mut self, buffer: &[u8]) -> std::io::Result<usize> {
+        self.0.write(buffer)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.0.flush()
+    }
+}
+
+impl SetReadTimeout for MailTlsStream {
+    fn set_read_timeout(&mut self, timeout: Option<Duration>) -> imap::Result<()> {
+        self.0.get_ref()
+            .set_read_timeout(timeout)
+            .map_err(|_| imap::Error::ConnectionLost)
+    }
+}
+
+type MailSession = Session<BoundedStream<SharedStream<MailTlsStream>>>;
 
 pub(super) enum MailWake {
     Work(Work),
@@ -242,28 +281,13 @@ fn open_connection(
     secret: &str,
 ) -> Result<(MailSession, TcpStream), MailFailure> {
     let (host, port) = super::credentials::server_address(host);
-    let mut stream = None;
-    let addresses = (host, port)
-        .to_socket_addrs()
-        .map_err(|_| MailFailure::network())?;
-    for address in addresses {
-        if let Ok(connected) = TcpStream::connect_timeout(&address, Duration::from_secs(10)) {
-            stream = Some(connected);
-            break;
-        }
-    }
-    let stream = stream.ok_or_else(MailFailure::network)?;
-    stream
-        .set_read_timeout(Some(IO_TIMEOUT))
-        .map_err(|_| MailFailure::network())?;
-    stream
-        .set_write_timeout(Some(IO_TIMEOUT))
-        .map_err(|_| MailFailure::network())?;
-    let interrupt = stream.try_clone().map_err(|_| MailFailure::network())?;
-    let tls = native_tls::TlsConnector::new().map_err(|_| MailFailure::network())?;
+    let (stream, interrupt) = crate::network::tunnel_connect(host, port, Duration::from_secs(10))
+        .map_err(|code| MailFailure::network_code(&code))?;
+    let tls = native_tls::TlsConnector::new().map_err(|_| MailFailure::network_code("network:tls"))?;
     let stream = tls
         .connect(host, stream)
-        .map_err(|_| MailFailure::network())?;
+        .map_err(|_| MailFailure::network_code("network:tls"))?;
+    let stream = MailTlsStream(stream);
     let shared = Arc::new(Mutex::new(stream));
     let mut client = imap::Client::new(BoundedStream(SharedStream(shared.clone())));
     client.read_greeting().map_err(|_| MailFailure::network())?;

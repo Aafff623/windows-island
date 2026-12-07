@@ -2,6 +2,12 @@
 
 > **2026-12-05 Phase 1 说明**：本二开已将产品收敛为 Agent、日程、消息、AI 快捷窗口、文件传输、授权码和本地搜索，并移除剪贴板历史、音乐/歌词、插件市场与插件宿主、截图/OCR/贴图、天气/时钟/倒计时、护眼/电池、旧文件中转。窗口包括 `main` / `translation` / `settings` / `transfer-receive` / `file-search`。正式更新清单使用 `Aafff623/windows-island` 自己的 Release 与发布公钥；普通构建的端点为空。
 
+## 网络与代理（2026-12-05）
+
+- 原生配置 `network.json`：`mode`（`auto` / `custom` / `direct`）、`protocol`（`http` / `https` / `socks5`）、`host`、`port`、`username`。未知字段在导入时拒绝。
+- Windows 凭据服务为应用标识加 `.network`，账号键由代理协议、主机、端口和用户名派生。`network.json` 和配置导出只保存代理设置。
+- Tauri 命令：`network_get_status`、`network_save_settings`、`network_set_password`、`network_clear_password`、`network_test`。仅 `main` / `settings` 窗口可调用。
+
 ## 配置备份 / Configuration backup（2026-11-19，issue #87）
 
 备份文件默认名 `fly-island-config-YYYY-MM-DD.json`，UTF-8 JSON：`{ app: "fly-island", formatVersion: 1, exportedAt: "<ISO 8601>", appVersion: "<版本>", localStorage: { "<key>": "<原始字符串>" }, files: { launchAtStartup, agents, plugins, clipboard, data, assets } }`。不同 app、未知版本、缺字段 / 错类型或未知文件均拒绝，不将旧外观主题当备份。总文件上限 256 MiB。

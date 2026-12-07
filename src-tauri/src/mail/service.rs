@@ -40,6 +40,19 @@ pub(super) struct MailState {
 }
 
 impl MailState {
+    pub(super) fn reconnect_for_network(&mut self) -> Option<MailSnapshot> {
+        if !self.snapshot.configured || !self.snapshot.enabled || self.snapshot.status == MailStatus::AuthRequired {
+            return None;
+        }
+        self.generation += 1;
+        self.failures = 0;
+        self.next_check = Some(Instant::now());
+        self.snapshot.syncing = false;
+        self.snapshot.status = MailStatus::Connecting;
+        self.snapshot.error = None;
+        Some(self.changed())
+    }
+
     pub(super) fn invalidate(&mut self) {
         self.generation += 1;
         self.cursor = None;

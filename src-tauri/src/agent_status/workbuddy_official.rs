@@ -192,7 +192,8 @@ fn poll_code(body: &[u8], pending: i64) -> Result<Option<&[u8]>, ProtocolError> 
 }
 
 fn client() -> Result<Client, ProtocolError> {
-    Client::builder()
+    crate::network::builder()
+        .map_err(|_| ProtocolError::Network)?
         .timeout(REQUEST_TIMEOUT)
         .redirect(Policy::none())
         .build()
