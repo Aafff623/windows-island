@@ -3,6 +3,7 @@ import { en as fileSearch } from "../sections/fileSearch.ts";
 import { en as performance } from "../sections/performance.ts";
 import type { Translations } from "../types";
 import { ko as webSearch } from "../sections/settings/webSearch.ts";
+import { en as network } from "../sections/settings/network.ts";
 
 const ko: Translations = {
   localeLabel: "한국어",
@@ -26,11 +27,13 @@ const ko: Translations = {
     sources: "메시지 소스",
     wechat: "위챗",
     mail: "메일",
-    qqMail: "메일",
+    qqMail: "QQ 메일",
     qqNotifications: "QQ 알림",
     wechatReminders: "위챗 알림",
     newReminder: "새 알림",
     clientNotRunning: "앱이 실행 중이 아님",
+    open: "열기",
+    configure: "설정",
     client: { running: "앱 실행 중", missing: "데스크톱 앱을 찾을 수 없음", checking: "데스크톱 앱 확인 중…", error: "앱을 확인할 수 없음", receiving: "알림 수신 중", opening: "여는 중…", recheck: "다시 확인" },
     yesterday: "어제",
     clearAll: "모두 읽음 및 지우기로 표시",
@@ -45,7 +48,9 @@ const ko: Translations = {
     sourceLabels: {
       qq: "QQ",
       wechat: "위챗",
-      qqMail: "메일",
+      qqMail: "QQ 메일",
+      gmail: "Gmail",
+      mail: "기타 메일",
       telegram: "TG",
       plugin: "플러그인",
       dingtalk: "딩톡",
@@ -174,6 +179,10 @@ const ko: Translations = {
     disconnectLabel: "메일함 연결을 끊고 저장된 인증번호를 삭제하세요.",
     email: "이메일 주소",
     emailPlaceholder: "QQ, 163, 126 또는 기타 주소",
+    allAccounts: "모두",
+    gmailHelp: "Google 앱 비밀번호",
+    gmailHelpLabel: "Gmail 앱 비밀번호 도움말 열기",
+    gmailAppPasswordHint: "Gmail에는 Google 앱 비밀번호를 사용하고 Google 비밀번호는 입력하지 마세요.",
     authorizationCode: "메일인증코드",
     authorizationPlaceholder: "메일인증코드",
     imapHost: "IMAP 서버",
@@ -1391,6 +1400,7 @@ const ko: Translations = {
     translation: "AI 어시스턴트",
       llm: "LLM 공급자",
       webSearch: "웹 검색 API",
+      network: "네트워크 및 프록시",
       transfer: '파일 전송',
       shelf: "파일 선반",
       agents: "AI 세션",
@@ -2280,6 +2290,7 @@ const ko: Translations = {
       page: "페이지",
     },
     webSearch,
+    network,
   },
 };
 

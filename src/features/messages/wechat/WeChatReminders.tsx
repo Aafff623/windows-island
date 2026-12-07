@@ -4,6 +4,7 @@ import { useMemo, type ReactNode } from "react";
 import { CheckCheck, Power } from "lucide-react";
 import { useMessageCardExit } from "../useMessageCardExit";
 import { MessageSourceIcon } from "../MessageSourceIcon";
+import { MessageSourceActions } from "../MessageSourceActions";
 import "./WeChatReminders.css";
 import type { WeChatRemindersController } from "./useWeChatReminders";
 
@@ -25,7 +26,7 @@ export function WeChatReminderControls({ controller, compact = false }: { contro
 }
 
 /** Previews and content-free reminders share the notification card surface. */
-export function WeChatReminderPanel({ controller, navigation, sourceHealth }: { controller: WeChatRemindersController; navigation: ReactNode; sourceHealth?: ReactNode }) {
+export function WeChatReminderPanel({ controller, navigation, sourceHealth, onOpenSettings }: { controller: WeChatRemindersController; navigation: ReactNode; sourceHealth?: ReactNode; onOpenSettings?: () => void }) {
   const { snapshot, busy, actionError, openWeChat, clear } = controller;
   const t = useTranslation();
   const pending = snapshot.enabled && snapshot.status === "listening" && snapshot.pending;
@@ -70,6 +71,7 @@ export function WeChatReminderPanel({ controller, navigation, sourceHealth }: { 
           <span className="wechat-launch__state" role="status">{label}</span>
           <span className="wechat-launch__hint">{t.wechat.clickToOpen}</span>
         </button>
+        <MessageSourceActions onOpen={() => void openWeChat()} onConfigure={onOpenSettings} />
       </div>}
     </section>
   );

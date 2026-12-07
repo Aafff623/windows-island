@@ -67,6 +67,20 @@ pub(crate) fn read_string(root: HKEY, subkey: &str, value: &str) -> Option<Strin
     read_string_value(root, subkey, value, RRF_RT_REG_SZ)
 }
 
+pub(crate) fn read_proxy_enabled(root: HKEY, subkey: &str) -> bool {
+    use windows::Win32::System::Registry::RRF_RT_REG_DWORD;
+
+    let subkey = HSTRING::from(subkey);
+    let name = HSTRING::from("ProxyEnable");
+    let mut value = 0u32;
+    let mut size = std::mem::size_of::<u32>() as u32;
+    // SAFETY: the strings outlive the call, and RegGetValueW receives a writable DWORD and its size.
+    let result = unsafe {
+        RegGetValueW(root, &subkey, &name, RRF_RT_REG_DWORD, None, Some((&mut value as *mut u32).cast()), Some(&mut size))
+    };
+    result.is_ok() && value != 0
+}
+
 pub(crate) fn read_command(root: HKEY, subkey: &str) -> Option<String> {
     read_string_value(root, subkey, "", RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ | RRF_NOEXPAND)
 }

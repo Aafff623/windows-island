@@ -63,7 +63,7 @@ test("existing profiles can skip or apply once and restore only the original app
   assert.equal(storage.seedFirstLaunchDefaults(), false);
   assert.equal(loadRecommendation(), null);
   const first = await commitRecommendation("apply", true);
-  assert.equal(first.settings.islandCornerRadius, 83);
+  assert.equal(first.settings.islandCornerRadius, RECOMMENDED_APPEARANCE.islandCornerRadius);
   assert.deepEqual(await commitRecommendation("apply", true), {});
   assert.deepEqual(await commitRecommendation("dismiss", false), {});
   assert.equal(loadRecommendation().previous.islandCornerRadius, 33);

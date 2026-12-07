@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowUpRight, Search } from "lucide-react";
-import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton";
+import {
+  ArrowUpRight, ChevronLeft, ChevronRight, Copy, Download, FileSearch, FileText,
+  FolderOpen, Info, LocateFixed, Plus, Search, SearchX, Sparkles, X,
+} from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { isTauri } from "@tauri-apps/api/core";
 import { addFileShelfPaths } from "../file-shelf/api";
@@ -77,62 +79,102 @@ export function FileSearchPanel({ standalone = false }: { standalone?: boolean }
   const errorMessage = t.errors[error] ?? t.errors.requestFailed;
   return (
     <section className={`file-search${standalone ? " file-search--window" : ""}`} aria-label={t.title}>
-      <header>
-        <strong>{t.title}</strong>
-        <SettingsLinkButton onClick={() => perform(openEverythingDownloads())}>{t.downloads}</SettingsLinkButton>
-        {!standalone && <button type="button" className="icon-button" aria-label={t.expand} onClick={() => perform(openSearchWindow())}>
-          <ArrowUpRight size={16} aria-hidden="true" />
-        </button>}
+      <header className="file-search__header">
+        <div className="file-search__heading">
+          <span className="file-search__heading-icon"><FileSearch size={15} aria-hidden="true" /></span>
+          <strong>{t.title}</strong>
+          {search.executed && <span className="file-search__count" aria-label={t.results}>{search.paths.length}{search.hasMore ? "+" : ""}</span>}
+        </div>
+        <div className="file-search__header-actions">
+          <button type="button" className="file-search__download" onClick={() => perform(openEverythingDownloads())}>
+            <Download size={13} aria-hidden="true" />{t.downloads}
+          </button>
+          {!standalone && <button type="button" className="icon-button" aria-label={t.expand} onClick={() => perform(openSearchWindow())}>
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </button>}
+        </div>
       </header>
-      <p>{t.setup}</p>
-      <div className="file-search__modes">
-        <button type="button" aria-pressed={!ai} onClick={() => { intent.stop(); setAi(false); }}>{t.normal}</button>
-        <button type="button" aria-pressed={ai} onClick={() => setAi(true)}>{t.ai}</button>
+      <div className="file-search__setup">
+        <Info size={14} aria-hidden="true" />
+        <p>{t.setup}</p>
+      </div>
+      <div className="file-search__modes" role="group" aria-label={t.title}>
+        <button type="button" aria-pressed={!ai} onClick={() => { intent.stop(); setAi(false); }}>
+          <Search size={13} aria-hidden="true" />{t.normal}
+        </button>
+        <button type="button" aria-pressed={ai} onClick={() => setAi(true)}>
+          <Sparkles size={13} aria-hidden="true" />{t.ai}
+        </button>
       </div>
       {ai && (
-        <form onSubmit={(event) => { event.preventDefault(); clearResults(); setError(""); void intent.convert(natural); }}>
-          <p>{t.privacy}</p>
-          <div className="file-search__input">
+        <form className="file-search__ai" onSubmit={(event) => { event.preventDefault(); clearResults(); setError(""); void intent.convert(natural); }}>
+          <div className="file-search__composer">
+            <Sparkles className="file-search__lead-icon" size={15} aria-hidden="true" />
             <input aria-label={t.ai} placeholder={t.example} value={natural} onChange={(event) => setNatural(event.target.value)} maxLength={500} />
-            <button className="settings-link-button" type="submit" disabled={intent.working || !natural.trim()}>{t.convert}</button>
-            {intent.working && <SettingsLinkButton onClick={intent.stop}>{t.cancel}</SettingsLinkButton>}
+            <button className="file-search__convert" type="submit" disabled={intent.working || !natural.trim()}>{t.convert}</button>
+            {intent.working && <button className="file-search__cancel" type="button" aria-label={t.cancel} title={t.cancel} onClick={intent.stop}>
+              <X size={14} aria-hidden="true" />
+            </button>}
           </div>
+          <p className="file-search__privacy">{t.privacy}</p>
         </form>
       )}
-      <form className="file-search__input" onSubmit={(event) => { event.preventDefault(); void run(); }}>
+      <form className="file-search__composer" onSubmit={(event) => { event.preventDefault(); void run(); }}>
+        <Search className="file-search__lead-icon" size={15} aria-hidden="true" />
         <input aria-label={t.query} placeholder={t.query} value={query} maxLength={500}
           onKeyDown={moveSelection} onChange={(event) => { setQuery(event.target.value); clearResults(); }} />
+        <span className="file-search__divider" aria-hidden="true" />
         <input className="file-search__extension" aria-label={t.extension} placeholder={t.extension} value={extension}
           maxLength={17} onChange={(event) => { setExtension(event.target.value); clearResults(); }} />
-        <button type="submit" className="icon-button" aria-label={t.title} title={t.title}><Search size={16} aria-hidden="true" /></button>
-        {busy && <SettingsLinkButton onClick={() => { cancel(); setBusy(false); }}>{t.cancel}</SettingsLinkButton>}
+        <button type="submit" className="file-search__submit" aria-label={t.title} title={t.title}><Search size={15} aria-hidden="true" /></button>
+        {busy && <button className="file-search__cancel" type="button" aria-label={t.cancel} title={t.cancel} onClick={() => { cancel(); setBusy(false); }}>
+          <X size={14} aria-hidden="true" />
+        </button>}
       </form>
-      {error && <p role="alert">{errorMessage}</p>}
-      {notice && <p role="status">{notice}</p>}
-      {search.executed && !search.paths.length && <p role="status">{t.empty}</p>}
-      <ul className="file-search__results" aria-label={t.title} aria-busy={busy}>
-        {search.paths.map((result, index) => (
-          <li key={result}>
-            <button type="button" aria-current={index === active}
-              ref={(element) => { if (element) resultButtons.current[index] = element; }}
-              onKeyDown={moveSelection} onFocus={() => setActive(index)} onClick={() => setActive(index)}
-              onDoubleClick={() => perform(openSearchResult(result))}
-              onKeyUp={(event) => { if (event.key === "Enter") perform(openSearchResult(result)); }}
-              >
-              <strong>{result.slice(result.lastIndexOf("\\") + 1) || result}</strong>
-              <span>{result}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {error && <p className="file-search__status file-search__status--error" role="alert">{errorMessage}</p>}
+      {notice && <p className="file-search__status" role="status">{notice}</p>}
+      <div className="file-search__body">
+        {!search.executed ? (
+          <div className="file-search__empty">
+            <span className="file-search__empty-icon"><FileSearch size={26} strokeWidth={1.5} aria-hidden="true" /></span>
+            <strong>{t.ready}</strong>
+            <span>{t.readyHint}</span>
+          </div>
+        ) : !search.paths.length ? (
+          <div className="file-search__empty" role="status">
+            <span className="file-search__empty-icon"><SearchX size={26} strokeWidth={1.5} aria-hidden="true" /></span>
+            <strong>{t.empty}</strong>
+          </div>
+        ) : (
+          <ul className="file-search__results" aria-label={t.title} aria-busy={busy}>
+            {search.paths.map((result, index) => (
+              <li key={result}>
+                <button type="button" className="file-search__result" aria-current={index === active}
+                  ref={(element) => { if (element) resultButtons.current[index] = element; }}
+                  onKeyDown={moveSelection} onFocus={() => setActive(index)} onClick={() => setActive(index)}
+                  onDoubleClick={() => perform(openSearchResult(result))}
+                  onKeyUp={(event) => { if (event.key === "Enter") perform(openSearchResult(result)); }}
+                  >
+                  <span className="file-search__result-icon"><FileText size={16} strokeWidth={1.7} aria-hidden="true" /></span>
+                  <span className="file-search__result-text">
+                    <strong>{result.slice(result.lastIndexOf("\\") + 1) || result}</strong>
+                    <span>{result}</span>
+                  </span>
+                  <ChevronRight className="file-search__result-chevron" size={15} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       {path && (
-        <footer>
-          <SettingsLinkButton onClick={() => perform(openSearchResult(path))}>{t.open}</SettingsLinkButton>
-          <SettingsLinkButton onClick={() => perform(openSearchResult(path, true))}>{t.reveal}</SettingsLinkButton>
-          <SettingsLinkButton onClick={() => perform(navigator.clipboard.writeText(path), t.copied)}>{t.copy}</SettingsLinkButton>
-          <SettingsLinkButton onClick={() => perform(addFileShelfPaths([path]), t.added)}>{t.shelf}</SettingsLinkButton>
-          {search.offset > 0 && <SettingsLinkButton disabled={busy} onClick={() => void run(search.offset - 50)}>{t.previous}</SettingsLinkButton>}
-          {search.hasMore && <SettingsLinkButton disabled={busy} onClick={() => void run(search.offset + 50)}>{t.next}</SettingsLinkButton>}
+        <footer className="file-search__actions">
+          <button type="button" className="file-search__action" onClick={() => perform(openSearchResult(path))}><FolderOpen size={14} aria-hidden="true" />{t.open}</button>
+          <button type="button" className="file-search__action" onClick={() => perform(openSearchResult(path, true))}><LocateFixed size={14} aria-hidden="true" />{t.reveal}</button>
+          <button type="button" className="file-search__action" onClick={() => perform(navigator.clipboard.writeText(path), t.copied)}><Copy size={14} aria-hidden="true" />{t.copy}</button>
+          <button type="button" className="file-search__action" onClick={() => perform(addFileShelfPaths([path]), t.added)}><Plus size={14} aria-hidden="true" />{t.shelf}</button>
+          {search.offset > 0 && <button type="button" className="file-search__action" disabled={busy} onClick={() => void run(search.offset - 50)}><ChevronLeft size={14} aria-hidden="true" />{t.previous}</button>}
+          {search.hasMore && <button type="button" className="file-search__action" disabled={busy} onClick={() => void run(search.offset + 50)}>{t.next}<ChevronRight size={14} aria-hidden="true" /></button>}
         </footer>
       )}
     </section>

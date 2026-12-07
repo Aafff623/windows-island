@@ -4,6 +4,8 @@ Windows 调试版的原生数据和 WebView2 分别放在 `%APPDATA%\com.ainativ
 
 文件搜索只保存推荐外观的首次选择（`fly-island-recommended-appearance-v0.0.2`）。查询、结果与文件清单不持久化。
 
+网络模式、协议、地址、端口和用户名保存在 `network.json`；代理密码只保存在 Windows 凭据管理器。配置导出包含 `network.json`，不包含密码。
+
 ## 新用户默认偏好（2026-11-27）
 
 `features/onboarding/` 保存本机确认的偏好快照；`appearance/settingsDefaults.ts` 的 `FIRST_LAUNCH_SETTINGS` 保存岛屿配置。仅在配置恢复、更名迁移完成后且 WebView 中没有任何 `fly-island-` 或尚未迁移成功的旧应用键时写入。已有任意应用键（包括损坏的设置、只有语言或待办的旧配置）即跳过，不补写旧配置的缺失字段；`DEFAULT_SETTINGS` 与 normalize 回退保持原样。

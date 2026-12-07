@@ -16,6 +16,7 @@ mod messenger_activation;
 mod notification_diagnostics;
 mod mail;
 mod message_sources;
+mod network;
 mod qq_notifications;
 mod notification_capture;
 mod telegram_notifications;
@@ -106,6 +107,7 @@ pub fn run() {
             // changes. Liquid glass is rendered inside the island element.
         })
         .setup(move |app| {
+            network::init(app.handle());
             config_transfer::prepare(app.handle());
             file_transfer::init(app.handle(), announce_on_lan);
             // First, so whatever goes wrong while the rest starts is in the log.
@@ -178,6 +180,7 @@ pub fn run() {
             web_search;
             everything;
             performance;
+            network;
             island;
             system;
             agent_status;

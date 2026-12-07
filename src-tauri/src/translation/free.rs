@@ -14,7 +14,8 @@ const MYMEMORY_CHUNK: usize = 480;
 
 /// Translates `text` into the target language with a keyless provider.
 pub(super) async fn translate(provider: &Provider, text: &str, source: &str, target: &str, detect_source: bool) -> Result<String, String> {
-    let client = Client::builder()
+    let client = crate::network::builder()
+        .map_err(|error| format!("无法应用网络代理设置：{error}"))?
         .timeout(Duration::from_secs(15))
         .build()
         .map_err(|error| format!("无法创建翻译请求：{error}"))?;

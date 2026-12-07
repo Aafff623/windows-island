@@ -3,6 +3,7 @@ import { CheckCheck, Power } from "lucide-react";
 import { useTranslation } from "../../../i18n";
 import { MessageCard } from "../MessageCard";
 import { MessageSourceIcon } from "../MessageSourceIcon";
+import { MessageSourceActions } from "../MessageSourceActions";
 import { useMessageCardExit } from "../useMessageCardExit";
 import type { OfficeSource } from "../messagePreview";
 import { clearOfficeClient, openOfficeClient, useOfficeImEnabled, useOfficeImSnapshot } from "./useOfficeIm";
@@ -12,7 +13,7 @@ import "../wechat/WeChatReminders.css";
  * A DingTalk / Feishu / WeCom page, laid out like the WeChat one: a content-free reminder card
  * while the client flashes, otherwise the big icon that opens the client.
  */
-export function OfficeImPanel({ source, navigation, sourceHealth }: { source: OfficeSource; navigation: ReactNode; sourceHealth?: ReactNode }) {
+export function OfficeImPanel({ source, navigation, sourceHealth, onOpenSettings }: { source: OfficeSource; navigation: ReactNode; sourceHealth?: ReactNode; onOpenSettings?: () => void }) {
   const t = useTranslation();
   const name = t.messages.sourceLabels[source];
   const state = useOfficeImSnapshot()[source];
@@ -54,6 +55,7 @@ export function OfficeImPanel({ source, navigation, sourceHealth }: { source: Of
         <span className="wechat-launch__state" role="status">{label}</span>
         <span className="wechat-launch__hint">{t.messages.office.clickToOpen}</span>
       </button>
+      <MessageSourceActions onOpen={open} onConfigure={onOpenSettings} opening={busy} disabled={busy} />
     </div>}
   </section>;
 }

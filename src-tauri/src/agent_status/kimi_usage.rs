@@ -81,7 +81,7 @@ fn parse(value: &Value, now: i64) -> Option<AgentUsage> {
 }
 
 async fn fetch(token: &str) -> Result<Option<AgentUsage>, String> {
-    let client = reqwest::Client::builder().connect_timeout(Duration::from_secs(4)).timeout(Duration::from_secs(8))
+    let client = crate::network::builder().map_err(|_| "无法创建网络请求".to_string())?.connect_timeout(Duration::from_secs(4)).timeout(Duration::from_secs(8))
         .redirect(Policy::none()).build().map_err(|_| "无法创建网络请求".to_string())?;
     let mut auth = header::HeaderValue::from_str(&format!("Bearer {token}")).map_err(|_| "Kimi Code 的登录凭据无效".to_string())?;
     auth.set_sensitive(true);

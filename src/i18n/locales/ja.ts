@@ -3,6 +3,7 @@ import { en as fileSearch } from "../sections/fileSearch.ts";
 import { en as performance } from "../sections/performance.ts";
 import type { Translations } from "../types";
 import { ja as webSearch } from "../sections/settings/webSearch.ts";
+import { en as network } from "../sections/settings/network.ts";
 
 const ja: Translations = {
   localeLabel: "日本語",
@@ -26,11 +27,13 @@ const ja: Translations = {
     sources: "メッセージソース",
     wechat: "微信",
     mail: "メール",
-    qqMail: "メール",
+    qqMail: "QQメール",
     qqNotifications: "QQ通知",
     wechatReminders: "WeChatリマインダー",
     newReminder: "新しいリマインダー",
     clientNotRunning: "アプリが起動していません",
+    open: "開く",
+    configure: "設定",
     client: { running: "アプリ起動中", missing: "デスクトップアプリが見つかりません", checking: "デスクトップアプリを確認中…", error: "アプリを確認できませんでした", receiving: "通知を受信中", opening: "起動中…", recheck: "再確認" },
     yesterday: "昨日",
     clearAll: "すべて既読およびクリアのマークを付ける",
@@ -45,7 +48,9 @@ const ja: Translations = {
     sourceLabels: {
       qq: "QQ",
       wechat: "微信",
-      qqMail: "メール",
+      qqMail: "QQメール",
+      gmail: "Gmail",
+      mail: "その他メール",
       telegram: "TG",
       plugin: "プラグイン",
       dingtalk: "ディントーク",
@@ -174,6 +179,10 @@ const ja: Translations = {
     disconnectLabel: "メールボックスを切断し、保存されている認証コードを削除します。",
     email: "メールアドレス",
     emailPlaceholder: "QQ、163、126、またはその他のアドレス",
+    allAccounts: "すべて",
+    gmailHelp: "Google アプリ パスワード",
+    gmailHelpLabel: "Gmail のアプリ パスワードのヘルプを開く",
+    gmailAppPasswordHint: "Gmail には Google のアプリ パスワードを使用し、Google のパスワードは入力しないでください。",
     authorizationCode: "メール認証コード",
     authorizationPlaceholder: "メール認証コード",
     imapHost: "IMAPサーバー",
@@ -1391,6 +1400,7 @@ const ja: Translations = {
     translation: "AI アシスタント",
       llm: "LLMプロバイダー",
       webSearch: "ウェブ検索 API",
+      network: "ネットワークとプロキシ",
       transfer: 'ファイル転送',
       shelf: "ファイル棚",
       agents: "AIセッション",
@@ -2280,6 +2290,7 @@ const ja: Translations = {
       page: "ページ",
     },
     webSearch,
+    network,
   },
 };
 

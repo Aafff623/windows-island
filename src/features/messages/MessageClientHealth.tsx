@@ -19,12 +19,13 @@ function openClient(source: DesktopMessageSource) {
   }
 }
 
-export function MessageClientHealth({ source, running, receiverLabel, receiverReady, refresh }: {
+export function MessageClientHealth({ source, running, receiverLabel, receiverReady, refresh, showOpen = true }: {
   source: DesktopMessageSource;
   running: boolean | undefined;
   receiverLabel: string;
   receiverReady: boolean;
   refresh: () => void;
+  showOpen?: boolean;
 }) {
   const t = useTranslation();
   const text = t.messages.client;
@@ -72,11 +73,11 @@ export function MessageClientHealth({ source, running, receiverLabel, receiverRe
           <span className="message-source-health__badge" data-live={running === true}>{label}</span>
           {running && <span className="message-source-health__receiver" data-live={receiverReady}>{receiverLabel}</span>}
         </div>
-        {available ? (
+        {showOpen && available ? (
           <button className="message-action" type="button" disabled={opening} onClick={() => void open()}>
             <ArrowUpRight size={14} aria-hidden="true" />{opening ? text.opening : t.messages.noticeOpen(t.messages.sourceLabels[source])}
           </button>
-        ) : installation !== "checking" && (
+        ) : !available && installation !== "checking" && (
           <button className="message-action" type="button" onClick={probe}><RefreshCw size={13} aria-hidden="true" />{text.recheck}</button>
         )}
       </div>

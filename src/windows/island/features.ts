@@ -9,6 +9,8 @@ export type IslandFeatures = {
   qq: boolean;
   wechat: boolean;
   qqMail: boolean;
+  gmail?: boolean;
+  mail?: boolean;
   telegram?: boolean;
   dingtalk?: boolean;
   feishu?: boolean;
