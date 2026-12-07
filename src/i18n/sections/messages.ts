@@ -8,6 +8,8 @@ export type MessagesText = {
   wechatReminders: string;
   newReminder: string;
   clientNotRunning: string;
+  open: string;
+  configure: string;
   client: { running: string; missing: string; checking: string; error: string; receiving: string; opening: string; recheck: string };
   yesterday: string;
   clearAll: string;
@@ -23,6 +25,8 @@ export type MessagesText = {
     qq: string;
     wechat: string;
     qqMail: string;
+    gmail: string;
+    mail: string;
     telegram: string;
     plugin: string;
     dingtalk: string;
@@ -54,11 +58,13 @@ export const zhCN: MessagesText = {
   sources: "消息来源",
   wechat: "微信",
   mail: "邮箱",
-  qqMail: "邮箱",
+  qqMail: "QQ 邮箱",
   qqNotifications: "QQ 通知",
   wechatReminders: "微信提醒",
   newReminder: "有新提醒",
   clientNotRunning: "应用未运行",
+  open: "打开",
+  configure: "配置",
   client: { running: "应用运行中", missing: "未检测到桌面客户端", checking: "正在检测客户端…", error: "暂时无法检测客户端", receiving: "正在接收提醒", opening: "正在打开…", recheck: "重新检测" },
   yesterday: "昨天",
   clearAll: "全部已读并清空",
@@ -73,7 +79,9 @@ export const zhCN: MessagesText = {
   sourceLabels: {
     qq: "QQ",
     wechat: "微信",
-    qqMail: "邮箱",
+    qqMail: "QQ 邮箱",
+    gmail: "Gmail",
+    mail: "其他邮箱",
     telegram: "TG",
     plugin: "插件",
     dingtalk: "钉钉",
@@ -104,11 +112,13 @@ export const en: MessagesText = {
   sources: "Message sources",
   wechat: "WeChat",
   mail: "Mail",
-  qqMail: "Mail",
+  qqMail: "QQ Mail",
   qqNotifications: "QQ notifications",
   wechatReminders: "WeChat reminders",
   newReminder: "New reminder",
   clientNotRunning: "App not running",
+  open: "Open",
+  configure: "Configure",
   client: { running: "App running", missing: "Desktop app not detected", checking: "Checking for desktop app…", error: "Unable to check for the desktop app", receiving: "Receiving notifications", opening: "Opening…", recheck: "Check again" },
   yesterday: "Yesterday",
   clearAll: "Mark all read and clear",
@@ -123,7 +133,9 @@ export const en: MessagesText = {
   sourceLabels: {
     qq: "QQ",
     wechat: "WeChat",
-    qqMail: "Mail",
+    qqMail: "QQ Mail",
+    gmail: "Gmail",
+    mail: "Mail",
     telegram: "TG",
     plugin: "Plugin",
     dingtalk: "DingTalk",

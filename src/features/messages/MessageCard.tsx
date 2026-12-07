@@ -5,7 +5,7 @@ import { formatMessageCardTime, splitMessageSender } from "./messageCardText";
 import "./MessageCard.css";
 
 type MessageCardProps = {
-  source: Exclude<MessageSource, "qqMail">;
+  source: Exclude<MessageSource, "qqMail" | "gmail" | "mail">;
   icon?: string;
   name: string;
   timestamp: number;

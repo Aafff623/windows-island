@@ -8,16 +8,33 @@
   font: inherit;
 }
 
-/* Pages stop at a readable width (rows read as label + control, not a stretched line); a wider
-   window leaves the rest empty on the right. */
+/* Fill the window; wide layouts split into two readable columns instead of leaving the right
+   half empty. */
 .settings-stage .editor-panel {
-  grid-template-columns: minmax(0, 600px);
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
   min-height: 0;
   padding: 14px 20px 20px;
   border-radius: 0;
   background: transparent;
   gap: var(--space-xl);
+}
+
+@media (min-width: 1400px) {
+  .settings-stage .editor-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    align-items: start;
+    gap: var(--space-xl) var(--space-2xl);
+  }
+
+  .settings-stage .editor-panel > .settings-page__header {
+    grid-column: 1 / -1;
+  }
+
+  .settings-stage .editor-panel > .settings-group {
+    margin-top: 0;
+  }
 }
 
 .settings-stage .preset-name-input {

@@ -58,6 +58,9 @@ pub(super) fn normalize_email(email: &str) -> Result<String, String> {
 /// `imap.<domain>` serves QQ, 163, 126 and most school and company mail.
 pub(super) fn imap_host(email: &str) -> String {
     let domain = email.split_once('@').map_or(email, |(_, domain)| domain);
+    if matches!(domain, "gmail.com" | "googlemail.com") {
+        return "imap.gmail.com".to_string();
+    }
     format!("imap.{domain}")
 }
 
@@ -68,6 +71,9 @@ pub(super) const DEFAULT_IMAP_PORT: u16 = 993;
 /// optionally with `:port`; no path or scheme. The connection is always TLS, so a
 /// port is for servers that offer IMAPS somewhere other than 993. `:993` is dropped.
 pub(super) fn resolve_host(email: &str, host: Option<&str>) -> Result<String, String> {
+    if is_gmail(email) {
+        return Ok("imap.gmail.com".into());
+    }
     let host = match host.map(str::trim).filter(|host| !host.is_empty()) {
         Some(host) => host.to_ascii_lowercase(),
         None => imap_host(email),
@@ -86,10 +92,44 @@ pub(super) fn resolve_host(email: &str, host: Option<&str>) -> Result<String, St
     Ok(if port == DEFAULT_IMAP_PORT { name.to_string() } else { format!("{name}:{port}") })
 }
 
+pub(super) fn is_gmail(email: &str) -> bool {
+    email.rsplit_once('@').is_some_and(|(_, domain)| matches!(domain, "gmail.com" | "googlemail.com"))
+}
+
+pub(super) fn authorization_secret(email: &str, code: &str) -> Result<String, String> {
+    if is_gmail(email) {
+        let secret: String = code.chars().filter(|character| *character != ' ').collect();
+        if secret.len() != 16 || !secret.bytes().all(|character| character.is_ascii_alphabetic()) {
+            return Err("请输入 Google 生成的 16 位应用专用密码。部分组织账户或高级保护账户无法生成应用专用密码。".into());
+        }
+        return Ok(secret);
+    }
+    let secret = code.trim();
+    if secret.is_empty() || secret.len() > 256 || secret.chars().any(char::is_control) {
+        return Err("请输入有效的邮箱授权码。".into());
+    }
+    Ok(secret.into())
+}
+
 /// Splits a resolved server into its name and port.
 pub(super) fn server_address(server: &str) -> (&str, u16) {
     match server.split_once(':') {
         Some((name, port)) => (name, port.parse().unwrap_or(DEFAULT_IMAP_PORT)),
         None => (server, DEFAULT_IMAP_PORT),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gmail_domains_use_the_official_imap_host() {
+        assert_eq!(imap_host("first@gmail.com"), "imap.gmail.com");
+        assert_eq!(imap_host("second@googlemail.com"), "imap.gmail.com");
+        assert_eq!(imap_host("person@example.com"), "imap.example.com");
+        assert_eq!(resolve_host("first@gmail.com", Some("imap.example.com")).expect("Gmail host"), "imap.gmail.com");
+        assert_eq!(authorization_secret("first@gmail.com", "abcd efgh ijkl mnop").expect("app password"), "abcdefghijklmnop");
+        assert!(authorization_secret("first@gmail.com", "wrong").is_err());
     }
 }

@@ -34,6 +34,10 @@ export type MailText = {
   disconnectLabel: string;
   email: string;
   emailPlaceholder: string;
+  allAccounts: string;
+  gmailHelp: string;
+  gmailHelpLabel: string;
+  gmailAppPasswordHint: string;
   authorizationCode: string;
   authorizationPlaceholder: string;
   imapHost: string;
@@ -123,6 +127,10 @@ export const zhCN: MailText = {
   disconnectLabel: "断开邮箱并删除保存的授权码",
   email: "邮箱地址",
   emailPlaceholder: "QQ / 163 / 126 等邮箱地址",
+  allAccounts: "全部",
+  gmailHelp: "Google 应用专用密码",
+  gmailHelpLabel: "查看 Gmail 应用专用密码帮助",
+  gmailAppPasswordHint: "Gmail 请使用 Google 应用专用密码，不要输入 Google 登录密码。",
   authorizationCode: "邮箱授权码",
   authorizationPlaceholder: "邮箱授权码",
   imapHost: "IMAP 服务器",
@@ -212,6 +220,10 @@ export const en: MailText = {
   disconnectLabel: "Disconnect the mailbox and remove the saved authorization code",
   email: "Email address",
   emailPlaceholder: "QQ, 163, 126 or other address",
+  allAccounts: "All",
+  gmailHelp: "Google app password",
+  gmailHelpLabel: "Open Gmail app password help",
+  gmailAppPasswordHint: "Use a Google app password for Gmail; never enter your Google password.",
   authorizationCode: "Mail authorization code",
   authorizationPlaceholder: "Mail authorization code",
   imapHost: "IMAP server",

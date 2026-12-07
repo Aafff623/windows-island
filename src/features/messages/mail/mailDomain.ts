@@ -2,6 +2,8 @@
 // imap.<domain>; the browser link mirrors it with mail.<domain>.
 
 const QQ_DOMAINS = new Set(["qq.com", "foxmail.com", "vip.qq.com"]);
+const GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"]);
+export type MailProvider = "qqMail" | "gmail" | "mail";
 
 export function maskMailbox(email: string) {
   const at = email.lastIndexOf("@");
@@ -21,8 +23,27 @@ function domainOf(email: string | null | undefined): string | null {
 export function mailWebUrl(email: string | null | undefined): string {
   const domain = domainOf(email);
   if (!domain || QQ_DOMAINS.has(domain)) return "https://mail.qq.com/";
+  if (GMAIL_DOMAINS.has(domain)) return "https://mail.google.com/";
   return `https://mail.${domain}/`;
 }
+
+export function isGmailMailbox(email: string | null | undefined): boolean {
+  const domain = domainOf(email);
+  return domain !== null && GMAIL_DOMAINS.has(domain);
+}
+
+export function isQQMailbox(email: string | null | undefined): boolean {
+  const domain = domainOf(email);
+  return domain !== null && QQ_DOMAINS.has(domain);
+}
+
+export function mailProvider(email: string | null | undefined): MailProvider {
+  if (isGmailMailbox(email)) return "gmail";
+  if (isQQMailbox(email)) return "qqMail";
+  return "mail";
+}
+
+export const GOOGLE_APP_PASSWORD_URL = "https://support.google.com/accounts/answer/185833";
 
 /** The IMAP / authorization-code help page only covers QQ Mail. */
 export function hasQQMailHelp(email: string | null | undefined): boolean {
