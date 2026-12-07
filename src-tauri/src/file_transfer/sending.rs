@@ -101,7 +101,8 @@ async fn run<'a>(
     sent: &mut Vec<&'a QueuedFile>,
 ) -> Result<(), String> {
     let SendPlan { device, identity, alias, port } = plan;
-    let http = device.get_best_channel().and_then(|channel| channel.http())
+    let local_addresses = localsend::util::interface::host_addresses().unwrap_or_default();
+    let http = super::service::remote_channel(&device, &local_addresses)
         .ok_or_else(|| "设备没有可连接的地址。".to_string())?;
     let protocol = http.protocol;
     let expected = if protocol == ProtocolType::Https { Some(device.device.fingerprint.clone()) } else { None };
