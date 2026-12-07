@@ -67,20 +67,48 @@ pub struct NetworkStatus {
     warnings: Vec<&'static str>,
 }
 
-fn status() -> Result<NetworkStatus, String> {
+fn refresh_route(
+    previous: &mut Option<resolve::Resolution>,
+    next: Result<resolve::Resolution, String>,
+    configuration_changed: bool,
+    reconnect: impl FnOnce(),
+) -> Result<(), String> {
+    match next {
+        Ok(next) => {
+            let reconnect_needed = previous.as_ref().is_none_or(|old| old.routing_differs(&next));
+            *previous = Some(next);
+            if reconnect_needed {
+                reconnect();
+            }
+            Ok(())
+        }
+        Err(error) => {
+            if previous.take().is_some() || configuration_changed {
+                reconnect();
+            }
+            Err(error)
+        }
+    }
+}
+
+fn status(configuration_changed: bool) -> Result<NetworkStatus, String> {
     let mut previous = LAST_RESOLUTION.lock().map_err(|_| "network:unavailable")?;
     let app = APP.get().ok_or("network:unavailable")?;
-    let settings = config::load(app)?;
-    let resolution = resolve::resolve(&settings)?;
-    if previous.as_ref().is_some_and(|old| old.routing_differs(&resolution)) {
-        crate::mail::reconnect_for_network();
-    }
+    let settings = config::load(app);
+    let next = settings.as_ref().map_err(Clone::clone).and_then(resolve::resolve);
+    refresh_route(&mut previous, next, configuration_changed, crate::mail::reconnect_for_network)?;
+    let settings = settings?;
+    let resolution = previous.as_ref().ok_or("network:unavailable")?;
     let mut warnings = resolution.warnings.clone();
-    let has_password = match config::read_password(&settings) {
-        Ok(password) => password.is_some(),
-        Err(_) => {
-            warnings.push("credentialUnavailable");
-            false
+    let has_password = if settings.mode == config::NetworkMode::Custom {
+        resolution.proxy.as_ref().and_then(resolve::EffectiveProxy::password).is_some()
+    } else {
+        match config::read_password(&settings) {
+            Ok(password) => password.is_some(),
+            Err(_) => {
+                warnings.push("credentialUnavailable");
+                false
+            }
         }
     };
     if settings.mode == config::NetworkMode::Custom && !settings.username.is_empty() && !has_password {
@@ -94,14 +122,13 @@ fn status() -> Result<NetworkStatus, String> {
         has_password,
         warnings,
     };
-    *previous = Some(resolution);
     Ok(status)
 }
 
 #[tauri::command]
 pub fn network_get_status(window: WebviewWindow) -> Result<NetworkStatus, String> {
     require_ui(&window)?;
-    status()
+    status(false)
 }
 
 #[tauri::command]
@@ -109,7 +136,7 @@ pub fn network_save_settings(window: WebviewWindow, settings: NetworkSettings) -
     require_ui(&window)?;
     let app = APP.get().ok_or("network:unavailable")?;
     config::save(app, &settings)?;
-    status()
+    status(true)
 }
 
 #[tauri::command]
@@ -125,7 +152,7 @@ pub fn network_set_password(window: WebviewWindow, password: String) -> Result<N
     }
     if password.is_empty() { return Err("network:invalidPassword".into()); }
     config::write_password(&settings, &password)?;
-    status()
+    status(true)
 }
 
 #[tauri::command]
@@ -133,7 +160,7 @@ pub fn network_clear_password(window: WebviewWindow) -> Result<NetworkStatus, St
     require_ui(&window)?;
     let settings = config::load(APP.get().ok_or("network:unavailable")?)?;
     config::delete_password(&settings)?;
-    status()
+    status(true)
 }
 
 #[derive(Deserialize)]
@@ -253,3 +280,38 @@ macro_rules! tauri_commands {
     };
 }
 pub(crate) use tauri_commands;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::network::config::ProxyProtocol;
+
+    #[test]
+    fn failed_route_resolution_invalidates_old_mail_once_and_recovers() {
+        let route = || resolve::Resolution {
+            source: "custom",
+            proxy: Some(resolve::EffectiveProxy::test(ProxyProtocol::Http, "localhost", 8080, "test", "test")),
+            bypass: Vec::new(),
+            warnings: Vec::new(),
+        };
+        let mut previous = Some(route());
+        let mut reconnects = 0;
+        let failure = || Err("network:credentialUnavailable".into());
+
+        assert_eq!(
+            refresh_route(&mut previous, failure(), true, || reconnects += 1),
+            Err("network:credentialUnavailable".into())
+        );
+        assert!(previous.is_none());
+        assert!(refresh_route(&mut previous, failure(), false, || reconnects += 1).is_err());
+        assert_eq!(reconnects, 1);
+
+        assert!(refresh_route(&mut previous, Ok(route()), false, || reconnects += 1).is_ok());
+        assert!(refresh_route(&mut previous, Ok(route()), false, || reconnects += 1).is_ok());
+        assert_eq!(reconnects, 2);
+
+        let mut unavailable_at_startup = None;
+        assert!(refresh_route(&mut unavailable_at_startup, failure(), true, || reconnects += 1).is_err());
+        assert_eq!(reconnects, 3);
+    }
+}
