@@ -28,7 +28,7 @@ export function MessageSourceIcon({ source, email, size = 16 }: { source: Messag
       ? ["gmail", gmailIcon] as const
       : email && isQQMailbox(email) ? ["qq-mail", qqMailIcon] as const : null;
     if (provider) return <img className={`message-brand-icon message-brand-icon--${provider[0]}`} src={provider[1]} alt="" aria-hidden="true" width={size} height={size} draggable={false} />;
-    return <Mail size={size} aria-hidden="true" />;
+    return <Mail className="message-brand-icon message-brand-icon--qqMail" size={size} aria-hidden="true" />;
   }
   return <img className={`message-brand-icon message-brand-icon--${source}`} src={SOURCE_ICONS[source]} alt="" aria-hidden="true" width={size} height={size} draggable={false} />;
 }
