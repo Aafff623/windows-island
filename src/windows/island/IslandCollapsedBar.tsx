@@ -30,6 +30,7 @@ import { useWindowDragGesture } from "./useWindowDragGesture";
 import "./IslandCollapsedBar.css";
 
 type IslandCollapsedBarProps = {
+  performance?: ReactNode;
   qqMail: MailController;
   qqNotifications: QQNotificationsController;
   wechatReminders: WeChatRemindersController;
@@ -77,6 +78,7 @@ type IslandCollapsedBarProps = {
 
 /** The collapsed island: agent pulse, todo or message summary, mail badge, music button and tuck handle. */
 export function IslandCollapsedBar({
+  performance,
   qqMail,
   qqNotifications,
   wechatReminders,
@@ -297,6 +299,7 @@ export function IslandCollapsedBar({
         : <CollapsedPresence key={slot} className="island__status-slot" animate={animateWidth}>
           {collapsedLayout.includes(slot) && slots[slot]}
         </CollapsedPresence>)}
+      {performance}
     </div>
     <CollapsedPresence className="island__collapsed island__collapsed--notice" animate={animateWidth}>
       {reader && preview && noticeReader && <MessageNoticeReader preview={preview} scrolls={noticeReader.scrolls} onOpen={() => openPreview(preview)}

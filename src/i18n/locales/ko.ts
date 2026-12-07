@@ -1,5 +1,6 @@
 import { ko as authenticator } from "../sections/authenticator.ts";
 import { en as fileSearch } from "../sections/fileSearch.ts";
+import { en as performance } from "../sections/performance.ts";
 import type { Translations } from "../types";
 import { ko as webSearch } from "../sections/settings/webSearch.ts";
 import { en as network } from "../sections/settings/network.ts";
@@ -20,6 +21,7 @@ const ko: Translations = {
   },
   authenticator,
   fileSearch,
+  performance,
   messages: {
     title: "메시지",
     sources: "메시지 소스",

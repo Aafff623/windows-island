@@ -17,6 +17,7 @@ export type IslandFeatures = {
   wecom?: boolean;
   agents: boolean;
   translation: boolean;
+  performance?: boolean;
   /** Retained while the remaining old pages are removed; never shown. */
   music?: boolean;
   clipboard?: boolean;
@@ -31,7 +32,7 @@ const PAGE_ORDER: BuiltinPage[] = ["todo", "qq", "agents", "translation", "shelf
 export function isPageEnabled(page: IslandPage, features: IslandFeatures): boolean {
   if (page === "settings" || page === "file-search") return true;
   if (page === "qq" || page === "authenticator") return true;
-  if (page === "todo" || page === "shelf" || page === "agents" || page === "translation") {
+  if (page === "todo" || page === "shelf" || page === "agents" || page === "translation" || page === "performance") {
     return features[page] === true;
   }
   return false;

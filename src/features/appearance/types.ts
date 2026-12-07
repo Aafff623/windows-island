@@ -57,7 +57,7 @@ export type CollapsedItem = "agent" | "lyrics" | "todo" | "centeredClock";
  */
 export type CollapsedSlot = "pulse" | "text" | "mail" | "shelf" | "music" | "agents" | "clock" | "weather" | "battery";
 /** The page dots in the expanded island's header, which the user can drag into any order. */
-export type PageDot = "todo" | "music" | "clipboard" | "shelf" | "translation" | "battery" | "offWorkCountdown" | "history";
+export type PageDot = "todo" | "music" | "clipboard" | "shelf" | "translation" | "battery" | "offWorkCountdown" | "history" | "performance";
 
 export type IslandSettings = BatteryPreferences & {
   topEdgeLayoutVersion: 1;
@@ -257,6 +257,11 @@ export type IslandSettings = BatteryPreferences & {
   /** Lyrics shown this many ms later (positive) or earlier than the position Windows reports. */
   lyricsOffsetMs: number;
   mailEnabled: boolean;
+  performanceEnabled: boolean;
+  performanceCompact: boolean;
+  performanceAnimate: boolean;
+  performanceIntervalMs: number;
+  performanceDevices: Partial<Record<"disks" | "ethernet" | "wifi" | "gpus", string>>;
   /** Copy a newly arrived mail verification code without adding it to clipboard history. */
   autoCopyOtp: boolean;
   /** Show the running agent's icon and session title on the collapsed island. */

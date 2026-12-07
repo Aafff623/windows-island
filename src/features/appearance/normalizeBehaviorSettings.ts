@@ -7,6 +7,7 @@ import { AUTO_COLLAPSE_SECONDS, BROWSER_AUTO_TUCK_DELAY_SECONDS, TUCK_DELAY_SECO
 import type { IslandSettings, LegacyIslandSettings } from "./types";
 import { normalizeCollapsedHidden, normalizeCollapsedLayout } from "./collapsedLayout.ts";
 import { normalizeIdleText, normalizeTodoPendingDisplay } from "./idleText.ts";
+import { PERFORMANCE_INTERVALS } from "../performance/model.ts";
 import { TODO_ROTATION_SECONDS, TODO_SCROLL_SPEED, MESSAGE_PREVIEW_SECONDS, MESSAGE_EXPAND_MAX_WIDTH, MESSAGE_EXPAND_MAX_HEIGHT, MESSAGE_EXPAND_SECONDS, GAME_NOTICE_SECONDS } from "./settingsLimits.ts";
 
 /** Todos, tucking and opening, module switches, the file shelf and lyrics. */
@@ -78,6 +79,14 @@ export function normalizeBehaviorSettings(settings: LegacyIslandSettings | null 
     shelfAutoCleanupDays: oneOf(SHELF_CLEANUP_DAYS, settings?.shelfAutoCleanupDays, DEFAULT_SETTINGS.shelfAutoCleanupDays),
     ...normalizeLyricsSettings(settings),
     mailEnabled: settings?.mailEnabled !== false,
+    performanceEnabled: settings?.performanceEnabled !== false,
+    performanceCompact: settings?.performanceCompact === true,
+    performanceAnimate: settings?.performanceAnimate !== false,
+    performanceIntervalMs: oneOf(PERFORMANCE_INTERVALS, settings?.performanceIntervalMs, DEFAULT_SETTINGS.performanceIntervalMs),
+    performanceDevices: Object.fromEntries((["disks", "ethernet", "wifi", "gpus"] as const).flatMap(kind => {
+      const id = settings?.performanceDevices?.[kind];
+      return typeof id === "string" && id.length <= 256 ? [[kind, id]] : [];
+    })),
     autoCopyOtp: typeof settings?.autoCopyOtp === "boolean" ? settings.autoCopyOtp : DEFAULT_SETTINGS.autoCopyOtp,
     collapsedPriority: normalizeOrder(settings?.collapsedPriority, COLLAPSED_ITEMS),
     collapsedShowCover: settings?.collapsedShowCover !== false,

@@ -124,6 +124,8 @@ export function getExpandedIslandHeight({
         ? Math.min(AUTHENTICATOR_EXPANDED_ISLAND_HEIGHT, maxPanelHeight)
     : page === "file-search"
         ? Math.min(440, maxPanelHeight)
+    : page === "performance"
+        ? Math.min(430, maxPanelHeight)
     : page === "translation"
         ? Math.min(TRANSLATION_EXPANDED_ISLAND_HEIGHT, maxPanelHeight)
       : page === "agents"

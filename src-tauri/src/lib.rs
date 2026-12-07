@@ -26,6 +26,7 @@ mod system;
 mod translation;
 mod tray;
 mod office_im;
+mod performance;
 mod wechat_reminders;
 mod web_search;
 mod win32;
@@ -178,6 +179,7 @@ pub fn run() {
             llm;
             web_search;
             everything;
+            performance;
             network;
             island;
             system;
@@ -200,6 +202,7 @@ pub fn run() {
                     wechat_reminders::shutdown();
                     todo_reminders::shutdown();
                     file_transfer::shutdown();
+                    performance::shutdown();
                 }
             })
         });

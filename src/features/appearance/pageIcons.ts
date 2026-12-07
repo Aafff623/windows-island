@@ -1,4 +1,4 @@
-import { Battery, Bot, Clipboard, FolderInput, History, ListChecks, Music2, Timer, type LucideIcon } from "lucide-react";
+import { Activity, Battery, Bot, Clipboard, FolderInput, History, ListChecks, Music2, Timer, type LucideIcon } from "lucide-react";
 import type { PageDot } from "./types";
 
 export const PAGE_ICONS: Record<PageDot, LucideIcon> = {
@@ -10,4 +10,5 @@ export const PAGE_ICONS: Record<PageDot, LucideIcon> = {
   battery: Battery,
   offWorkCountdown: Timer,
   history: History,
+  performance: Activity,
 };

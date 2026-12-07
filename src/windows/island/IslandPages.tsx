@@ -25,6 +25,7 @@ import type { useIslandFeatures } from "./useIslandFeatures";
 import type { FileShelfController } from "../../features/file-shelf/useFileShelf";
 import type { useIslandNavigation } from "./useIslandNavigation";
 import type { useMessageView } from "./useMessageView";
+import { PerformancePanel } from "../../features/performance/PerformancePanel";
 
 type MessageView = ReturnType<typeof useMessageView>;
 type AgentAlerts = ReturnType<typeof useIslandAgentAlerts>;
@@ -108,6 +109,8 @@ export function IslandPages({
       )}
       {page === "authenticator" && mode === "expanded" && <div className="message-panel"><AuthenticatorPanel /></div>}
       {page === "file-search" && mode === "expanded" && <FileSearchPanel />}
+      {features.performance && page === "performance" && mode === "expanded" && <PerformancePanel settings={settings}
+        onChoose={(kind, id) => onSettingsChange(current => ({ ...current, performanceDevices: { ...current.performanceDevices, [kind]: id } }))} />}
       {page === "agents" && (
         <AgentSessionsPanel sessions={agentSessions} view={settings.agentSessionView} sort={settings.agentSessionSort} group={settings.agentSessionGroup} archiveMotion={settings.agentArchiveMotion} cardEffects={settings.agentCardEffects} hostDisplay={settings.agentHostDisplay} showElapsed={settings.agentShowElapsed} showModel={settings.agentShowModel} showActivity={settings.agentShowActivity} unseen={unseenAgentSessions} removal={agentRemoval} reveal={alertedSession} showUsage={settings.agentShowUsage} usages={agentUsages} approvals={agentApprovals} presence={agentPresence} providerColumns />
       )}
