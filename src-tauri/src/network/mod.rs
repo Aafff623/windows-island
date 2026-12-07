@@ -229,7 +229,7 @@ async fn probe_search(provider: Option<&str>) -> Result<Option<u16>, String> {
 }
 
 async fn probe_http(method: Method, url: &str, require_manifest: bool) -> Result<Option<u16>, String> {
-    let client = builder()?.user_agent("AI-Native-Island/0.0.2")
+    let client = builder()?.user_agent("AI-Native-Island/0.0.3")
         .connect_timeout(Duration::from_secs(6)).timeout(Duration::from_secs(12))
         .redirect(reqwest::redirect::Policy::limited(3)).build().map_err(|_| "network:client")?;
     let response = client.request(method, url).send().await.map_err(classify_reqwest)?;
