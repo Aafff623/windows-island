@@ -1,5 +1,6 @@
 import type { AuthenticatorText } from "./sections/authenticator";
 import type { FileSearchText } from "./sections/fileSearch";
+import type { PerformanceText } from "./sections/performance";
 import type { CommonText } from "./sections/common";
 import type { MessagesText } from "./sections/messages";
 import type { QqText } from "./sections/qq";
@@ -34,6 +35,7 @@ export type Translations = {
   messages: MessagesText;
   authenticator: AuthenticatorText;
   fileSearch: FileSearchText;
+  performance: PerformanceText;
   qq: QqText;
   wechat: WechatText;
   mail: MailText;

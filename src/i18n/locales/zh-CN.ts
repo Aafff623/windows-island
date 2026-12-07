@@ -1,5 +1,6 @@
 import { zhCN as authenticator } from "../sections/authenticator.ts";
 import { zhCN as fileSearch } from "../sections/fileSearch.ts";
+import { zhCN as performance } from "../sections/performance.ts";
 import { zhCN as deviceBattery } from "../sections/deviceBattery.ts";
 import type { Translations } from "../types";
 import * as common from "../sections/common.ts";
@@ -30,6 +31,7 @@ const zhCN: Translations = {
   common: common.zhCN,
   authenticator,
   fileSearch,
+  performance,
   messages: messages.zhCN,
   qq: qq.zhCN,
   wechat: wechat.zhCN,

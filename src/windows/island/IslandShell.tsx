@@ -107,6 +107,7 @@ type IslandShellProps = {
   onClickTucked: () => void;
   onPageChange: (page: IslandPage) => void;
   children: ReactNode;
+  collapsedPerformance?: ReactNode;
 };
 
 function updateShoulderMotion(event: TransitionEvent<HTMLDivElement>) {
@@ -175,6 +176,7 @@ export function IslandShell({
   onClickTucked,
   onPageChange,
   children,
+  collapsedPerformance,
 }: IslandShellProps) {
   const t = useTranslation();
   const isExpanded = mode === "expanded";
@@ -295,6 +297,7 @@ export function IslandShell({
             collapsedItem={collapsedItem}
             collapsedLayout={collapsedLayout}
             collapsedOrder={collapsedOrder}
+            performance={collapsedPerformance}
             agentSession={agentSession}
             agentSessionCount={features.agents ? activeAgentSessionCount : null}
             shelfCount={shelfCount}

@@ -115,6 +115,9 @@ export function normalizeSettings(
 
 export function isSameSettings(a: IslandSettings, b: IslandSettings) {
   return (Object.keys(a) as (keyof IslandSettings)[]).every((key) => {
+    if (key === "performanceDevices") {
+      return (["disks", "ethernet", "wifi", "gpus"] as const).every(kind => a[key][kind] === b[key][kind]);
+    }
     const [left, right] = [a[key], b[key]];
     // The orders (collapsedPriority, collapsedLayout, collapsedHidden, pageOrder) are arrays, read back as new ones each time.
     return left === right || (Array.isArray(left) && Array.isArray(right) && left.join() === right.join());

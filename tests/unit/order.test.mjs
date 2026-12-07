@@ -33,7 +33,7 @@ test("the collapsed island's order, cover and the page dots load with defaults",
   assert.deepEqual(settings.collapsedPriority, ["agent", "todo"]);
   assert.equal(settings.collapsedShowCover, true);
   assert.equal(normalizeSettings({ collapsedShowCover: false }).collapsedShowCover, false);
-  assert.deepEqual(settings.pageOrder, ["todo", "shelf", "translation"]);
+  assert.deepEqual(settings.pageOrder, ["todo", "shelf", "translation", "performance"]);
   assert.equal(settings.batteryDisplayMode, "percent");
   assert.equal(normalizeSettings({ batteryDisplayMode: "remaining" }).batteryDisplayMode, "remaining");
   assert.equal(normalizeSettings({ batteryDisplayMode: "alternate" }).batteryDisplayMode, "percent", "a reading that no longer exists falls back to charge");
@@ -43,7 +43,7 @@ test("the collapsed island's order, cover and the page dots load with defaults",
   const saved = normalizeSettings({ collapsedPriority: ["todo"], collapsedShowCover: true, pageOrder: ["shelf", "todo"] });
   assert.deepEqual(saved.collapsedPriority, ["todo", "agent"]);
   assert.equal(saved.collapsedShowCover, true);
-  assert.deepEqual(saved.pageOrder, ["shelf", "todo", "translation"]);
+  assert.deepEqual(saved.pageOrder, ["shelf", "todo", "translation", "performance"]);
   const reordered = normalizeSettings({ collapsedLayout: ["battery", "text", "music"], collapsedHidden: ["battery"] });
   assert.deepEqual(reordered.collapsedLayout, ["pulse", "text", "mail", "shelf", "agents"]);
   assert.deepEqual(reordered.collapsedHidden, []);
