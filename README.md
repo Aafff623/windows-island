@@ -20,7 +20,7 @@ AI Native Island 是面向 Windows x64 的轻量桌面灵动岛，集中展示 A
 
 ## 安装和搜索
 
-从 `v0.0.1` 升级时，用新版本的 x64 安装包覆盖安装即可；原有配置与数据目录会保留。
+从旧版本升级时，用新版本的 x64 安装包覆盖安装即可；原有配置与数据目录会保留。
 
 搜索依赖正在运行的 [Everything](https://www.voidtools.com/downloads/)，Island 内置哈希校验后的官方 x64 SDK，通过本机 IPC 检索文件名、路径和后缀，并支持 `dm:today`、`size:>=2kb` 等 Everything 条件。AI 模式会把输入文字发送给默认模型，只接受受支持条件的 JSON 转换结果，再显示成可编辑的本地查询。Island 不建立自己的索引，也不捆绑 Everything 本体。
 

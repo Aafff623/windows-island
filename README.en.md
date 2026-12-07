@@ -20,7 +20,7 @@ AI Native Island is independently maintained and based on [flyl1u/fly-island](ht
 
 ## Installation and search
 
-Upgrade from `v0.0.1` by running the new x64 installer over the existing installation; settings and the data directory are retained.
+Upgrade from an older release by running the new x64 installer over the existing installation; settings and the data directory are retained.
 
 Search requires a running [Everything](https://www.voidtools.com/downloads/). Island bundles the hash-verified official x64 SDK and queries names, paths and extensions over IPC, accepting filters such as `dm:today` or `size:>=2kb`. AI mode sends your text to the default model, accepts only supported criteria as JSON, and shows an editable query for you to run locally. Island does not build its own index or bundle Everything itself.
 
