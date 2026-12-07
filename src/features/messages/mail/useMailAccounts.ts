@@ -5,6 +5,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { getMailState, invokeMailCommand, listenMailChanged, type MailEvent, type MailSnapshot, type MailCommand } from "./api";
 import { loadMailAccounts, saveMailAccounts } from "./storage";
 import { orderMailboxes, rememberMailbox, totalUnread, upsertMailbox } from "./mailAccounts";
+import { GOOGLE_APP_PASSWORD_URL } from "./mailDomain";
 
 /**
  * Every mailbox the backend knows and the commands that change one. Both the island
@@ -24,10 +25,11 @@ export function useMailAccounts({ restore, onSnapshot, onEvent }: {
   translationsRef.current = t;
   const [mailboxes, setMailboxes] = useState<MailSnapshot[]>([]);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(isTauri);
+  const [initializing, setInitializing] = useState(isTauri);
+  const [pending, setPending] = useState(0);
   const revisionsRef = useRef(new Map<string, number>());
   const typedHostsRef = useRef(new Map<string, string>());
-  const actionIdRef = useRef(0);
+  const pendingRef = useRef(0);
   const onSnapshotRef = useRef(onSnapshot);
   onSnapshotRef.current = onSnapshot;
   const onEventRef = useRef(onEvent);
@@ -39,7 +41,6 @@ export function useMailAccounts({ restore, onSnapshot, onEvent }: {
     revisionsRef.current.set(email, next.revision);
     onSnapshotRef.current?.(next);
     setMailboxes((current) => upsertMailbox(current, next));
-    if (next.status === "connected" && !next.syncing) setActionError(null);
     if (persist) {
       // Read again first: the other window may have saved since this one last did.
       try { saveMailAccounts(rememberMailbox(loadMailAccounts(), next, typedHostsRef.current.get(email))); }
@@ -72,22 +73,22 @@ export function useMailAccounts({ restore, onSnapshot, onEvent }: {
       }
     })().catch((error: unknown) => {
       if (!cancelled) setActionError(String(error));
-    }).finally(() => { if (!cancelled) setBusy(false); });
+    }).finally(() => { if (!cancelled) setInitializing(false); });
     return () => { cancelled = true; unlisten?.(); };
   }, [acceptSnapshot, restore]);
 
   const run = useCallback(async (command: MailCommand, args: Record<string, unknown>) => {
     if (!isTauri()) { setActionError(t.mail.desktopConnect); return false; }
-    const id = ++actionIdRef.current;
-    setBusy(true);
-    setActionError(null);
+    if (pendingRef.current++ === 0) setActionError(null);
+    setPending(pendingRef.current);
     try {
       const next = await invokeMailCommand(command, args);
-      return id === actionIdRef.current && acceptSnapshot(next);
+      acceptSnapshot(next);
+      return true;
     } catch (error) {
-      if (id === actionIdRef.current) setActionError(String(error));
+      setActionError((previous) => previous ?? String(error));
       return false;
-    } finally { if (id === actionIdRef.current) setBusy(false); }
+    } finally { setPending(--pendingRef.current); }
   }, [acceptSnapshot, t]);
 
   const savedHost = (email: string | null) => loadMailAccounts().find((account) => account.email === email)?.host || null;
@@ -114,9 +115,13 @@ export function useMailAccounts({ restore, onSnapshot, onEvent }: {
     try { await openUrl("https://service.mail.qq.com/"); }
     catch { setActionError(t.mail.helpFailed); }
   }, [t]);
+  const openGoogleHelp = useCallback(async () => {
+    try { await openUrl(GOOGLE_APP_PASSWORD_URL); }
+    catch { setActionError(t.mail.helpFailed); }
+  }, [t]);
 
   return {
-    mailboxes, busy, actionError, setActionError, connect, setEnabled, setAllEnabled, refresh, disconnect, markRead, openHelp,
+    mailboxes, busy: initializing || pending > 0, actionError, setActionError, connect, setEnabled, setAllEnabled, refresh, disconnect, markRead, openHelp, openGoogleHelp,
     unreadTotal: totalUnread(mailboxes),
     anyConfigured: mailboxes.some((mailbox) => mailbox.configured),
     anyReceiving: mailboxes.some((mailbox) => mailbox.configured && mailbox.enabled),

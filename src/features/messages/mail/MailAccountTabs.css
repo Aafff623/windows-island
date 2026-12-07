@@ -29,11 +29,11 @@
 .qq-mail-account {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: 2px;
   min-width: 0;
   max-width: 200px;
   min-height: 25px;
-  padding: 3px var(--space-sm);
+  padding: 3px 3px;
   color: inherit;
   font: inherit;
   border: 0;

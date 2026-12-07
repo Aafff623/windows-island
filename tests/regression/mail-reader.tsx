@@ -15,7 +15,8 @@ import { MAIL_OTP_ENABLED } from "../../src/features/releaseFlags.ts";
 import { useTuckPeek } from "../../src/windows/island/useTuckPeek";
 import { hasIslandSelection } from "../../src/windows/island/useHoverFocus";
 import { shouldPreventContextMenu } from "../../src/lib/contextMenu";
-
+import { checkAllInbox } from "./mailAllInbox";
+import { checkMailRemoteImages } from "./mailRemoteImages";
 Object.assign(globalThis, { isTauri: true, IS_REACT_ACT_ENVIRONMENT: true });
 const params = new URLSearchParams(location.search);
 const state = params.get("state") ?? "qq";
@@ -36,6 +37,7 @@ let mail: MailController;
 let view: MessageView;
 let setView: (source: MessageView) => void;
 let readBehavior = async (id: string): Promise<MailContent> => ({ id, attachments: [], contentType: "text/plain", content: "你好，\n\n本周的开发工作已完成，请查看下面的安排：\n\n1. 周二完成消息界面验收。\n2. 周四讨论下个版本。\n3. 周五汇总反馈。\n\n谢谢。\n产品团队" });
+let refreshBehavior: (email: string) => Promise<MailSnapshot>;
 let snapshot: MailSnapshot = {
   revision: ++revision, email: "demo@qq.com", configured: state !== "disconnected", enabled: true, syncing: false,
   status: state === "auth" ? "authRequired" : state === "disconnected" ? "disconnected" : "connected",
@@ -46,6 +48,10 @@ let snapshot: MailSnapshot = {
   })), lastSyncedAt: now, error: state === "auth" ? "授权码已失效，请重新连接。" : null,
 };
 
+const gmailFixtures = ["one@gmail.com", "two@googlemail.com"].map((email, index): MailSnapshot => ({
+  ...snapshot, email, revision: ++revision, configured: true, status: "connected", unreadCount: 1,
+  items: [{ id: "7:20", uid: 20, sender: "Fixture", subject: `Gmail fixture ${index + 1}`, receivedAt: now - index * 1000, unread: true }],
+}));
 mockIPC((command, payload) => {
   const args = (payload ?? {}) as Record<string, unknown>;
   calls.push({ command, args });
@@ -55,9 +61,16 @@ mockIPC((command, payload) => {
     case "copy_mail_otp": if (copyFails) throw new Error("Clipboard is busy"); return;
     case "get_qq_mail_state": return snapshot.configured || snapshot.status !== "disconnected" ? [snapshot] : [];
     case "read_qq_mail": return readBehavior(String(args.messageId));
+    case "refresh_qq_mail": return refreshBehavior?.(String(args.email));
     case "disconnect_qq_mail": snapshot = { ...snapshot, revision: ++revision, configured: false, enabled: false, status: "disconnected", items: [], unreadCount: null }; return snapshot;
     case "save_qq_mail_attachment": return "C:\\Users\\demo\\Downloads\\季度报告.pdf";
-    case "mark_qq_mail_read": snapshot = { ...snapshot, revision: ++revision, unreadCount: Math.max(0, (snapshot.unreadCount ?? 0) - 1), items: snapshot.items.map(item => item.id === args.messageId ? { ...item, unread: false } : item) }; return snapshot;
+    case "mark_qq_mail_read": {
+      const target = [snapshot, ...gmailFixtures].find((entry) => entry.email === args.email);
+      if (!target) throw new Error("Unknown test mailbox");
+      const updated = { ...target, revision: ++revision, unreadCount: Math.max(0, (target.unreadCount ?? 0) - 1), items: target.items.map(item => item.id === args.messageId ? { ...item, unread: false } : item) };
+      if (target.email === snapshot.email) snapshot = updated;
+      return updated;
+    }
     case "set_qq_mail_enabled": snapshot = { ...snapshot, revision: ++revision, enabled: Boolean(args.enabled), status: args.enabled ? "connected" : "paused" }; return snapshot;
     case "request_qq_notification_access": return "allowed";
     case "open_wechat_conversation": return canOpenChat;
@@ -73,7 +86,6 @@ mockIPC((command, payload) => {
     default: return null;
   }
 }, { shouldMockEvents: true });
-
 function Fixture() {
   // The real island observes every press/release, even outside a peek.
   useTuckPeek(false, () => {});
@@ -82,9 +94,8 @@ function Fixture() {
   const wechatReminders = useWeChatReminders(false);
   [view, setView] = useState<MessageView>(["reader", "html", "loading", "error", "auth", "mail", "disconnected"].includes(state) ? "qqMail" : ["wechat", "wechatError", "wechatPreview"].includes(state) ? "wechat" : "qq");
   const height = messagePanelHeight(view, mail.wantsTallPanel);
-  return <section className="message-fixture" data-tone={params.get("tone") === "light" ? "light" : "dark"} style={{ height }}><header className="fixture-heading">fly-island<span>消息</span></header><div className="message-panel"><MessagesPanel source={view} enabledSources={{ qq: true, wechat: true, qqMail: true }} onSourceChange={next => { mail.closeReader(); setView(next); }} onOpenMailSettings={() => calls.push({ command: "open_mail_settings", args: {} })} qqMail={mail} qqNotifications={qqNotifications} wechatReminders={wechatReminders} /></div></section>;
+  return <section className="message-fixture" data-tone={params.get("tone") === "light" ? "light" : "dark"} style={{ height }}><header className="fixture-heading">fly-island<span>消息</span></header><div className="message-panel"><MessagesPanel source={view} enabledSources={{ qq: true, wechat: true, qqMail: true }} onSourceChange={next => { mail.closeReader(); setView(next); }} onOpenSettings={() => calls.push({ command: "open_mail_settings", args: {} })} qqMail={mail} qqNotifications={qqNotifications} wechatReminders={wechatReminders} /></div></section>;
 }
-
 const root = createRoot(document.getElementById("fixture")!);
 const messages: string[] = [];
 function check(condition: unknown, label: string) { if (!condition) throw new Error(label); messages.push(`PASS ${label}`); }
@@ -116,12 +127,12 @@ const deferred = () => {
   const promise = new Promise<MailContent>(done => { resolve = done; });
   return { promise, resolve };
 };
-
 try {
   await act(async () => { root.render(<StrictMode><Fixture /></StrictMode>); });
   if (params.get("run") === "1") {
-    check(view! === "qq" && document.querySelectorAll('.message-sources button').length === 7
-      && document.querySelector('.message-sources')?.textContent?.replace(/\d/g, "").startsWith("微信QQ邮箱"), "七个消息来源始终显示，微信、QQ、邮箱仍在前三位");
+    const sourceLabels = [...document.querySelectorAll<HTMLElement>(".message-source-label")].map((label) => label.textContent);
+    check(view! === "qq" && document.querySelectorAll('.message-sources button').length === 9
+      && sourceLabels.slice(0, 5).join("|") === "微信|QQ|QQ 邮箱|Gmail|其他邮箱", "九个消息来源始终显示，QQ 邮箱、Gmail 和其他邮箱各自独立");
     const sourceTab = (source: MessageView) => document.querySelector<HTMLButtonElement>(`[data-message-source="${source}"]`)!;
     const fullSourceLabel = sourceTab("wecom").querySelector<HTMLElement>(".message-source-label")!;
     check(fullSourceLabel.scrollWidth <= fullSourceLabel.clientWidth && !sourceTab("wecom").hasAttribute("title"),
@@ -182,7 +193,7 @@ try {
     const sourceStrip = document.querySelector<HTMLElement>(".message-sources")!;
     check(sourceStrip.scrollWidth <= sourceStrip.clientWidth
       && getComputedStyle(sourceTab("wechat").querySelector(".message-source-label")!).visibility === "visible"
-      && getComputedStyle(sourceTab("qq").querySelector(".message-source-label")!).visibility === "hidden", "窄面板保留七个入口和选中的来源名称");
+      && getComputedStyle(sourceTab("qq").querySelector(".message-source-label")!).visibility === "hidden", "窄面板保留九个入口和选中的来源名称");
     for (const scale of [0.85, 1, 1.2]) {
       fixture.style.transform = `scale(${scale})`;
       const surface = preview!.querySelector<HTMLElement>('.message-card__surface')!;
@@ -205,7 +216,7 @@ try {
     await click("QQ 通知");
     check(view! === "qq" && document.querySelector('[aria-label="QQ 最近通知"]'), "切回 QQ 显示自己的通知列表");
     checkCards();
-    await click("邮箱");
+    await click("QQ 邮箱");
     check(!calls.some(call => call.command === "copy_mail_otp"), "初次加载带验证码的旧列表不会自动复制");
     if (MAIL_OTP_ENABLED) {
       const otp = document.querySelector<HTMLButtonElement>(".qq-mail-item__otp .mail-otp-code")!;
@@ -235,8 +246,7 @@ try {
     await act(async () => { pending.resolve({ id: "7:20", attachments: [], contentType: "text/html", content: '<h2>下周安排</h2><p>保留正文</p><script>window.readerPwned=true</script><img src="https://tracking.example.com/pixel" onerror="alert(1)"><iframe src="https://tracking.example.com/"></iframe><form><input></form><style>body{display:none}</style><a href="javascript:alert(1)">危险链接</a><a href="https://example.com/report">查看周报</a><table><tr><td>会议</td><td>周二</td></tr></table>' }); await pending.promise; });
     const body = document.querySelector(".qq-mail-body")!;
     check(body.textContent?.includes("保留正文") && !body.querySelector("script,iframe,form,input,style,svg"), "HTML 正文保留排版并去除脚本和嵌入内容");
-    const remoteImage = body.querySelector("img");
-    check(remoteImage?.getAttribute("src") === "https://tracking.example.com/pixel" && remoteImage.getAttribute("referrerpolicy") === "no-referrer" && !remoteImage.hasAttribute("onerror"), "远程图片直接显示，但禁止外发 referrer 并剔除事件属性");
+    check(!body.querySelector("img"), "阅读邮件不会插入远程像素");
     const readerActions = document.querySelector(".qq-mail-reader__actions");
     check(!document.querySelector(".qq-mail-remote") && !document.querySelector('.qq-panel__header [aria-label="远程图片"]') && readerActions?.textContent?.includes("在网页打开"), "阅读页没有远程图片开关，右上动作在同一组里");
     check(!body.querySelector('a[href^="javascript"]'), "邮件不能执行危险链接");
@@ -251,7 +261,7 @@ try {
     check(view! === "qqMail" && !mail!.selectedMail && document.querySelector<HTMLDivElement>('.qq-mail-list')!.scrollTop === scrollBefore, "返回邮箱列表并保留滚动位置");
     check((document.activeElement as HTMLElement)?.dataset.mailId === "7:20", "返回列表时恢复原邮件的键盘焦点");
 
-    await click("邮箱");
+    await click("QQ 邮箱");
     readBehavior = async id => ({ id, attachments: [], contentType: "text/plain", content: '<img src=x onerror=alert(1)>\n纯文本邮件' });
     await click("阅读邮件：项目周报与下周安排，未读");
     check(document.querySelector(".qq-mail-body--text")?.textContent?.includes("<img") && !document.querySelector(".qq-mail-body img"), "纯文本邮件按文字显示，不解释为 HTML");
@@ -365,15 +375,14 @@ try {
     check(!mail!.selectedMail && !mail!.content && !document.body.textContent?.includes("断开后的敏感正文"), "断开连接后清空正文并忽略在途结果");
     const sanitized = sanitizeMailHtml('<svg><a href="javascript:alert(1)">x</a></svg><p style="background:url(https://tracking.example.com)">safe</p><img src="https://cdn.example.com/a.png" onerror="alert(1)" width="40"><table><tr><td colspan="2">x</td></tr></table><img src="cid:inline@example"><img src="data:image/png;base64,iVBORw0KGgo=">');
     check(!/style=|javascript:|<svg/i.test(sanitized), "清理器剔除脚本、SVG 与内联样式");
-    check(/src="https:\/\/cdn\.example\.com\/a\.png"/.test(sanitized) && /referrerpolicy="no-referrer"/.test(sanitized), "远程图片直接显示并禁止外发 referrer");
-    check(/width="40"/.test(sanitized) && /colspan="2"/.test(sanitized), "图片宽度和表格跨列属性保留");
-    check(!/cid:|onerror/i.test(sanitized), "cid 引用和事件属性不会被保留");
-    check(/src="data:image\/png;base64,iVBORw0KGgo="/.test(sanitized), "内嵌图片的 data URI 保留");
-    const sized = sanitizeMailHtml('<img src="//cdn.example.com/icon.png" style="width: 24px; height:24.4px; position:fixed"><img src="http://cdn.example.com/b.png" style="width:100%">');
-    check(/src="https:\/\/cdn\.example\.com\/icon\.png"/.test(sanitized + sized) && /width="24"/.test(sized) && /height="24"/.test(sized) && /width="100%"/.test(sized) && /src="http:\/\/cdn\.example\.com\/b\.png"/.test(sized) && !/style=|fixed/.test(sized),
-      "内联样式里的图片宽高抄成属性，协议相对地址补成 https，http 图片保留");
+    check(!sanitized.includes("cdn.example.com") && /colspan="2"/.test(sanitized), "剔除远程图片地址并保留表格跨列属性");
+    check(!/cid:|onerror/i.test(sanitized) && /src="data:image\/png;base64,iVBORw0KGgo="/.test(sanitized), "只保留内嵌图片的 data URI");
+    await checkMailRemoteImages(check);
     const tables = sanitizeMailHtml('<table><thead><tr><th>项目</th><th>进度</th></tr></thead><tbody><tr><td>前端</td><td>80%</td></tr></tbody></table><table><tr><td>图表</td></tr><tr><td>布局</td><td>格</td></tr></table>');
     check(tables.split('data-mail-table="data"').length === 2 && /<table data-mail-table="data">/.test(tables), "只有首行表头的数据表保留网格，图表与布局表不画灰格子");
+    await checkAllInbox({ mail: mail!, getMail: () => mail!, snapshot, gmailFixtures, calls, setSnapshot: (next) => { snapshot = next; },
+      nextRevision: () => ++revision, setReadBehavior: (next) => { readBehavior = next; },
+      setRefreshBehavior: (next) => { refreshBehavior = next; }, check, click });
     document.documentElement.dataset.testResult = "passed";
   } else if (["reader", "html", "loading", "error"].includes(state)) {
     if (state === "loading") readBehavior = () => new Promise(() => {});

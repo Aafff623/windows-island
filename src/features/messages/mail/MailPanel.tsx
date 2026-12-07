@@ -1,22 +1,23 @@
 import { useTranslation } from "../../../i18n";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowUpRight, CheckCheck, Flag, KeyRound, LoaderCircle, MailCheck, Power, RefreshCw, Settings2 } from "lucide-react";
-import DOMPurify from "dompurify";
+import createDOMPurify from "dompurify";
 import { MessageSourceIcon } from "../MessageSourceIcon";
-import type { MailMessage } from "./api";
+import { MessageSourceActions } from "../MessageSourceActions";
+import type { MailMessage, MailSnapshot } from "./api";
 import { MailAccountTabs } from "./MailAccountTabs";
 import { MailAttachments } from "./MailAttachments";
 import { MailOtpCode } from "./MailOtpCode";
 import { MailTriageBar } from "./MailTriageBar";
 import { groupMail, type MailRange } from "./mailTriage";
+import { ALL_MAIL_ACCOUNTS, canRefreshMailbox } from "./mailAccounts";
+import { mailProvider, maskMailbox, type MailProvider } from "./mailDomain";
 import { MAIL_OTP_ENABLED } from "../../releaseFlags.ts";
 import "./MailPanel.css";
-import type { MailController } from "./useMail";
+import { EMPTY_MAIL_SNAPSHOT, type MailController } from "./useMail";
 
-// 图片和网页邮箱一样直接显示：https / http 远程图（发件人 CDN）和 data:image/* 内嵌图（cid 已由原生端换成
-// data URI）。统一关闭 referrer 并延迟加载，不把当前页地址带给发件人。
-// 内联样式整体不保留（会带进定位、背景追踪图等），只把图片自己的宽高抄成属性，否则写在 style 里的
-// 24px 小图标会按原图尺寸铺满正文。
+const mailPurifier = createDOMPurify();
+const LOCAL_IMAGE = /^data:image\/(?:png|jpe?g|gif|webp|bmp|avif|x-icon|vnd\.microsoft\.icon);base64,[a-z0-9+/]+={0,2}$/i;
 const CSS_LENGTH = /^\s*(\d+(?:\.\d+)?)(px|%)?\s*$/i;
 function styleLength(style: string, property: "width" | "height") {
   const match = new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;!]+)`, "i").exec(style);
@@ -24,28 +25,6 @@ function styleLength(style: string, property: "width" | "height") {
   if (!length) return null;
   return length[2] === "%" ? `${length[1]}%` : String(Math.round(Number(length[1])));
 }
-DOMPurify.addHook("uponSanitizeElement", (node) => {
-  if (node.nodeName !== "IMG" || !(node instanceof Element)) return;
-  const src = node.getAttribute("src");
-  // 协议相对地址（//cdn...）过不了地址白名单，补成 https
-  if (src?.startsWith("//")) node.setAttribute("src", `https:${src}`);
-  const style = node.getAttribute("style");
-  if (!style) return;
-  for (const property of ["width", "height"] as const) {
-    const length = styleLength(style, property);
-    if (length !== null) node.setAttribute(property, length);
-  }
-});
-DOMPurify.addHook("afterSanitizeAttributes", (node) => {
-  if (node.nodeName !== "IMG") return;
-  const src = node.getAttribute("src");
-  // 没有可用地址的图片（cid 未内联、不认识的协议）直接去掉，避免留下裂图占位
-  if (!src) { node.remove(); return; }
-  node.setAttribute("loading", "lazy");
-  node.setAttribute("decoding", "async");
-  node.setAttribute("referrerpolicy", "no-referrer");
-});
-
 // 只有「多行多列、首行是表头」的表才算数据表，图表和布局表不再画满屏灰格子。
 function markDataTables(html: string) {
   const template = document.createElement("template");
@@ -61,16 +40,33 @@ function markDataTables(html: string) {
 }
 
 export function sanitizeMailHtml(content: string) {
-  return markDataTables(DOMPurify.sanitize(content, {
+  const inert = document.createElement("template");
+  const body = inert.content.appendChild(document.createElement("div"));
+  body.innerHTML = content;
+  for (const image of body.querySelectorAll("img")) {
+    if (!LOCAL_IMAGE.test(image.getAttribute("src") ?? "")) {
+      image.remove();
+      continue;
+    }
+    const style = image.getAttribute("style") ?? "";
+    for (const property of ["width", "height"] as const) {
+      const length = styleLength(style, property);
+      if (length !== null) image.setAttribute(property, length);
+    }
+  }
+  mailPurifier.sanitize(body, {
+    IN_PLACE: true,
     ALLOWED_TAGS: ["p", "br", "div", "span", "h1", "h2", "h3", "h4", "strong", "b", "em", "i", "u", "s", "blockquote", "pre", "code", "ul", "ol", "li", "table", "thead", "tbody", "tfoot", "tr", "th", "td", "a", "hr", "img"],
     ALLOWED_ATTR: ["href", "title", "colspan", "rowspan", "src", "alt", "width", "height"],
+    FORBID_TAGS: ["template"],
     ALLOWED_URI_REGEXP: /^(?:https?:|data:image\/)/i,
     // 自定义地址白名单会套用到所有非"地址安全"的属性上：不登记的话 width="24"、colspan="2" 这些数字
     // 都过不了白名单被删掉，图片只能按原图尺寸铺开。
     ADD_URI_SAFE_ATTR: ["width", "height", "colspan", "rowspan"],
     ALLOW_DATA_ATTR: false,
     ALLOW_ARIA_ATTR: false,
-  }));
+  });
+  return markDataTables(body.innerHTML);
 }
 
 export { useMail } from "./useMail";
@@ -80,7 +76,53 @@ function formatMailTime(time: number, locale: string) {
   return new Date(time).toLocaleString(locale, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettings }: {
+export function MailSourcePanel({ source, controller, navigation, onOpenSettings }: {
+  source: MailProvider;
+  controller: MailController;
+  navigation: ReactNode;
+  onOpenSettings?: () => void;
+}) {
+  const mailboxes = useMemo(() => controller.mailboxes.filter((mailbox) => mailbox.email && mailProvider(mailbox.email) === source), [controller.mailboxes, source]);
+  const allSelected = controller.snapshot.email === ALL_MAIL_ACCOUNTS && mailboxes.length > 1;
+  const allSnapshot = useMemo<MailSnapshot>(() => ({
+    revision: 0,
+    email: ALL_MAIL_ACCOUNTS,
+    configured: mailboxes.some((mailbox) => mailbox.configured),
+    enabled: mailboxes.some((mailbox) => mailbox.enabled),
+    syncing: mailboxes.some((mailbox) => mailbox.syncing),
+    status: mailboxes.some((mailbox) => mailbox.status === "connected") ? "connected"
+      : mailboxes.find((mailbox) => mailbox.status === "authRequired")?.status
+        ?? mailboxes.find((mailbox) => mailbox.status === "error")?.status
+        ?? mailboxes[0]?.status ?? "disconnected",
+    unreadCount: mailboxes.reduce((total, mailbox) => total + (mailbox.enabled ? mailbox.unreadCount ?? 0 : 0), 0),
+    items: mailboxes.flatMap((mailbox) => mailbox.items.map((item) => ({ ...item, account: mailbox.email ?? undefined }))),
+    lastSyncedAt: mailboxes.reduce<number | null>((latest, mailbox) => mailbox.lastSyncedAt === null ? latest : Math.max(latest ?? 0, mailbox.lastSyncedAt), null),
+    error: mailboxes.find((mailbox) => mailbox.error)?.error ?? null,
+  }), [mailboxes]);
+  const selected = allSelected ? allSnapshot : mailboxes.find((mailbox) => mailbox.email === controller.snapshot.email) ?? mailboxes[0] ?? EMPTY_MAIL_SNAPSHOT;
+  const { selectMailbox, snapshot: controllerSnapshot } = controller;
+  useEffect(() => {
+    if (!allSelected && selected.email && controllerSnapshot.email !== selected.email) selectMailbox(selected.email);
+  }, [allSelected, controllerSnapshot.email, selectMailbox, selected.email]);
+  const providerController = useMemo(() => ({
+    ...controller,
+    mailboxes,
+    snapshot: selected,
+    allSelected,
+    recentUnreadTotal: mailboxes.reduce((total, mailbox) => total + controller.recentUnread(mailbox), 0),
+    setEnabled: (enabled: boolean) => selected.email ? controller.mailboxSetEnabled(selected.email, enabled) : Promise.resolve(false),
+    refresh: () => allSelected
+      ? Promise.all(mailboxes.filter(canRefreshMailbox).map((mailbox) => controller.mailboxRefresh(mailbox.email)))
+        .then((results) => results.length > 0 && results.every(Boolean))
+      : selected.email ? controller.mailboxRefresh(selected.email) : Promise.resolve(false),
+    openMail: () => controller.openMailFor(selected.email),
+    readMail: (message: MailMessage, account?: string | null) => controller.readMail(message, account ?? selected.email),
+  }), [allSelected, controller, mailboxes, selected]);
+  return <MailPanel source={source} controller={providerController} navigation={navigation} onOpenSettings={onOpenSettings} />;
+}
+
+export function MailPanel({ source = "qqMail", controller, navigation, onRead, onBack, onOpenSettings }: {
+  source?: MailProvider;
   controller: MailController;
   navigation: ReactNode;
   /** Opens the mail settings page, where mailboxes are added and re-authorized. */
@@ -89,6 +131,7 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
   onBack?: () => void;
 }) {
   const { snapshot, mailboxes, busy, actionError, setEnabled, refresh, openMail, selectMailbox, markAllRead } = controller;
+  const allSelected = snapshot.email === ALL_MAIL_ACCOUNTS;
   const t = useTranslation();
   const [range, setRange] = useState<MailRange>("week");
   const [showPromotions, setShowPromotions] = useState(false);
@@ -96,26 +139,32 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
   const listRef = useRef<HTMLDivElement>(null);
   const listScroll = useRef(0);
   const returnFocus = useRef<string | null>(null);
+  const mailButtons = useRef(new Map<string, HTMLButtonElement>());
   const { selectedMail, content, reading, readError, readMail, closeReader, openLink, readerAccount, markRead } = controller;
   // The open mail as listed now, so the button goes once it is marked read here or elsewhere.
   const readerStillUnread = Boolean(selectedMail && mailboxes.find((mailbox) => mailbox.email === readerAccount)?.items.find((item) => item.id === selectedMail.id)?.unread);
   const html = useMemo(() => content?.contentType === "text/html" ? sanitizeMailHtml(content.content) : "", [content]);
   // React rewrites innerHTML when this prop object changes, even if the string is unchanged.
   // A global pointerup updates the island; keep the selected text nodes alive through it.
-  const bodyHtml = useMemo(() => ({ __html: html || DOMPurify.sanitize(`<p>${t.mail.emptyHtml}</p>`) }), [html, t.mail.emptyHtml]);
+  const bodyHtml = useMemo(() => ({ __html: html }), [html]);
   const selectedMailId = selectedMail?.id;
   const readerRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const groups = groupMail(snapshot.items, range, Date.now(), (item) => controller.triage.priorityFor(snapshot.email, item));
+  const groups = groupMail(snapshot.items, range, Date.now(), (item) => controller.triage.priorityFor(item.account ?? snapshot.email, item));
   const { promotion, ...datedGroups } = groups;
   const groupKeys = ["important", "today", "yesterday", "week", "older", "undated"] as const;
   const visibleItems = [...Object.values(datedGroups).flat(), ...(showPromotions ? promotion : [])];
-  const displayItem = (item: MailMessage) => {
-    const important = controller.triage.priorityFor(snapshot.email, item) === "important";
+  const displayItem = (item: MailMessage, account?: string | null) => {
+    const owner = account ?? item.account ?? snapshot.email;
+    const messageKey = `${owner ?? ""}:${item.id}`;
+    const important = controller.triage.priorityFor(owner, item) === "important";
     return (
-      <article className={`qq-panel__item qq-mail-item${item.unread ? " qq-mail-item--unread" : ""}${important ? " qq-mail-item--important" : ""}`} key={item.id} role="listitem">
-        <button type="button" data-mail-id={item.id} onClick={() => { if (onRead) onRead(item); else void readMail(item); }} aria-label={t.mail.readMessage(item.subject, item.unread)}>
-          <div className="qq-panel__item-heading"><strong>{item.unread && <span className="qq-mail-unread-dot" aria-hidden="true" />}{important && <Flag size={12} aria-label={t.mail.triage.groups.important} />}<span>{item.sender}</span></strong>{item.receivedAt !== null && <time dateTime={new Date(item.receivedAt).toISOString()}>{formatMailTime(item.receivedAt, t.localeTag)}</time>}</div>
+      <article className={`qq-panel__item qq-mail-item${item.unread ? " qq-mail-item--unread" : ""}${important ? " qq-mail-item--important" : ""}`} key={messageKey} role="listitem">
+        <button type="button" data-mail-id={item.id} ref={(button) => {
+          if (button) mailButtons.current.set(messageKey, button);
+          else mailButtons.current.delete(messageKey);
+        }} onClick={() => { if (onRead) onRead(item); else void readMail(item, owner); }} aria-label={t.mail.readMessage(item.subject, item.unread)}>
+          <div className="qq-panel__item-heading"><strong>{item.unread && <span className="qq-mail-unread-dot" aria-hidden="true" />}{important && <Flag size={12} aria-label={t.mail.triage.groups.important} />}<span>{item.sender}</span></strong>{allSelected && owner && <span className="qq-mail-item__account">{maskMailbox(owner)}</span>}{item.receivedAt !== null && <time dateTime={new Date(item.receivedAt).toISOString()}>{formatMailTime(item.receivedAt, t.localeTag)}</time>}</div>
           <p>{item.subject}</p>
         </button>
         {MAIL_OTP_ENABLED && item.otpCode && <div className="qq-mail-item__otp"><MailOtpCode code={item.otpCode}
@@ -138,11 +187,11 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
     if (!selectedMailId && listRef.current) {
       listRef.current.scrollTop = listScroll.current;
       if (returnFocus.current) {
-        Array.from(listRef.current.querySelectorAll<HTMLButtonElement>("button[data-mail-id]")).find(button => button.dataset.mailId === returnFocus.current)?.focus({ preventScroll: true });
+        mailButtons.current.get(returnFocus.current)?.focus({ preventScroll: true });
         returnFocus.current = null;
       }
     }
-    if (selectedMailId && readerRef.current) { returnFocus.current = selectedMailId; readerRef.current.scrollTop = 0; readerRef.current.focus(); }
+    if (selectedMailId && readerRef.current) { returnFocus.current = `${readerAccount ?? ""}:${selectedMailId}`; readerRef.current.scrollTop = 0; readerRef.current.focus(); }
   }, [selectedMailId, readerAccount]);
 
 
@@ -168,7 +217,7 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
               event.preventDefault();
               if (window.getSelection()?.toString()) return;
               if (link.getAttribute("href")) void openLink(link.getAttribute("href")!);
-            }} dangerouslySetInnerHTML={bodyHtml} />
+            }}>{html ? <div dangerouslySetInnerHTML={bodyHtml} /> : <p>{t.mail.emptyHtml}</p>}</div>
           : <div className="qq-mail-body qq-mail-body--text">{content?.content || t.mail.emptyText}</div>}
       </div>
       {content && readerAccount ? <MailAttachments key={content.id} account={readerAccount} messageId={content.id} attachments={content.attachments ?? []} /> : null}
@@ -177,19 +226,19 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
   );
 
   return (
-    <section className="qq-panel qq-mail-panel" aria-label={t.messages.qqMail}>
+    <section className="qq-panel qq-mail-panel" aria-label={t.messages.sourceLabels[source]}>
       <header className="qq-panel__header">
         {navigation}
         <div className="qq-panel__toolbar">
-          <button className="icon-button" type="button" aria-label={t.mail.triage.markVisibleRead} title={t.mail.triage.markVisibleRead}
-            disabled={busy || !visibleItems.some((item) => item.unread)} onClick={() => void markAllRead(visibleItems)}><CheckCheck size={16} strokeWidth={1.5} absoluteStrokeWidth /></button>
-          {snapshot.configured && <button className="icon-button message-receiver-toggle" type="button" role="switch" aria-checked={snapshot.enabled} aria-label={t.mail.receive} disabled={busy || snapshot.status === "authRequired"} onClick={() => void setEnabled(!snapshot.enabled)}><Power size={15} strokeWidth={1.8} /></button>}
-          <button className="icon-button" type="button" aria-label={t.mail.openLabel} onClick={() => void openMail()}><ArrowUpRight size={16} strokeWidth={1.8} /></button>
-          {snapshot.configured && <button className="icon-button" type="button" aria-label={t.mail.refreshLabel} disabled={busy || snapshot.syncing || !snapshot.enabled || snapshot.status === "authRequired"} onClick={() => void refresh()}><RefreshCw size={16} strokeWidth={1.8} className={snapshot.syncing ? "qq-mail-spinning" : undefined} /></button>}
+          {!allSelected && <button className="icon-button" type="button" aria-label={t.mail.triage.markVisibleRead} title={t.mail.triage.markVisibleRead}
+            disabled={busy || !visibleItems.some((item) => item.unread)} onClick={() => void markAllRead(visibleItems)}><CheckCheck size={16} strokeWidth={1.5} absoluteStrokeWidth /></button>}
+          {!allSelected && snapshot.configured && <button className="icon-button message-receiver-toggle" type="button" role="switch" aria-checked={snapshot.enabled} aria-label={t.mail.receive} disabled={busy || snapshot.status === "authRequired"} onClick={() => void setEnabled(!snapshot.enabled)}><Power size={15} strokeWidth={1.8} /></button>}
+          {!allSelected && <button className="icon-button" type="button" aria-label={t.mail.openLabel} onClick={() => void openMail()}><ArrowUpRight size={16} strokeWidth={1.8} /></button>}
+          {snapshot.configured && <button className="icon-button" type="button" aria-label={t.mail.refreshLabel} disabled={busy || snapshot.syncing || !(allSelected ? mailboxes.some(canRefreshMailbox) : canRefreshMailbox(snapshot))} onClick={() => void refresh()}><RefreshCw size={16} strokeWidth={1.8} className={snapshot.syncing ? "qq-mail-spinning" : undefined} /></button>}
         </div>
       </header>
-      {mailboxes.length > 0 && <MailAccountTabs mailboxes={mailboxes} selected={snapshot} busy={busy} unreadCount={controller.recentUnread}
-        onSelect={(email) => { setShowPromotions(false); selectMailbox(email); }} onAdd={onOpenSettings}
+      {mailboxes.length > 0 && <MailAccountTabs mailboxes={mailboxes} selected={snapshot} busy={busy} allSelected={allSelected} allUnread={controller.recentUnreadTotal} unreadCount={controller.recentUnread}
+        onSelect={(email) => { setShowPromotions(false); selectMailbox(email); }} onSelectAll={() => { setShowPromotions(false); selectMailbox(ALL_MAIL_ACCOUNTS); }} onAdd={onOpenSettings}
         controls={snapshot.status !== "authRequired" && <MailTriageBar range={range} triage={controller.triage} onRange={(value) => {
           setRange(value);
           setShowPromotions(false);
@@ -198,7 +247,7 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
       {error && <p className="qq-panel__error" role="alert">{error}</p>}
       {mailboxes.length === 0 ? (
         <div className="qq-panel__empty qq-mail-setup" role="status">
-          <span className="message-empty-icon">{busy ? <LoaderCircle size={26} strokeWidth={1.5} className="qq-mail-spinning" /> : <MessageSourceIcon source="qqMail" size={28} />}</span>
+          <span className="message-empty-icon">{busy ? <LoaderCircle size={26} strokeWidth={1.5} className="qq-mail-spinning" /> : <MessageSourceIcon source={source} size={28} />}</span>
           <span>{busy ? t.common.connecting : t.mail.noMailbox}</span>
           {!busy && onOpenSettings && <button className="message-action" type="button" onClick={onOpenSettings}><Settings2 size={14} strokeWidth={1.8} />{t.mail.addInSettings}</button>}
         </div>
@@ -212,18 +261,19 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
           <div className="qq-panel__list qq-mail-list" ref={listRef} onScroll={(event) => { listScroll.current = event.currentTarget.scrollTop; }}
             aria-label={t.mail.inbox} aria-busy={snapshot.syncing}>
             {visibleItems.length === 0 && promotion.length === 0 && <div className="qq-panel__empty" role="status">
-              <span className="message-empty-icon">{snapshot.syncing ? <LoaderCircle size={26} strokeWidth={1.5} className="qq-mail-spinning" /> : <MessageSourceIcon source="qqMail" size={28} />}</span>
+              <span className="message-empty-icon">{snapshot.syncing ? <LoaderCircle size={26} strokeWidth={1.5} className="qq-mail-spinning" /> : <MessageSourceIcon source={source} size={28} />}</span>
               <span>{snapshot.syncing ? t.mail.syncing : t.mail.empty}</span>
+              {!snapshot.syncing && <MessageSourceActions onOpen={() => void openMail()} onConfigure={onOpenSettings} />}
             </div>}
             {groupKeys.map((group) => datedGroups[group].length > 0 && <section className="qq-mail-group" key={group}>
               <h3>{t.mail.triage.groups[group]}</h3>
-              <div role="list" aria-label={t.mail.triage.groups[group]}>{datedGroups[group].map(displayItem)}</div>
+              <div role="list" aria-label={t.mail.triage.groups[group]}>{datedGroups[group].map((item) => displayItem(item, item.account ?? snapshot.email))}</div>
             </section>)}
             {promotion.length > 0 && <section className="qq-mail-group qq-mail-group--promotion">
               <button className="message-action" type="button" aria-expanded={showPromotions} onClick={() => setShowPromotions(!showPromotions)}>
                 {t.mail.triage.promotions(promotion.length)}
               </button>
-              {showPromotions && <div role="list" aria-label={t.mail.triage.groups.promotion}>{promotion.map(displayItem)}</div>}
+              {showPromotions && <div role="list" aria-label={t.mail.triage.groups.promotion}>{promotion.map((item) => displayItem(item, item.account ?? snapshot.email))}</div>}
             </section>}
           </div>
       )}

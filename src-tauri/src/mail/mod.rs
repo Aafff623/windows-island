@@ -23,7 +23,7 @@ use tauri::AppHandle;
 
 use content::parse_message_id;
 
-use credentials::{delete_secret, normalize_email, read_secret, resolve_host};
+use credentials::{authorization_secret, delete_secret, normalize_email, read_secret, resolve_host};
 use service::{MailService, Work};
 
 const EVENT: &str = "qq-mail-changed";
@@ -137,10 +137,7 @@ pub async fn connect_qq_mail(
 ) -> Result<MailSnapshot, String> {
     let email = normalize_email(&email)?;
     let host = resolve_host(&email, host.as_deref())?;
-    let secret = authorization_code.trim().to_string();
-    if secret.is_empty() || secret.len() > 256 || secret.chars().any(char::is_control) {
-        return Err("请输入邮箱设置中生成的授权码。".into());
-    }
+    let secret = authorization_secret(&email, &authorization_code)?;
     let service = accounts::find_or_start(&email, &host)?;
     let (generation, snapshot) = {
         let mut state = service.lock()?;

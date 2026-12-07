@@ -15,7 +15,7 @@ export type SourceQueueEntry = {
 
 /** The live sources, without the retired plugin-market placeholder. */
 export const LIVE_SOURCES: readonly MessageSource[] = [
-  "wechat", "qq", "qqMail", "telegram", "dingtalk", "feishu", "wecom",
+  "wechat", "qq", "qqMail", "gmail", "mail", "telegram", "dingtalk", "feishu", "wecom",
 ];
 
 export function isLiveSource(source: MessageSource): boolean {

@@ -10,7 +10,7 @@ display: flex;
 .mail-settings__account {
 min-width: 0;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-lg);
   padding: 10px 0;
@@ -91,6 +91,13 @@ width: 100%;
 
 .mail-settings__row input:focus {
 border-color: var(--color-focus-ring);
+}
+
+.mail-settings__hint {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .mail-settings__row input:disabled {

@@ -9,6 +9,7 @@ import { latestMessagePreview, type MessagePreview } from "../../features/messag
 import type { QQNotificationsController } from "../../features/messages/qq-notifications/QQNotifications";
 import type { WeChatRemindersController } from "../../features/messages/wechat/WeChatReminders";
 import type { MailController } from "../../features/messages/mail/MailPanel";
+import { mailProvider } from "../../features/messages/mail/mailDomain";
 import type { IslandSettings } from "../../features/appearance/types";
 import type { IslandMode } from "./types";
 import { canPreviewNotice, previewSecondsFor } from "./noticeRules";
@@ -57,7 +58,7 @@ export function useLatestPreview(
     pluginPreview,
     officePreview,
     telegramPreview,
-    qqMail.preview ? { source: "qqMail", title: qqMail.preview.sender, body: qqMail.preview.subject, detail: qqMail.previewContent,
+    qqMail.preview ? { source: mailProvider(qqMail.previewAccount), title: qqMail.preview.sender, body: qqMail.preview.subject, detail: qqMail.previewContent,
       detailLoading: qqMail.previewContentLoading, detailError: qqMail.previewContentError,
       otpCode: qqMail.preview.otpCode, receivedAt: qqMail.previewReceivedAt ?? 0 } : null,
   ], latestPreviewAt);

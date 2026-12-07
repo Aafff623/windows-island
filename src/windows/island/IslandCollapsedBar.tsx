@@ -8,6 +8,8 @@ import type { AgentVisualState } from "../../features/agent-status/status";
 import type { CollapsedItem, CollapsedSlot } from "../../features/appearance/types";
 import { CollapsedMessageContent } from "../../features/messages/CollapsedMessageContent";
 import { MessageSourceIcon } from "../../features/messages/MessageSourceIcon";
+import { isMailSource } from "../../features/messages/messagePreview";
+import { mailProvider } from "../../features/messages/mail/mailDomain";
 import { MessageNoticeReader } from "../../features/messages/MessageNoticeReader";
 // After CollapsedMessageContent, matching the original stylesheet order.
 import { isOfficeSource, messagePreviewText, type MessagePreview, type MessageSource } from "../../features/messages/messagePreview";
@@ -134,8 +136,8 @@ export function IslandCollapsedBar({
       void openOfficeClient(source).catch(() => onOpenMessages(source));
       return;
     }
-    if (source === "qqMail" && qqMail.preview) {
-      onOpenMessages("qqMail");
+    if (isMailSource(source) && qqMail.preview) {
+      onOpenMessages(source);
       void qqMail.readMail(qqMail.preview, qqMail.previewAccount);
       return;
     }
@@ -236,13 +238,13 @@ export function IslandCollapsedBar({
             </>}
           </CollapsedMessageContent>
         </button>
-        {!isExpanded && !isTucked && preview?.source === "qqMail" && preview.otpCode && <MailOtpCode
+        {!isExpanded && !isTucked && preview && isMailSource(preview.source) && preview.otpCode && <MailOtpCode
           key={preview.otpCode} code={preview.otpCode} copied={qqMail.copiedOtp === preview.otpCode} onCopy={qqMail.copyOtp} />}
       </div>
     ),
     mail: qqMail.preview !== null && (
-      <button className="island-message-button island-message-button--compact qq-mail-badge" type="button" aria-label={t.messages.newMailLabel} onClick={() => onOpenMessages("qqMail")}>
-        <MessageSourceIcon source="qqMail" size={16} />
+      <button className="island-message-button island-message-button--compact qq-mail-badge" type="button" aria-label={t.messages.newMailLabel} onClick={() => onOpenMessages(mailProvider(qqMail.previewAccount))}>
+        <MessageSourceIcon source="mail" size={16} />
         <span className="island-message-button__dot" aria-hidden="true" />
       </button>
       ),
