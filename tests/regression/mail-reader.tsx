@@ -17,7 +17,6 @@ import { hasIslandSelection } from "../../src/windows/island/useHoverFocus";
 import { shouldPreventContextMenu } from "../../src/lib/contextMenu";
 import { checkAllInbox } from "./mailAllInbox";
 import { checkMailRemoteImages } from "./mailRemoteImages";
-
 Object.assign(globalThis, { isTauri: true, IS_REACT_ACT_ENVIRONMENT: true });
 const params = new URLSearchParams(location.search);
 const state = params.get("state") ?? "qq";
@@ -131,8 +130,9 @@ const deferred = () => {
 try {
   await act(async () => { root.render(<StrictMode><Fixture /></StrictMode>); });
   if (params.get("run") === "1") {
-    check(view! === "qq" && document.querySelectorAll('.message-sources button').length === 7
-      && document.querySelector('.message-sources')?.textContent?.replace(/\d/g, "").startsWith("微信QQ邮箱"), "七个消息来源始终显示，微信、QQ、邮箱仍在前三位");
+    const sourceLabels = [...document.querySelectorAll<HTMLElement>(".message-source-label")].map((label) => label.textContent);
+    check(view! === "qq" && document.querySelectorAll('.message-sources button').length === 9
+      && sourceLabels.slice(0, 5).join("|") === "微信|QQ|QQ 邮箱|Gmail|其他邮箱", "九个消息来源始终显示，QQ 邮箱、Gmail 和其他邮箱各自独立");
     const sourceTab = (source: MessageView) => document.querySelector<HTMLButtonElement>(`[data-message-source="${source}"]`)!;
     const fullSourceLabel = sourceTab("wecom").querySelector<HTMLElement>(".message-source-label")!;
     check(fullSourceLabel.scrollWidth <= fullSourceLabel.clientWidth && !sourceTab("wecom").hasAttribute("title"),
@@ -193,7 +193,7 @@ try {
     const sourceStrip = document.querySelector<HTMLElement>(".message-sources")!;
     check(sourceStrip.scrollWidth <= sourceStrip.clientWidth
       && getComputedStyle(sourceTab("wechat").querySelector(".message-source-label")!).visibility === "visible"
-      && getComputedStyle(sourceTab("qq").querySelector(".message-source-label")!).visibility === "hidden", "窄面板保留七个入口和选中的来源名称");
+      && getComputedStyle(sourceTab("qq").querySelector(".message-source-label")!).visibility === "hidden", "窄面板保留九个入口和选中的来源名称");
     for (const scale of [0.85, 1, 1.2]) {
       fixture.style.transform = `scale(${scale})`;
       const surface = preview!.querySelector<HTMLElement>('.message-card__surface')!;
@@ -216,7 +216,7 @@ try {
     await click("QQ 通知");
     check(view! === "qq" && document.querySelector('[aria-label="QQ 最近通知"]'), "切回 QQ 显示自己的通知列表");
     checkCards();
-    await click("邮箱");
+    await click("QQ 邮箱");
     check(!calls.some(call => call.command === "copy_mail_otp"), "初次加载带验证码的旧列表不会自动复制");
     if (MAIL_OTP_ENABLED) {
       const otp = document.querySelector<HTMLButtonElement>(".qq-mail-item__otp .mail-otp-code")!;
@@ -261,7 +261,7 @@ try {
     check(view! === "qqMail" && !mail!.selectedMail && document.querySelector<HTMLDivElement>('.qq-mail-list')!.scrollTop === scrollBefore, "返回邮箱列表并保留滚动位置");
     check((document.activeElement as HTMLElement)?.dataset.mailId === "7:20", "返回列表时恢复原邮件的键盘焦点");
 
-    await click("邮箱");
+    await click("QQ 邮箱");
     readBehavior = async id => ({ id, attachments: [], contentType: "text/plain", content: '<img src=x onerror=alert(1)>\n纯文本邮件' });
     await click("阅读邮件：项目周报与下周安排，未读");
     check(document.querySelector(".qq-mail-body--text")?.textContent?.includes("<img") && !document.querySelector(".qq-mail-body img"), "纯文本邮件按文字显示，不解释为 HTML");

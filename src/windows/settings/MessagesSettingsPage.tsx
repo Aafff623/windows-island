@@ -160,7 +160,7 @@ function MailGroups({ settings, onSettingsChange }: { settings: IslandSettings; 
 
   return (
     <>
-      <SettingsGroup title={t.settings.categories.mail} icon={<MessageSourceIcon source="qqMail" />} footer={settings.mailEnabled ? <Problem error={actionError} hint={t.mail.accountsHint} /> : undefined}>
+      <SettingsGroup title={t.settings.categories.mail} icon={<MessageSourceIcon source="mail" />} footer={settings.mailEnabled ? <Problem error={actionError} hint={t.mail.accountsHint} /> : undefined}>
         <SettingsToggleRow
           title={t.settings.modules.mail}
           description={t.settings.modules.hint}

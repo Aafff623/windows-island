@@ -65,6 +65,8 @@ export function useIslandFeatures({
     wechat: wechatEnabled,
     telegram: telegramEnabled,
     qqMail: settings.mailEnabled,
+    gmail: settings.mailEnabled,
+    mail: settings.mailEnabled,
     agents: settings.agentStatusEnabled,
     translation: settings.translationEnabled && settings.translationTarget === "island",
     battery: hasBattery,

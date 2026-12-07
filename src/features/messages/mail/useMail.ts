@@ -13,7 +13,7 @@ import { useMailOtp } from "./useMailOtp";
 import { useMailPreviewContent } from "./useMailPreviewContent";
 import { ALL_MAIL_ACCOUNTS, canRefreshMailbox } from "./mailAccounts";
 
-const EMPTY_SNAPSHOT: MailSnapshot = {
+export const EMPTY_MAIL_SNAPSHOT: MailSnapshot = {
   revision: 0, email: null, configured: false, enabled: false, syncing: false,
   status: "disconnected", unreadCount: null, items: [], lastSyncedAt: null, error: null,
 };
@@ -133,7 +133,7 @@ export function useMail(canPreview: boolean, { previewSeconds = 5, autoCopyOtp =
     status: allStatus, unreadCount: allMailboxes.reduce((sum, mailbox) => sum + (mailbox.enabled ? mailbox.unreadCount ?? 0 : 0), 0),
     items: allItems, lastSyncedAt: allMailboxes.reduce<number | null>((latest, mailbox) => mailbox.lastSyncedAt === null ? latest : Math.max(latest ?? 0, mailbox.lastSyncedAt), null),
     error: allMailboxes.find((mailbox) => mailbox.error)?.error ?? null,
-  } : mailboxes.find((mailbox) => mailbox.email === selectedEmail) ?? mailboxes[0] ?? EMPTY_SNAPSHOT;
+  } : mailboxes.find((mailbox) => mailbox.email === selectedEmail) ?? mailboxes[0] ?? EMPTY_MAIL_SNAPSHOT;
   const email = snapshot.email;
   const { markingAll, markAllRead } = useMarkAllRead(email, accounts);
   const { setEnabled: setMailboxEnabled, refresh: refreshMailbox } = accounts;
@@ -155,16 +155,17 @@ export function useMail(canPreview: boolean, { previewSeconds = 5, autoCopyOtp =
     if (!allSelected) setSelectedEmail(target);
     return openInReader(target, message);
   }, [allSelected, email, openInReader]);
-  const openMail = useCallback(async () => {
+  const openMailFor = useCallback(async (target?: string | null) => {
     try {
-      await openUrl(mailWebUrl(readerAccount ?? email));
+      await openUrl(mailWebUrl(target ?? email));
       clearPreview();
       return true;
     } catch {
       setActionError(t.mail.openFailed);
       return false;
     }
-  }, [clearPreview, email, readerAccount, setActionError, t]);
+  }, [clearPreview, email, setActionError, t]);
+  const openMail = useCallback(() => openMailFor(readerAccount ?? email), [email, openMailFor, readerAccount]);
 
   const previewBox = previewWindow ? mailboxes.find((mailbox) => mailbox.email === previewWindow.email) : undefined;
   const preview = canPreview && previewWindow && previewBox?.enabled && previewBox.status === "connected"
@@ -178,7 +179,8 @@ export function useMail(canPreview: boolean, { previewSeconds = 5, autoCopyOtp =
 
   const recentUnreadTotal = mailboxes.reduce((total, mailbox) => total + recentUnread(mailbox), 0);
   return {
-    ...accounts, ...reader, snapshot, setEnabled, refresh, selectMailbox, readMail, openMail, markAllRead,
+    ...accounts, ...reader, snapshot, setEnabled, refresh, selectMailbox, readMail, openMail, openMailFor, markAllRead,
+    mailboxSetEnabled: setMailboxEnabled, mailboxRefresh: refreshMailbox,
     copyOtp, copiedOtp,
     triage, recentUnread, recentUnreadTotal,
     allSelected,

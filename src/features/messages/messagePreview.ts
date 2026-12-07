@@ -1,11 +1,16 @@
 import zhCN from "../../i18n/locales/zh-CN.ts";
 import type { Translations } from "../../i18n/types";
+import type { MailProvider } from "./mail/mailDomain.ts";
 
 export type OfficeSource = "dingtalk" | "feishu" | "wecom";
-export type MessageSource = "qq" | "wechat" | "qqMail" | "telegram" | "plugin" | OfficeSource;
+export type MessageSource = "qq" | "wechat" | "telegram" | "plugin" | MailProvider | OfficeSource;
 export const OFFICE_SOURCES: readonly OfficeSource[] = ["dingtalk", "feishu", "wecom"];
+export const MAIL_SOURCES: readonly MailProvider[] = ["qqMail", "gmail", "mail"];
 export function isOfficeSource(source: MessageSource): source is OfficeSource {
   return (OFFICE_SOURCES as readonly string[]).includes(source);
+}
+export function isMailSource(source: MessageSource): source is MailProvider {
+  return (MAIL_SOURCES as readonly string[]).includes(source);
 }
 export type MessagePreview = {
   source: MessageSource;
@@ -26,13 +31,13 @@ export const MESSAGE_SOURCE_LABELS: Record<MessageSource, string> = zhCN.message
 export function messagePreviewText(preview: MessagePreview, copy: Translations["messages"] = zhCN.messages): string {
   if (preview.source === "wechat" && !preview.title.trim()) return copy.wechatPreview;
   if (isOfficeSource(preview.source)) return copy.newMessage;
-  if (preview.source === "qqMail") return preview.otpCode
+  if (isMailSource(preview.source)) return preview.otpCode
     ? `${preview.body.trim() || copy.newMail} · ${preview.otpCode}` : preview.body.trim() || copy.newMail;
   return copy.qqPreview(preview.title.trim() || copy.sourceLabels[preview.source], preview.body.trim() || copy.newMessage);
 }
 
 export function collapsedMessageText(preview: MessagePreview, copy: Translations["messages"]) {
-  if (preview.source === "qqMail" && preview.otpCode) return preview.title.trim() || preview.body;
+  if (isMailSource(preview.source) && preview.otpCode) return preview.title.trim() || preview.body;
   const office = isOfficeSource(preview.source);
   if (office || preview.source === "qq" || (preview.source === "wechat" && preview.title)) {
     const sender = preview.title.trim() || (office ? copy.sourceLabels[preview.source] : "QQ");
@@ -47,7 +52,7 @@ export function collapsedMessageText(preview: MessagePreview, copy: Translations
  */
 export function noticeText(preview: MessagePreview, copy: Translations["messages"] = zhCN.messages): { sender: string; body: string } {
   if (preview.source === "wechat" && !preview.title.trim()) return { sender: copy.sourceLabels.wechat, body: copy.wechatPreview };
-  if (preview.source === "qqMail") return { sender: preview.title.trim() || copy.sourceLabels.qqMail,
+  if (isMailSource(preview.source)) return { sender: preview.title.trim() || copy.sourceLabels[preview.source],
     body: [preview.body.trim() || copy.newMail, preview.detail?.trim()].filter(Boolean).join("\n\n") };
   return { sender: preview.title.trim() || copy.sourceLabels[preview.source], body: preview.body.trim() || copy.newMessage };
 }

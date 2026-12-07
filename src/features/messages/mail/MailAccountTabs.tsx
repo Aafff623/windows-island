@@ -6,7 +6,7 @@ import { mailBadgeCount } from "../messagePreview";
 import { MessageSourceIcon } from "../MessageSourceIcon";
 import type { MailSnapshot } from "./api";
 import { ALL_MAIL_ACCOUNTS, MAX_MAIL_ACCOUNTS } from "./mailAccounts";
-import { maskMailbox } from "./mailDomain";
+import { mailProvider, maskMailbox } from "./mailDomain";
 import "./MailAccountTabs.css";
 
 export function MailAccountTabs({ mailboxes, selected, busy, allSelected, allUnread, onSelect, onSelectAll, onAdd, unreadCount, controls }: {
@@ -81,7 +81,7 @@ export function MailAccountTabs({ mailboxes, selected, busy, allSelected, allUnr
   const syncedToday = timestamp && getLocalDateString(timestamp) === getLocalDateString();
   const syncTime = timestamp?.toLocaleString(localeTag, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const contents = ({ email, status, label, count }: typeof ordered[number]) => <>
-    <MessageSourceIcon source="qqMail" email={email === ALL_MAIL_ACCOUNTS ? null : email} size={12} />
+    <MessageSourceIcon source={email === ALL_MAIL_ACCOUNTS ? "mail" : mailProvider(email)} size={12} />
     <span className="message-status" data-state={status} aria-hidden="true" />
     <span className="qq-mail-account__email">{label}</span>
     {count > 0 && <span className="message-source-count">{mailBadgeCount(count)}</span>}
