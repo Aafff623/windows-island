@@ -4,11 +4,13 @@ import "./SettingsDialog.css";
 /** Mount while open. Native modality keeps keyboard focus inside the dialog. */
 export function SettingsDialog({
   title,
+  className,
   children,
   actions,
   onClose,
 }: {
   title: string;
+  className?: string;
   children: ReactNode;
   actions: ReactNode;
   onClose: () => void;
@@ -31,7 +33,7 @@ export function SettingsDialog({
   return (
     <dialog
       ref={dialogRef}
-      className="settings-dialog"
+      className={className ? `settings-dialog ${className}` : "settings-dialog"}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();

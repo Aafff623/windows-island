@@ -25,6 +25,7 @@ localStorage.setItem(LOCALE_STORAGE_KEY, query.get("lang") === "en" ? "en" : "zh
 localStorage.setItem("fly-island-current-date", today);
 localStorage.setItem("fly-island-last-page", "todo");
 localStorage.setItem("fly-island-todos", JSON.stringify([{ id: "t1", title: "整理录屏素材", completed: false, createdAt: Date.now() }]));
+localStorage.setItem("fly-island-recommended-appearance-v0.0.2", JSON.stringify({ choice: "skipped" }));
 const settings = { agentStatusEnabled: false, musicEnabled: false, shelfEnabled: false, autoTuck: false, islandCornerRadius: 96,
   autoCollapseSeconds: 1, expandTrigger: "hover", carryOverIncompleteTodos: false,
   colorScheme: query.get("theme") === "light" ? "light" : "dark", expandedScale: Number(query.get("scale") ?? 1), islandFontPercent: 120 };

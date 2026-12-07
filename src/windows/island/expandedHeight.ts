@@ -122,6 +122,8 @@ export function getExpandedIslandHeight({
         : Math.max(0, todoListHeight - (TODO_GROW_START_ROWS * TODO_ROW_HEIGHT - 6))))
     : page === "authenticator"
         ? Math.min(AUTHENTICATOR_EXPANDED_ISLAND_HEIGHT, maxPanelHeight)
+    : page === "file-search"
+        ? Math.min(440, maxPanelHeight)
     : page === "translation"
         ? Math.min(TRANSLATION_EXPANDED_ISLAND_HEIGHT, maxPanelHeight)
       : page === "agents"

@@ -98,7 +98,7 @@ export function useIslandFeatures({
     lastMailSwitchRef.current = mailSwitch;
   }, [mailConfigured, mailReceiving, mailSwitch, setMailReceiving]);
 
-  const openEnabledPage = useCallback((target: IslandPage, reason?: IslandModeReason) => {
+  const openEnabledPage = useCallback((target: IslandPage, reason: IslandModeReason = "click") => {
     const next = resolveIslandPage(target, features);
     if (next) openIslandPage(next, reason);
   }, [features, openIslandPage]);

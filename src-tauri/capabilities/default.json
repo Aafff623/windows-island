@@ -21,7 +21,6 @@
     "core:window:allow-start-dragging",
     "core:window:allow-start-resize-dragging",
     "opener:default",
-    "updater:default",
     "core:window:allow-set-shadow",
     "core:window:allow-close",
     "core:window:allow-destroy",

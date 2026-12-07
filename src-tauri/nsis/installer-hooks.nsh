@@ -25,8 +25,9 @@
 !macro NSIS_HOOK_POSTINSTALL
   ; Show the requested publisher in Windows' installed-apps list.
   WriteRegStr SHCTX "${UNINSTKEY}" "Publisher" "AI Native Island"
-  ; The new registration is authoritative; remove the stale manufacturer branch.
-  DeleteRegKey HKCU "Software\${LEGACY_MANUFACTURER}"
+  DeleteRegValue SHCTX "Software\${LEGACY_MANUFACTURER}\fly-island" ""
+  DeleteRegKey /ifempty SHCTX "Software\${LEGACY_MANUFACTURER}\fly-island"
+  DeleteRegKey /ifempty SHCTX "Software\${LEGACY_MANUFACTURER}"
 !macroend
 
 ; "Delete the application data" also takes the island's AI hooks out of the Codex and

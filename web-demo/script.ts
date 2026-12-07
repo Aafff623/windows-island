@@ -20,6 +20,7 @@ export const PAGE_BUTTONS: Record<IslandPage, string> = {
   offWorkCountdown: ".dot-button--offWorkCountdown",
   history: ".dot-button--history",
   settings: ".island-settings-button",
+  "file-search": ".dot-button--file-search",
 };
 
 export type Segment = { page: IslandPage; run: (actor: Actor, data: DemoContent) => Promise<void> };

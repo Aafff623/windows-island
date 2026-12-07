@@ -7,23 +7,50 @@
 use std::{sync::Mutex, time::Duration};
 
 use serde::Serialize;
-use tauri::{ipc::Channel, AppHandle, Url};
-use tauri_plugin_updater::{Update, UpdaterExt};
+use tauri::{ipc::Channel, AppHandle, Url, WebviewWindow};
+use tauri_plugin_updater::{Error, Update, UpdaterExt};
+use tokio_util::sync::CancellationToken;
 
 const STABLE_MANIFEST: &str = "releases/latest/download/latest.json";
 const BETA_MANIFEST: &str = "releases/download/beta-channel/latest.json";
 const CHECK_TIMEOUT: Duration = Duration::from_secs(20);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
-/// The same two GitHub mirrors the media plugins download through (media_plugins/download.rs). GitHub
-/// itself is often unreachable from mainland China while these answer.
-const DOWNLOAD_MIRRORS: [&str; 2] = ["https://ghfast.top/", "https://gh-proxy.com/"];
+static STATE: Mutex<UpdateState> = Mutex::new(UpdateState {
+    pending: None,
+    verified: None,
+    activity: None,
+});
 
-/// The update found by the last check, kept for `updater_download` and `updater_install`.
-static PENDING: Mutex<Option<Update>> = Mutex::new(None);
-/// The package `updater_download` fetched for the pending update. The island
-/// downloads it quietly at startup and installs it only when the user agrees
-/// to restart.
-static DOWNLOADED: Mutex<Option<Vec<u8>>> = Mutex::new(None);
+struct UpdateState {
+    pending: Option<Update>,
+    verified: Option<Vec<u8>>,
+    activity: Option<Activity>,
+}
+
+enum Activity {
+    Check,
+    Download(CancellationToken),
+    Install,
+}
+
+struct Operation;
+
+impl Operation {
+    fn start(activity: Activity) -> Result<Self, String> {
+        let mut state = state()?;
+        if state.activity.is_some() {
+            return Err("An update operation is already in progress.".into());
+        }
+        state.activity = Some(activity);
+        Ok(Self)
+    }
+}
+
+impl Drop for Operation {
+    fn drop(&mut self) {
+        STATE.lock().unwrap_or_else(std::sync::PoisonError::into_inner).activity = None;
+    }
+}
 
 #[derive(Serialize)]
 pub struct UpdateInfo {
@@ -85,12 +112,30 @@ fn configured_endpoints(app: &AppHandle) -> Result<Vec<Url>, String> {
         .map_err(|error| error.to_string())
 }
 
-fn pending() -> Result<std::sync::MutexGuard<'static, Option<Update>>, String> {
-    PENDING.lock().map_err(|_| "The update state is unavailable".to_string())
+fn state() -> Result<std::sync::MutexGuard<'static, UpdateState>, String> {
+    STATE.lock().map_err(|_| "The update state is unavailable".to_string())
 }
 
-fn downloaded() -> Result<std::sync::MutexGuard<'static, Option<Vec<u8>>>, String> {
-    DOWNLOADED.lock().map_err(|_| "The update state is unavailable".to_string())
+fn require_main(window: &WebviewWindow) -> Result<(), String> {
+    if window.label() != crate::island::WINDOW_LABEL {
+        return Err("Only the main island can manage updates.".into());
+    }
+    Ok(())
+}
+
+fn safe_update_error(error: Error) -> String {
+    match error {
+        Error::Reqwest(error) if error.is_timeout() => "The update request timed out.".into(),
+        Error::Reqwest(_) | Error::Network(_) => "The update server could not be reached. Check your connection or proxy.".into(),
+        Error::Minisign(_) | Error::Base64(_) | Error::SignatureUtf8(_)
+        | Error::SignedVersionMismatch { .. } | Error::MissingSignedVersion => {
+            "The installer failed signature or signed-version verification.".into()
+        }
+        Error::ReleaseNotFound | Error::Serialization(_) | Error::Semver(_) => {
+            "The update server did not return a valid version manifest.".into()
+        }
+        _ => "The update operation failed. Check the update configuration and try again.".into(),
+    }
 }
 
 /// Reports `download` progress as `Started` once, then one `Progress` per chunk.
@@ -108,17 +153,20 @@ fn progress(on_event: &Channel<DownloadEvent>) -> impl FnMut(usize, Option<u64>)
 #[tauri::command]
 pub async fn updater_check(
     app: AppHandle,
+    window: WebviewWindow,
     channel: String,
     proxy: Option<String>,
     allow_downgrade: Option<bool>,
 ) -> Result<Option<UpdateInfo>, String> {
+    require_main(&window)?;
+    let _operation = Operation::start(Activity::Check)?;
     let start = std::time::Instant::now();
     let using_proxy = proxy.is_some();
     let result = check_update(&app, &channel, proxy, allow_downgrade).await;
     let reason = match &result {
         Ok(Some(_)) => "available",
         Ok(None) => "no_update",
-        Err(error) if error.contains("valid release JSON") => "manifest_unavailable",
+        Err(error) if error.contains("valid version manifest") => "manifest_unavailable",
         Err(error) if error.contains("timed out") => "timeout",
         Err(_) => "check_failed",
     };
@@ -130,89 +178,87 @@ pub async fn updater_check(
 }
 
 async fn check_update(app: &tauri::AppHandle, channel: &str, proxy: Option<String>, allow_downgrade: Option<bool>) -> Result<Option<UpdateInfo>, String> {
+    {
+        let mut state = state()?;
+        state.pending = None;
+        state.verified = None;
+    }
     let endpoints = channel_endpoints(&configured_endpoints(app)?, channel)?;
     let mut builder = app
         .updater_builder()
         .endpoints(endpoints)
-        .map_err(|error| error.to_string())?
+        .map_err(safe_update_error)?
         .timeout(CHECK_TIMEOUT);
     // Going back from a beta to the latest stable release: any other version is the update.
     if allow_downgrade == Some(true) {
         builder = builder.version_comparator(|current, update| update.version != current);
     }
     if let Some(proxy) = proxy {
-        builder = builder.proxy(Url::parse(&proxy).map_err(|error| error.to_string())?);
+        builder = builder.proxy(Url::parse(&proxy).map_err(|_| "The update proxy is invalid.")?);
     }
     let found = builder
         .build()
-        .map_err(|error| error.to_string())?
+        .map_err(safe_update_error)?
         .check()
         .await
-        .map_err(|error| error.to_string())?;
+        .map_err(safe_update_error)?;
 
     let info = found.as_ref().map(|update| UpdateInfo {
         version: update.version.clone(),
         body: update.body.clone(),
     });
-    *pending()? = found;
-    *downloaded()? = None;
+    state()?.pending = found;
     Ok(info)
 }
 
-/// Where the update package can come from, in the order to try: the address the manifest names,
-/// then the same file through each mirror. The bytes are still checked against the manifest's
-/// signature when installed, so a mirror cannot substitute a different package.
-pub(crate) fn package_urls(download_url: &Url) -> Vec<Url> {
-    let mut urls = vec![download_url.clone()];
-    for mirror in DOWNLOAD_MIRRORS {
-        if let Ok(url) = Url::parse(&format!("{mirror}{download_url}")) {
-            urls.push(url);
-        }
-    }
-    urls
-}
-
-/// Downloads the package from the first source that answers; the error is the last one tried.
-async fn download_package(update: &Update, on_event: &Channel<DownloadEvent>) -> Result<Vec<u8>, String> {
-    let mut last_error = String::from("No download source");
-    for url in package_urls(&update.download_url) {
-        let mut candidate = update.clone();
-        candidate.download_url = url;
-        candidate.timeout = Some(DOWNLOAD_TIMEOUT);
-        // Each attempt reports its own Started, so the progress restarts from zero.
-        match candidate
-            .download(progress(on_event), || {
-                let _ = on_event.send(DownloadEvent::Finished);
-            })
-            .await
-        {
-            Ok(bytes) => return Ok(bytes),
-            Err(error) => last_error = error.to_string(),
-        }
-    }
-    Err(last_error)
-}
-
-/// Downloads the pending update without installing it.
 #[tauri::command]
-pub async fn updater_download(on_event: Channel<DownloadEvent>) -> Result<(), String> {
-    let update = pending()?.clone().ok_or("No update to download")?;
-    let bytes = download_package(&update, &on_event).await?;
-    *downloaded()? = Some(bytes);
+pub async fn updater_download(window: WebviewWindow, on_event: Channel<DownloadEvent>) -> Result<bool, String> {
+    require_main(&window)?;
+    let cancellation = CancellationToken::new();
+    let _operation = Operation::start(Activity::Download(cancellation.clone()))?;
+    let mut update = state()?.pending.clone().ok_or("No update to download.")?;
+    update.timeout = Some(DOWNLOAD_TIMEOUT);
+    let bytes = tokio::select! {
+        biased;
+        () = cancellation.cancelled() => return Ok(false),
+        result = update.download(progress(&on_event), || {}) => result.map_err(safe_update_error)?,
+    };
+    let mut state = state()?;
+    if cancellation.is_cancelled() {
+        return Ok(false);
+    }
+    state.verified = Some(bytes);
+    let _ = on_event.send(DownloadEvent::Finished);
+    Ok(true)
+}
+
+#[tauri::command]
+pub fn updater_cancel_download(window: WebviewWindow) -> Result<(), String> {
+    require_main(&window)?;
+    let state = state()?;
+    if state.verified.is_none() {
+        if let Some(Activity::Download(token)) = &state.activity {
+            token.cancel();
+        }
+    }
     Ok(())
 }
 
-/// Installs the pending update, downloading it first unless `updater_download`
-/// already did. On Windows the installer exits the app and relaunches it.
 #[tauri::command]
-pub async fn updater_install(on_event: Channel<DownloadEvent>) -> Result<(), String> {
-    let update = pending()?.take().ok_or("No update to install")?;
-    if let Some(bytes) = downloaded()?.take() {
-        let _ = on_event.send(DownloadEvent::Finished);
-        return update.install(bytes).map_err(|error| error.to_string());
+pub async fn updater_install(window: WebviewWindow) -> Result<(), String> {
+    require_main(&window)?;
+    let _operation = Operation::start(Activity::Install)?;
+    let (update, bytes) = {
+        let mut state = state()?;
+        let update = state.pending.clone().ok_or("No update to install.")?;
+        let bytes = state.verified.take().ok_or("Download and verify the update first.")?;
+        (update, bytes)
+    };
+    if update.install(&bytes).is_err() {
+        state()?.verified = Some(bytes);
+        return Err("Windows could not start the update installer. Try again.".into());
     }
-    let bytes = download_package(&update, &on_event).await?;
-    update.install(bytes).map_err(|error| error.to_string())
+    Ok(())
 }
 
 #[cfg(test)]
@@ -252,17 +298,12 @@ mod tests {
     }
 
     #[test]
-    fn packages_try_the_manifest_address_first_then_each_mirror() {
-        let url = Url::parse("https://github.com/o/r/releases/download/v1/app-setup.exe").expect("url");
-        let candidates: Vec<String> = package_urls(&url).iter().map(ToString::to_string).collect();
-        assert_eq!(
-            candidates,
-            [
-                "https://github.com/o/r/releases/download/v1/app-setup.exe",
-                "https://ghfast.top/https://github.com/o/r/releases/download/v1/app-setup.exe",
-                "https://gh-proxy.com/https://github.com/o/r/releases/download/v1/app-setup.exe",
-            ]
-        );
+    fn update_operations_are_exclusive_and_release_on_drop() {
+        let download = Operation::start(Activity::Download(CancellationToken::new())).expect("download");
+        assert!(Operation::start(Activity::Check).is_err());
+        assert!(Operation::start(Activity::Install).is_err());
+        drop(download);
+        assert!(Operation::start(Activity::Install).is_ok());
     }
 
     #[test]

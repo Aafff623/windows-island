@@ -5,6 +5,7 @@ export const PAGES = [
   "config-transfer.html",
   "config-transfer.html?lang=en",
   "file-shelf.html",
+  "file-search-ui.html",
   "lan-transfer.html",
   "lan-transfer.html?theme=light",
   "llm-provider-setup.html",

@@ -43,7 +43,7 @@ const { UpdateTodoAction } = await import("../../src/features/todos/UpdateTodoAc
 let setPage: (page: IslandPage) => void;
 let setExpanded: (expanded: boolean) => void;
 let setStyle: (style: PageButtonStyle) => void;
-let snapshot: UpdateState = { stage: "available", version: "3.0.9", nextVersion: "3.0.10", downloaded: 0,
+let snapshot: UpdateState = { stage: "available", version: "3.0.9", nextVersion: "3.0.10", notes: "", downloaded: 0,
   total: 100, detail: "", dismissed: false, autoUpdate: true, target: "stable" };
 async function update(patch: Partial<UpdateState>) {
   snapshot = { ...snapshot, ...patch };
@@ -107,11 +107,11 @@ async function checkPageButtonLabels() {
   await act(async () => setStyle("iconLabel"));
   await settleLabels();
   const wide = visible();
-  check(row().dataset.pageLabelMode === "all" && visiblePages() === "agents,todo,music,clipboard,shelf,translation,qq,authenticator"
+  check(["all", "font"].includes(row().dataset.pageLabelMode ?? "") && visiblePages() === "agents,todo,music,clipboard,shelf,translation,qq,authenticator,file-search"
     && wide.every((label) => label.getBoundingClientRect().left >= label.previousElementSibling!.getBoundingClientRect().right
       && label.getBoundingClientRect().width >= label.querySelector(".page-button-content__text")!.getBoundingClientRect().width - 0.5)
     && wide[0].textContent === "AI Agent" && wide[1].textContent === (en ? "Todo" : "待办") && fits(),
-    `Wide icon-label buttons show all localized names next to their icons (${document.documentElement.lang}, ${row().dataset.pageLabelMode}, ${visiblePages()}, ${wide[0]?.textContent}/${wide[1]?.textContent}, fit=${fits()})`);
+    `Wide icon-label buttons show all localized names next to their icons (${document.documentElement.lang}, ${row().dataset.pageLabelMode}, ${visiblePages()}, ${wide[0]?.textContent}/${wide[1]?.textContent}, fit=${fits()}, boxes=${wide.map((label) => `${label.textContent}:${Math.round(label.getBoundingClientRect().left)}-${Math.round(label.getBoundingClientRect().right)}/${Math.round(label.previousElementSibling!.getBoundingClientRect().right)}`).join(",")})`);
   check(dot()?.closest("button")?.getAttribute("aria-label")?.includes(en ? "update available" : "有新版本")
     && fixture.querySelector(".dot-button--messages .island-message-button__dot"),
     "Icon-label buttons keep the localized update announcement and the message dot");
@@ -146,12 +146,12 @@ async function checkPageButtonLabels() {
   await settleLabels();
   check(visiblePages() === "qq" && fits(), "The message entry can be the current labeled page");
 
-  await resize(220);
+  await resize(260);
   check(row().dataset.pageLabelMode === "icons" && visible().length === 0 && fits()
     && buttons().every((button) => button.querySelector("svg") && button.getAttribute("aria-label") && button.dataset.tip),
     `The narrowest header fits all the icons and keeps their accessible names and tooltips (${row().dataset.pageLabelMode}, ${visible().length} labels, fit=${fits()}, available=${row().clientWidth}, used=${(buttons().pop()?.getBoundingClientRect().right ?? 0) - row().getBoundingClientRect().left})`);
   await resize(920);
-  check(row().dataset.pageLabelMode === "all" && visible().length === 8 && fits(),
+  check(["all", "font"].includes(row().dataset.pageLabelMode ?? "") && visible().length === 9 && fits(),
     "Widening the header restores all page names");
 
   fixture.style.removeProperty("width");
@@ -164,9 +164,10 @@ try {
   await update({});
   check(dot(), "A pending update shows the header red dot");
   await act(async () => { setPage("music"); setExpanded(true); });
-  const windowButtons = [...fixture.querySelectorAll(".window-actions button")];
-  check(windowButtons.length === 2 && windowButtons.some((button) => button.matches(".island-settings-button")),
-    "The expanded header shows settings and minimize actions");
+  const windowButtons = [...fixture.querySelectorAll(".window-actions > button")];
+  check(windowButtons.length === 3 && windowButtons.some((button) => button.matches(".island-settings-button"))
+    && windowButtons.some((button) => button.matches(".island-update-center-button")),
+    "The expanded header shows update center, settings and minimize actions");
   for (const style of ["icon", "capsule"] as const) {
     await act(async () => setStyle(style));
     const badge = dot()!;

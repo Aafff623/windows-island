@@ -1,0 +1,31 @@
+.island-update-center {
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 20px);
+  padding: var(--space-lg);
+  background: var(--color-surface-dark);
+  color: var(--color-text);
+  border: 1px solid var(--color-white-a12);
+  border-radius: var(--radius-lg);
+  overflow: auto;
+}
+
+.island-update-center header,
+.island-update-center footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.island-update-center pre {
+  max-height: 7em;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+
+.island-update-center progress {
+  width: 100%;
+}
