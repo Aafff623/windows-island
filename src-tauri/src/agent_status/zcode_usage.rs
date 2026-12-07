@@ -135,7 +135,7 @@ fn app_version(dir: &Path) -> Option<String> {
 async fn fetch_desktop(path: &Path) -> Result<Option<AgentUsage>, String> {
     let Some(root) = read_json(path) else { return Ok(None) };
     let account = login(&root, path)?;
-    let client = reqwest::Client::builder().connect_timeout(Duration::from_secs(4)).timeout(Duration::from_secs(8))
+    let client = crate::network::builder().map_err(|_| "无法创建网络请求".to_string())?.connect_timeout(Duration::from_secs(4)).timeout(Duration::from_secs(8))
         .redirect(Policy::none()).build().map_err(|_| "无法创建网络请求".to_string())?;
     let key = account.coding_subject.as_ref()
         .map(|id| format!("account-provider:coding-plan:account:{}-individual-coding-plan:account:{id}:api-key", account.family))
@@ -162,7 +162,7 @@ async fn fetch_desktop(path: &Path) -> Result<Option<AgentUsage>, String> {
 }
 
 async fn fetch_api_key(platform: ApiKeyPlatform, api_key: &str) -> Result<Option<AgentUsage>, String> {
-    let client = reqwest::Client::builder().connect_timeout(Duration::from_secs(4)).timeout(Duration::from_secs(8))
+    let client = crate::network::builder().map_err(|_| "zcode_usage:network".to_string())?.connect_timeout(Duration::from_secs(4)).timeout(Duration::from_secs(8))
         .redirect(Policy::none()).build().map_err(|_| "zcode_usage:network".to_string())?;
     let host = coding_plan_host(platform.as_str());
     let url = Url::parse(&format!("{host}/api/monitor/usage/quota/limit")).map_err(|_| "zcode_usage:request".to_string())?;

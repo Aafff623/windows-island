@@ -2,6 +2,7 @@ import { ja as authenticator } from "../sections/authenticator.ts";
 import { en as fileSearch } from "../sections/fileSearch.ts";
 import type { Translations } from "../types";
 import { ja as webSearch } from "../sections/settings/webSearch.ts";
+import { en as network } from "../sections/settings/network.ts";
 
 const ja: Translations = {
   localeLabel: "日本語",
@@ -1389,6 +1390,7 @@ const ja: Translations = {
     translation: "AI アシスタント",
       llm: "LLMプロバイダー",
       webSearch: "ウェブ検索 API",
+      network: "ネットワークとプロキシ",
       transfer: 'ファイル転送',
       shelf: "ファイル棚",
       agents: "AIセッション",
@@ -2278,6 +2280,7 @@ const ja: Translations = {
       page: "ページ",
     },
     webSearch,
+    network,
   },
 };
 

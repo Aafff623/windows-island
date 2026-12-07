@@ -13,7 +13,7 @@ pub(crate) struct TransferFiles {
     pub assets: BTreeMap<String, String>,
 }
 
-const JSON_FILES: [&str; 2] = ["agent-remote-hosts.json", "app-log.json"];
+const JSON_FILES: [&str; 3] = ["agent-remote-hosts.json", "app-log.json", "network.json"];
 
 pub(super) async fn collect(app: &tauri::AppHandle) -> Result<TransferFiles, String> {
     let root = app.path().app_data_dir().map_err(|e| e.to_string())?;
@@ -45,6 +45,9 @@ impl TransferFiles {
             if !JSON_FILES.contains(&name.as_str()) || !value.is_object() { return Err("Unknown or invalid configuration data file".into()); }
             if name == "app-log.json" && !value["enabled"].is_boolean() {
                 return Err("Invalid log preferences".into());
+            }
+            if name == "network.json" {
+                crate::network::validate_import(value).map_err(|_| "Invalid network preferences")?;
             }
         }
         Ok(())

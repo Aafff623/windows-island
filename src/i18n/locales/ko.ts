@@ -2,6 +2,7 @@ import { ko as authenticator } from "../sections/authenticator.ts";
 import { en as fileSearch } from "../sections/fileSearch.ts";
 import type { Translations } from "../types";
 import { ko as webSearch } from "../sections/settings/webSearch.ts";
+import { en as network } from "../sections/settings/network.ts";
 
 const ko: Translations = {
   localeLabel: "한국어",
@@ -1389,6 +1390,7 @@ const ko: Translations = {
     translation: "AI 어시스턴트",
       llm: "LLM 공급자",
       webSearch: "웹 검색 API",
+      network: "네트워크 및 프록시",
       transfer: '파일 전송',
       shelf: "파일 선반",
       agents: "AI 세션",
@@ -2278,6 +2280,7 @@ const ko: Translations = {
       page: "페이지",
     },
     webSearch,
+    network,
   },
 };
 

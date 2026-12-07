@@ -119,7 +119,12 @@ mockIPC((command, payload) => {
       if (args.shortcut === "Ctrl+Alt+Q") throw "快捷键 Ctrl+Alt+Q 已被占用或无法注册：热键已被注册。";
       return args.shortcut;
     case "updater_configured": return true;
-    case "get_updater_proxy": return null;
+    case "network_get_status": return {
+      settings: { mode: "auto", protocol: "http", host: "", port: 7890, username: "" },
+      source: "system", proxy: { protocol: "http", host: "127.0.0.1", port: 7890, username: "" },
+      bypass: ["<local>"], hasPassword: false, warnings: [],
+    };
+    case "network_test": return { target: args.request && (args.request as { target: string }).target, ok: true, code: "ok", status: 200 };
     case "plugin:app|version": return "0.0.0-test";
     case "get_agent_hooks_state": return { codex: "notInstalled", claudeCode: "notInstalled", scriptsOutdated: false };
     case "list_sound_packs": return [{ id: "chimes-1", name: "Chimes", author: "Ann", license: "CC0-1.0", sounds: { complete: "complete.wav", error: "error.wav" } }];

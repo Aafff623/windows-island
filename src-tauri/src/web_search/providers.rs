@@ -64,7 +64,7 @@ pub(super) fn is_official_deepseek(raw: &str) -> bool {
 }
 
 pub(super) fn client(timeout: Duration) -> Result<Client, String> {
-    Client::builder()
+    crate::network::builder()?
         .timeout(timeout)
         .connect_timeout(Duration::from_secs(4))
         .redirect(reqwest::redirect::Policy::none())
