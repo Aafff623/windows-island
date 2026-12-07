@@ -10,11 +10,12 @@ const MAX_RATE_GAP: Duration = Duration::from_secs(12);
 pub(super) struct Sampler {
     counters: Option<Counters>,
     full: bool,
-    warming: bool,
+    pdh_warmed: bool,
     interfaces: BTreeMap<String, (Instant, u64, u64)>,
     adapters: Vec<(u64, String)>,
     adapter_check: Option<Instant>,
-    system_times: Option<SystemTimes>,
+    system_times: Option<(Instant, SystemTimes)>,
+    sampled: bool,
 }
 
 struct Counters {
@@ -55,21 +56,30 @@ impl Sampler {
         Self {
             counters: Counters::open(full),
             full,
-            warming: true,
+            pdh_warmed: false,
             interfaces: BTreeMap::new(),
             adapters: Vec::new(),
             adapter_check: None,
             system_times: None,
+            sampled: false,
         }
     }
 
     pub(super) fn sample(&mut self, now: Instant) -> Sample {
+        self.sample_with_times(now, performance::system_times(), CounterQuery::collect)
+    }
+
+    fn sample_with_times(
+        &mut self,
+        now: Instant,
+        times: Option<SystemTimes>,
+        collect: impl FnOnce(&CounterQuery) -> bool,
+    ) -> Sample {
         let memory = performance::physical_memory();
-        let warming = self.warming;
         let mut sample = Sample {
             memory_used: memory.map(|(used, _)| used),
             memory_total: memory.map(|(_, total)| total),
-            warming,
+            warming: !std::mem::replace(&mut self.sampled, true),
             ..Sample::default()
         };
         if self.full {
@@ -86,30 +96,29 @@ impl Sampler {
                 self.interfaces.clear();
             }
         }
-        if self.counters.is_none() {
-            self.counters = Counters::open(self.full);
-            self.system_times = None;
-            sample.warming = false;
-            return sample;
-        }
-        let Some(counters) = &self.counters else { return sample };
-        if !counters.query.collect() {
-            self.warming = true;
-            self.counters = Counters::open(self.full);
-            self.system_times = None;
-            return sample;
-        }
-        self.warming = false;
-        if !warming {
-            let current_times = performance::system_times();
-            sample.cpu = cpu_value(counters.query.value(counters.cpu.as_ref()), self.system_times, current_times);
-            self.system_times = current_times;
-            if self.full {
-                sample.cpu_ghz = cpu_frequency(counters.instances(&counters.cpu_frequency), counters.instances(&counters.cpu_performance));
-                sample.disks = disks(counters.instances(&counters.disk_idle), counters.instances(&counters.disk_read), counters.instances(&counters.disk_write));
-                sample.gpus = Some(gpus(&self.adapters, counters.instances(&counters.gpu)));
+        let previous_times = std::mem::replace(&mut self.system_times, times.map(|times| (now, times)))
+            .filter(|(previous, _)| now > *previous && now.duration_since(*previous) <= MAX_RATE_GAP)
+            .map(|(_, times)| times);
+        let mut pdh_cpu = None;
+        if let Some(counters) = &self.counters {
+            if collect(&counters.query) {
+                if std::mem::replace(&mut self.pdh_warmed, true) {
+                    pdh_cpu = counters.query.value(counters.cpu.as_ref());
+                    if self.full {
+                        sample.cpu_ghz = cpu_frequency(counters.instances(&counters.cpu_frequency), counters.instances(&counters.cpu_performance));
+                        sample.disks = disks(counters.instances(&counters.disk_idle), counters.instances(&counters.disk_read), counters.instances(&counters.disk_write));
+                        sample.gpus = Some(gpus(&self.adapters, counters.instances(&counters.gpu)));
+                    }
+                }
+            } else {
+                self.counters = None;
+                self.pdh_warmed = false;
             }
         }
+        if self.counters.is_none() {
+            self.counters = Counters::open(self.full);
+        }
+        sample.cpu = cpu_value(pdh_cpu, previous_times, times);
         sample
     }
 
@@ -157,8 +166,8 @@ fn cpu_times(previous: Option<SystemTimes>, current: Option<SystemTimes>) -> Opt
     if total == 0 {
         return None;
     }
-    let busy = total.saturating_sub(idle.min(total));
-    Some(percent(busy as f64 / total as f64 * 100.0))
+    let busy = total.checked_sub(idle)?;
+    Some(busy as f64 / total as f64 * 100.0)
 }
 
 fn cpu_value(pdh: Option<f64>, previous: Option<SystemTimes>, current: Option<SystemTimes>) -> Option<f64> {
@@ -302,8 +311,29 @@ mod tests {
     }
 
     #[test]
-    fn system_times_advance_on_this_machine() {
-        let first = performance::system_times().expect("system times");
+    fn sampler_keeps_cpu_baseline_when_pdh_is_absent_or_fails() {
+        let mut sampler = Sampler::new(false);
+        sampler.counters = None;
+        let start = Instant::now();
+        let at = |seconds| start + Duration::from_secs(seconds);
+        let times = |slot: u64| Some(SystemTimes { idle: slot * 40, kernel: slot * 60, user: slot * 40 });
+        let first = sampler.sample_with_times(at(0), times(10), |_| panic!("no query opened"));
+        assert!(first.warming);
+        assert_eq!(first.cpu, None);
+        assert!(sampler.counters.is_some(), "an empty Windows PDH query should open");
+        let second = sampler.sample_with_times(at(1), times(11), |_| false);
+        assert!(!second.warming);
+        assert_eq!(second.cpu, Some(60.0));
+        assert_eq!(sampler.sample_with_times(at(2), times(12), |_| false).cpu, Some(60.0));
+        assert_eq!(sampler.sample_with_times(at(15), times(25), |_| false).cpu, None);
+        assert_eq!(sampler.sample_with_times(at(16), times(26), |_| false).cpu, Some(60.0));
+        assert_eq!(sampler.sample_with_times(at(17), None, |_| false).cpu, None);
+        assert_eq!(sampler.sample_with_times(at(18), times(28), |_| false).cpu, None);
+    }
+
+    #[test]
+    fn system_times_advance_on_single_group_hosts() {
+        let Some(first) = performance::system_times() else { return };
         std::thread::sleep(Duration::from_millis(50));
         let second = performance::system_times().expect("system times");
         assert!(second.kernel >= first.kernel);

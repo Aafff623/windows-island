@@ -20,12 +20,12 @@ function Sparkline({ history, primary, secondary }: { history: PerformanceSample
   </svg>;
 }
 
-function PerformanceCard({ title, icon, metric, detail, selector, children }: {
-  title: string; icon: ReactNode; metric: ReactNode; detail: ReactNode; selector?: ReactNode; children: ReactNode;
+function PerformanceCard({ title, metricHint, icon, metric, detail, selector, children }: {
+  title: string; metricHint?: string; icon: ReactNode; metric: ReactNode; detail: ReactNode; selector?: ReactNode; children: ReactNode;
 }) {
   return <article className="performance-card">
     <header>{icon}<h3>{title}</h3>{selector}</header>
-    <div className="performance-card__metric">{metric}</div>
+    <div className="performance-card__metric" title={metricHint}>{metric}</div>
     <div className="performance-card__detail">{detail}</div>
     {children}
   </article>;
@@ -48,7 +48,7 @@ export function PerformancePanel({ settings, onChoose }: {
 
   return <section className="performance-panel" aria-label={text.title} data-animate={settings.performanceAnimate}>
     <div className="performance-grid">
-      <PerformanceCard title={text.cpu} icon={<Cpu />} metric={percent(latest?.cpu)}
+      <PerformanceCard title={text.cpu} metricHint={text.cpuBusyTime} icon={<Cpu />} metric={percent(latest?.cpu)}
         detail={latest?.cpuGhz != null ? text.frequency(latest.cpuGhz.toLocaleString(localeTag, { maximumFractionDigits: 2 })) : unavailable}>
         <Sparkline history={history} primary={sample => sample.cpu} />
       </PerformanceCard>
