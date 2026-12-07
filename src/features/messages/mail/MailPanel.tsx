@@ -4,17 +4,17 @@ import { ArrowLeft, ArrowUpRight, CheckCheck, Flag, KeyRound, LoaderCircle, Mail
 import createDOMPurify from "dompurify";
 import { MessageSourceIcon } from "../MessageSourceIcon";
 import { MessageSourceActions } from "../MessageSourceActions";
-import type { MailMessage } from "./api";
+import type { MailMessage, MailSnapshot } from "./api";
 import { MailAccountTabs } from "./MailAccountTabs";
 import { MailAttachments } from "./MailAttachments";
 import { MailOtpCode } from "./MailOtpCode";
 import { MailTriageBar } from "./MailTriageBar";
 import { groupMail, type MailRange } from "./mailTriage";
 import { ALL_MAIL_ACCOUNTS, canRefreshMailbox } from "./mailAccounts";
-import { maskMailbox } from "./mailDomain";
+import { mailProvider, maskMailbox, type MailProvider } from "./mailDomain";
 import { MAIL_OTP_ENABLED } from "../../releaseFlags.ts";
 import "./MailPanel.css";
-import type { MailController } from "./useMail";
+import { EMPTY_MAIL_SNAPSHOT, type MailController } from "./useMail";
 
 const mailPurifier = createDOMPurify();
 const LOCAL_IMAGE = /^data:image\/(?:png|jpe?g|gif|webp|bmp|avif|x-icon|vnd\.microsoft\.icon);base64,[a-z0-9+/]+={0,2}$/i;
@@ -76,7 +76,53 @@ function formatMailTime(time: number, locale: string) {
   return new Date(time).toLocaleString(locale, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettings }: {
+export function MailSourcePanel({ source, controller, navigation, onOpenSettings }: {
+  source: MailProvider;
+  controller: MailController;
+  navigation: ReactNode;
+  onOpenSettings?: () => void;
+}) {
+  const mailboxes = useMemo(() => controller.mailboxes.filter((mailbox) => mailbox.email && mailProvider(mailbox.email) === source), [controller.mailboxes, source]);
+  const allSelected = controller.snapshot.email === ALL_MAIL_ACCOUNTS && mailboxes.length > 1;
+  const allSnapshot = useMemo<MailSnapshot>(() => ({
+    revision: 0,
+    email: ALL_MAIL_ACCOUNTS,
+    configured: mailboxes.some((mailbox) => mailbox.configured),
+    enabled: mailboxes.some((mailbox) => mailbox.enabled),
+    syncing: mailboxes.some((mailbox) => mailbox.syncing),
+    status: mailboxes.some((mailbox) => mailbox.status === "connected") ? "connected"
+      : mailboxes.find((mailbox) => mailbox.status === "authRequired")?.status
+        ?? mailboxes.find((mailbox) => mailbox.status === "error")?.status
+        ?? mailboxes[0]?.status ?? "disconnected",
+    unreadCount: mailboxes.reduce((total, mailbox) => total + (mailbox.enabled ? mailbox.unreadCount ?? 0 : 0), 0),
+    items: mailboxes.flatMap((mailbox) => mailbox.items.map((item) => ({ ...item, account: mailbox.email ?? undefined }))),
+    lastSyncedAt: mailboxes.reduce<number | null>((latest, mailbox) => mailbox.lastSyncedAt === null ? latest : Math.max(latest ?? 0, mailbox.lastSyncedAt), null),
+    error: mailboxes.find((mailbox) => mailbox.error)?.error ?? null,
+  }), [mailboxes]);
+  const selected = allSelected ? allSnapshot : mailboxes.find((mailbox) => mailbox.email === controller.snapshot.email) ?? mailboxes[0] ?? EMPTY_MAIL_SNAPSHOT;
+  const { selectMailbox, snapshot: controllerSnapshot } = controller;
+  useEffect(() => {
+    if (!allSelected && selected.email && controllerSnapshot.email !== selected.email) selectMailbox(selected.email);
+  }, [allSelected, controllerSnapshot.email, selectMailbox, selected.email]);
+  const providerController = useMemo(() => ({
+    ...controller,
+    mailboxes,
+    snapshot: selected,
+    allSelected,
+    recentUnreadTotal: mailboxes.reduce((total, mailbox) => total + controller.recentUnread(mailbox), 0),
+    setEnabled: (enabled: boolean) => selected.email ? controller.mailboxSetEnabled(selected.email, enabled) : Promise.resolve(false),
+    refresh: () => allSelected
+      ? Promise.all(mailboxes.filter(canRefreshMailbox).map((mailbox) => controller.mailboxRefresh(mailbox.email)))
+        .then((results) => results.length > 0 && results.every(Boolean))
+      : selected.email ? controller.mailboxRefresh(selected.email) : Promise.resolve(false),
+    openMail: () => controller.openMailFor(selected.email),
+    readMail: (message: MailMessage, account?: string | null) => controller.readMail(message, account ?? selected.email),
+  }), [allSelected, controller, mailboxes, selected]);
+  return <MailPanel source={source} controller={providerController} navigation={navigation} onOpenSettings={onOpenSettings} />;
+}
+
+export function MailPanel({ source = "qqMail", controller, navigation, onRead, onBack, onOpenSettings }: {
+  source?: MailProvider;
   controller: MailController;
   navigation: ReactNode;
   /** Opens the mail settings page, where mailboxes are added and re-authorized. */
@@ -180,7 +226,7 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
   );
 
   return (
-    <section className="qq-panel qq-mail-panel" aria-label={t.messages.qqMail}>
+    <section className="qq-panel qq-mail-panel" aria-label={t.messages.sourceLabels[source]}>
       <header className="qq-panel__header">
         {navigation}
         <div className="qq-panel__toolbar">
@@ -201,7 +247,7 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
       {error && <p className="qq-panel__error" role="alert">{error}</p>}
       {mailboxes.length === 0 ? (
         <div className="qq-panel__empty qq-mail-setup" role="status">
-          <span className="message-empty-icon">{busy ? <LoaderCircle size={26} strokeWidth={1.5} className="qq-mail-spinning" /> : <MessageSourceIcon source="qqMail" email={snapshot.email} size={28} />}</span>
+          <span className="message-empty-icon">{busy ? <LoaderCircle size={26} strokeWidth={1.5} className="qq-mail-spinning" /> : <MessageSourceIcon source={source} size={28} />}</span>
           <span>{busy ? t.common.connecting : t.mail.noMailbox}</span>
           {!busy && onOpenSettings && <button className="message-action" type="button" onClick={onOpenSettings}><Settings2 size={14} strokeWidth={1.8} />{t.mail.addInSettings}</button>}
         </div>
@@ -215,7 +261,7 @@ export function MailPanel({ controller, navigation, onRead, onBack, onOpenSettin
           <div className="qq-panel__list qq-mail-list" ref={listRef} onScroll={(event) => { listScroll.current = event.currentTarget.scrollTop; }}
             aria-label={t.mail.inbox} aria-busy={snapshot.syncing}>
             {visibleItems.length === 0 && promotion.length === 0 && <div className="qq-panel__empty" role="status">
-              <span className="message-empty-icon">{snapshot.syncing ? <LoaderCircle size={26} strokeWidth={1.5} className="qq-mail-spinning" /> : <MessageSourceIcon source="qqMail" email={snapshot.email} size={28} />}</span>
+              <span className="message-empty-icon">{snapshot.syncing ? <LoaderCircle size={26} strokeWidth={1.5} className="qq-mail-spinning" /> : <MessageSourceIcon source={source} size={28} />}</span>
               <span>{snapshot.syncing ? t.mail.syncing : t.mail.empty}</span>
               {!snapshot.syncing && <MessageSourceActions onOpen={() => void openMail()} onConfigure={onOpenSettings} />}
             </div>}

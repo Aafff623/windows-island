@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { useTranslation } from "../../i18n";
-import { MailPanel, type MailController } from "./mail/MailPanel";
+import { MailSourcePanel, type MailController } from "./mail/MailPanel";
 import { QQNotificationPanel, type QQNotificationsController } from "./qq-notifications/QQNotifications";
 import { WeChatReminderPanel, type WeChatRemindersController } from "./wechat/WeChatReminders";
 import { MessageSourceIcon } from "./MessageSourceIcon";
 import { MessageClientHealth } from "./MessageClientHealth";
-import { isOfficeSource, mailBadgeCount, type MessageSource } from "./messagePreview";
+import { isMailSource, isOfficeSource, mailBadgeCount, type MessageSource } from "./messagePreview";
+import { mailProvider, type MailProvider } from "./mail/mailDomain";
 import { LIVE_SOURCES, queueMessageSources, type SourceActivity } from "./sourceQueue";
 import { useMessageSourceStatus } from "./useMessageSourceStatus";
 import { TelegramMessages } from "./telegram/TelegramMessages";
@@ -31,7 +32,7 @@ type MessagesProps = {
 };
 
 export function messagePanelHeight(source: MessageView, readingMail = false) {
-  return source === "qqMail" && readingMail ? 450 : 350;
+  return isMailSource(source) && readingMail ? 450 : 350;
 }
 
 export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegram, source: requestedSource, onSourceChange, onOpenSettings }: MessagesProps) {
@@ -44,19 +45,29 @@ export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegr
   const { order: baseOrder, handlers, consumeDragClick } = useSourceReorder(LIVE_SOURCES);
   const navigationRef = useRef<HTMLDivElement>(null);
   const restoreSourceFocus = useRef(false);
-  const counts = { qq: qq.items.length, qqMail: qqMail.recentUnreadTotal, telegram: telegramCount };
+  const mailUnread = (provider: MailProvider) => qqMail.mailboxes
+    .filter((mailbox) => mailbox.email && mailProvider(mailbox.email) === provider)
+    .reduce((total, mailbox) => total + qqMail.recentUnread(mailbox), 0);
+  const counts = { qq: qq.items.length, qqMail: mailUnread("qqMail"), gmail: mailUnread("gmail"), mail: mailUnread("mail"), telegram: telegramCount };
   const activity: Partial<Record<MessageSource, SourceActivity>> = {};
   const receiver: Partial<Record<MessageSource, { ready: boolean; label: string }>> = {};
   for (const candidate of LIVE_SOURCES) {
+    const mailboxes = isMailSource(candidate) ? qqMail.mailboxes.filter((mailbox) => mailbox.email && mailProvider(mailbox.email) === candidate) : [];
     const pending = candidate === "wechat" ? wechatReminders.snapshot.pending
       : isOfficeSource(candidate) ? office[candidate].pending
+      : isMailSource(candidate) ? counts[candidate] > 0
       : candidate !== "plugin" && counts[candidate] > 0;
-    const online = candidate === "qqMail"
-      ? qqMail.mailboxes.some((mailbox) => mailbox.enabled && mailbox.status === "connected")
+    const online = isMailSource(candidate)
+      ? mailboxes.some((mailbox) => mailbox.enabled && mailbox.status === "connected")
       : running[candidate] === true;
     activity[candidate] = { running: online, pending };
-    if (candidate === "qqMail") {
-      receiver[candidate] = { ready: online, label: t.mail.status[online ? "connected" : qqMail.snapshot.status] };
+    if (isMailSource(candidate)) {
+      const status = !mailboxes.length ? "disconnected"
+        : mailboxes.some((mailbox) => mailbox.status === "connected") ? "connected"
+        : mailboxes.find((mailbox) => mailbox.status === "authRequired")?.status
+          ?? mailboxes.find((mailbox) => mailbox.status === "error")?.status
+          ?? mailboxes[0].status;
+      receiver[candidate] = { ready: online, label: t.mail.status[status] };
       continue;
     }
     const state = candidate === "wechat" ? wechatReminders.snapshot
@@ -75,6 +86,8 @@ export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegr
     qq: t.messages.qqNotifications,
     wechat: t.messages.wechatReminders,
     qqMail: t.messages.qqMail,
+    gmail: t.messages.sourceLabels.gmail,
+    mail: t.messages.sourceLabels.mail,
     dingtalk: t.messages.office.reminders(t.messages.sourceLabels.dingtalk),
     feishu: t.messages.office.reminders(t.messages.sourceLabels.feishu),
     wecom: t.messages.office.reminders(t.messages.sourceLabels.wecom),
@@ -111,10 +124,10 @@ export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegr
       aria-description={t.messages.reorderHint} onKeyDown={onNavigationKey}>
       {queue.map(({ source: candidate, activity: { running: online, pending } }) => {
         const current = source === candidate;
-        const count = candidate === "qq" || candidate === "qqMail" || candidate === "telegram" ? counts[candidate] : 0;
-        const offline = candidate === "qqMail" ? !online : running[candidate] === false;
+        const count = candidate === "qq" || isMailSource(candidate) || candidate === "telegram" ? counts[candidate] : 0;
+        const offline = isMailSource(candidate) ? !online : running[candidate] === false;
         const health = receiver[candidate];
-        const status = candidate === "qqMail" ? health?.label : online
+        const status = isMailSource(candidate) ? health?.label : online
           ? [t.messages.client.running, health?.label].filter(Boolean).join(" · ")
           : offline ? t.messages.clientNotRunning : undefined;
         const reminder = count > 0 ? `${t.messages.newReminder} (${count.toLocaleString(t.localeTag)})` : pending ? t.messages.newReminder : undefined;
@@ -125,7 +138,7 @@ export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegr
             aria-label={labels[candidate]} aria-description={description || undefined} aria-pressed={current}
             tabIndex={current ? 0 : -1} onClick={() => { if (!consumeDragClick()) navigate(candidate); }} {...handlers(candidate)}>
             <span className="message-source-mark">
-              <MessageSourceIcon source={candidate} email={candidate === "qqMail" ? qqMail.snapshot.email : undefined} size={17} />
+              <MessageSourceIcon source={candidate} size={17} />
               {health?.ready && <span className="message-source-connected" aria-hidden="true" />}
               {pending && <span aria-hidden="true" className={count > 0 ? "message-source-count" : "message-source-dot"}>
                 {count > 0 ? mailBadgeCount(count) : null}
@@ -138,7 +151,7 @@ export function MessagesPanel({ qqMail, qqNotifications, wechatReminders, telegr
     </div>
   );
 
-  if (source === "qqMail") return <MailPanel controller={qqMail} navigation={navigation} onOpenSettings={onOpenSettings} />;
+  if (isMailSource(source)) return <MailSourcePanel source={source} controller={qqMail} navigation={navigation} onOpenSettings={onOpenSettings} />;
   const current = receiver[source];
   const sourceHasContent = source === "wechat" ? wechatReminders.snapshot.messages.length > 0 || wechatReminders.snapshot.pending
     : isOfficeSource(source) ? office[source].pending

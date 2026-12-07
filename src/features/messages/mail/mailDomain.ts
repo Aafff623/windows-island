@@ -3,6 +3,7 @@
 
 const QQ_DOMAINS = new Set(["qq.com", "foxmail.com", "vip.qq.com"]);
 const GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"]);
+export type MailProvider = "qqMail" | "gmail" | "mail";
 
 export function maskMailbox(email: string) {
   const at = email.lastIndexOf("@");
@@ -34,6 +35,12 @@ export function isGmailMailbox(email: string | null | undefined): boolean {
 export function isQQMailbox(email: string | null | undefined): boolean {
   const domain = domainOf(email);
   return domain !== null && QQ_DOMAINS.has(domain);
+}
+
+export function mailProvider(email: string | null | undefined): MailProvider {
+  if (isGmailMailbox(email)) return "gmail";
+  if (isQQMailbox(email)) return "qqMail";
+  return "mail";
 }
 
 export const GOOGLE_APP_PASSWORD_URL = "https://support.google.com/accounts/answer/185833";

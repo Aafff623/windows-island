@@ -58,7 +58,7 @@ try {
     widths: [...fixture.querySelectorAll(".qq-mail-accounts__measure > span")].map((node) => (node as HTMLElement).offsetWidth),
   });
   check(inlineAccounts().length === 5 && !details(), `宽屏足够时全部视图和所有账号在同一行展示 ${JSON.stringify(measured())}`);
-  check(Boolean(fixture.querySelector("img.message-brand-icon--qq-mail")) && Boolean(fixture.querySelector("img.message-brand-icon--gmail")),
+  check(Boolean(fixture.querySelector("img.message-brand-icon--qqMail")) && Boolean(fixture.querySelector("img.message-brand-icon--gmail")),
     "QQ Mail and Gmail accounts use their own provider icons");
   const allTab = [...inlineAccounts()].find((button) => button.textContent?.includes("全部")) as HTMLButtonElement;
   await act(async () => allTab.click());

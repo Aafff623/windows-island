@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MessageSourceIcon } from "./MessageSourceIcon";
-import { isOfficeSource, messagePreviewText, type MessagePreview } from "./messagePreview";
+import { isMailSource, isOfficeSource, messagePreviewText, type MessagePreview } from "./messagePreview";
 import { useTranslation } from "../../i18n";
 import "./CollapsedMessageContent.css";
 
@@ -18,7 +18,7 @@ function MessageContent({ preview }: { preview: MessagePreview }) {
   const t = useTranslation();
   return <>
     <MessageSourceIcon source={preview.source} size={16} />
-    {preview.source === "qqMail" && preview.otpCode ? (
+    {isMailSource(preview.source) && preview.otpCode ? (
       <span className="island-message-preview__body">{preview.title.trim() || preview.body}</span>
     ) : preview.source === "qq" || (preview.source === "wechat" && preview.title) || isOfficeSource(preview.source) ? (
       <span className="island-message-preview__text">

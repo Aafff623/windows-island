@@ -2,7 +2,7 @@ import { useState } from "react";
 import { KeyRound, Pause, Play, Unplug } from "lucide-react";
 import { useTranslation } from "../../../i18n";
 import type { MailSnapshot } from "./api";
-import { maskMailbox } from "./mailDomain";
+import { mailProvider, maskMailbox } from "./mailDomain";
 import { MessageSourceIcon } from "../MessageSourceIcon";
 import "./MailSettings.css";
 
@@ -33,7 +33,7 @@ export function MailAccountList({ mailboxes, hosts, busy, onSetEnabled, onReauth
         const host = hosts[email] || t.mail.defaultHost;
         return (
           <li className="mail-settings__account" key={email}>
-            <MessageSourceIcon source="qqMail" email={email} size={20} />
+            <MessageSourceIcon source={mailProvider(email)} size={20} />
             <span className="message-status" data-state={mailbox.status} role="status" aria-label={t.mail.status[mailbox.status]} />
             <span className="mail-settings__address">
               <strong>{label}</strong>

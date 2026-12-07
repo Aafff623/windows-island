@@ -25,6 +25,8 @@ export type MessagesText = {
     qq: string;
     wechat: string;
     qqMail: string;
+    gmail: string;
+    mail: string;
     telegram: string;
     plugin: string;
     dingtalk: string;
@@ -56,7 +58,7 @@ export const zhCN: MessagesText = {
   sources: "消息来源",
   wechat: "微信",
   mail: "邮箱",
-  qqMail: "邮箱",
+  qqMail: "QQ 邮箱",
   qqNotifications: "QQ 通知",
   wechatReminders: "微信提醒",
   newReminder: "有新提醒",
@@ -77,7 +79,9 @@ export const zhCN: MessagesText = {
   sourceLabels: {
     qq: "QQ",
     wechat: "微信",
-    qqMail: "邮箱",
+    qqMail: "QQ 邮箱",
+    gmail: "Gmail",
+    mail: "其他邮箱",
     telegram: "TG",
     plugin: "插件",
     dingtalk: "钉钉",
@@ -108,7 +112,7 @@ export const en: MessagesText = {
   sources: "Message sources",
   wechat: "WeChat",
   mail: "Mail",
-  qqMail: "Mail",
+  qqMail: "QQ Mail",
   qqNotifications: "QQ notifications",
   wechatReminders: "WeChat reminders",
   newReminder: "New reminder",
@@ -129,7 +133,9 @@ export const en: MessagesText = {
   sourceLabels: {
     qq: "QQ",
     wechat: "WeChat",
-    qqMail: "Mail",
+    qqMail: "QQ Mail",
+    gmail: "Gmail",
+    mail: "Mail",
     telegram: "TG",
     plugin: "Plugin",
     dingtalk: "DingTalk",
