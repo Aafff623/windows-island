@@ -28,7 +28,7 @@ static class DevicesPageTests
         var defaults = new DeckSettings();
         check("Devices settings: defaults and persisted enum ids (DeckPage.Devices == 4, DefaultDeckPage.Devices == 5)",
             defaults.DevicesPage && defaults.DeviceLowPercent == 15 && defaults.DeviceWarningPercent == 25 && defaults.DeviceChoices.Count == 0
-            && defaults.DeviceFigures && !defaults.DeviceBatteryEstimates && !defaults.NotchDevices && !defaults.CapsuleDevices
+            && defaults.DeviceFigures && !defaults.DeviceBatteryEstimates && !defaults.NotchDevices && defaults.CapsuleDevices
             && defaults.NotchOrder.Contains(CompactPart.Devices)
             && (int)DeckPage.Devices == 4 && (int)DefaultDeckPage.Devices == 5 && DeckPages.Opening(DefaultDeckPage.Devices) == DeckPage.Devices);
 

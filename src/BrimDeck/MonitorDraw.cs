@@ -13,7 +13,7 @@ namespace BrimDeck;
 // see ThirdPartyNotices.txt). The page and the collapsed strip lead their figures alike: CPU, memory and GPU with a dial
 // carrying the reading's letter (Dial), the rates with an arrow and the temperatures with a thermometer (Arrow), the drives with a
 // box carrying their letter (DriveBox) and their rates with an arrow on a line (DriveRead, DriveWrite).
-internal enum MonitorGlyph { Down, Up, Thermometer, Screen, DownTotal, UpTotal, DriveRead, DriveWrite }
+internal enum MonitorGlyph { Down, Up, Thermometer, Screen, DownTotal, UpTotal, DriveRead, DriveWrite, Cpu, Memory, Gpu }
 // What is drawn of a dial (MonitorDraw.Dial): its track and letter, the arc of its share, or both.
 [Flags] internal enum DialParts { Face = 1, Share = 2, All = Face | Share }
 
@@ -36,6 +36,11 @@ internal static class MonitorDraw
         // arrows; after Lucide's arrow-up-from-line and arrow-down-to-line (ISC License), scaled from 24 to 16.
         [MonitorGlyph.DriveRead] = Frozen("M8,11.33 V2 M4,6 L8,2 L12,6 M3.33,14 H12.67"),
         [MonitorGlyph.DriveWrite] = Frozen("M8,2 V11.33 M4,7.33 L8,11.33 L12,7.33 M3.33,14 H12.67"),
+        // Concrete marks for the three dials. They replace the old C/M/G letters,
+        // which read as arbitrary billboard initials at 16 DIP.
+        [MonitorGlyph.Cpu] = Frozen("M5,4.5 H11 V11.5 H5 Z M6.5,7 H9.5 V9 H6.5 Z M7,2 V4.5 M9,2 V4.5 M7,11.5 V14 M9,11.5 V14 M2,6.5 H5 M2,9.5 H5 M11,6.5 H14 M11,9.5 H14"),
+        [MonitorGlyph.Memory] = Frozen("M2.5,4.5 H13.5 V10.5 H2.5 Z M4.5,6.3 H8.5 M4.5,8.2 H11.5 M4.5,10.5 V12.2 M7,10.5 V12.2 M9.5,10.5 V12.2 M12,10.5 V12.2"),
+        [MonitorGlyph.Gpu] = Frozen("M2.5,4.5 H13.5 V10.5 H2.5 Z M5,7.5 A1.8,1.8 0 1 0 8.6,7.5 A1.8,1.8 0 1 0 5,7.5 M10,6.5 H12 M9.5,10.5 V13 H12 V10.5"),
     };
     private static Geometry Frozen(string data) { var geometry = Geometry.Parse(data); geometry.Freeze(); return geometry; }
 
@@ -157,7 +162,16 @@ internal static class MonitorDraw
         if ((parts & DialParts.Face) != 0) DialArc(drawing, c, radius, ring, 1, Look.Hex("ringTrack"));
         if ((parts & DialParts.Share) != 0 && share is { } value && value > .002) DialArc(drawing, c, radius, ring, Math.Min(1, value), color);
         if ((parts & DialParts.Face) == 0) return;
-        Letter(drawing, c, letter, letterSize, Look.Primary, ppd);
+        if (letter switch { "C" => MonitorGlyph.Cpu, "M" => MonitorGlyph.Memory, "G" => MonitorGlyph.Gpu, _ => (MonitorGlyph?)null } is { } icon)
+        {
+            double sizeOfIcon = Math.Min(size * 0.58, letterSize * 1.42);
+            double weight = Math.Max(.85, sizeOfIcon * .14);
+            Arrow(drawing, new Point(c.X - sizeOfIcon / 2, c.Y - sizeOfIcon / 2), sizeOfIcon, weight, icon, Look.Primary);
+        }
+        else
+        {
+            Letter(drawing, c, letter, letterSize, Look.Primary, ppd);
+        }
     }
 
     // A dial's or a drive box's letter, centred on the point by its own outline.

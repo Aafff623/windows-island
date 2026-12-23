@@ -62,7 +62,7 @@ public partial class MainWindow
 
     private async void Sync_Click(object sender, RoutedEventArgs e)
     {
-        if (_details)
+        if (_details || _paneOpen)
         {
             // A second click during the same read does not request another pass.
             await RefreshAsync(queueIfBusy: false);
@@ -75,19 +75,20 @@ public partial class MainWindow
 
     private void RenderSyncButton()
     {
-        bool paused = !_details && !Settings.UsageAutoSync;
-        AIUsageButton.Visibility = Settings.UsagePage && !_details ? Visibility.Visible : Visibility.Collapsed;
+        bool subpage = UsageSubpage;
+        bool paused = !subpage && !Settings.UsageAutoSync;
+        AIUsageButton.Visibility = Settings.UsagePage && !subpage ? Visibility.Visible : Visibility.Collapsed;
         SyncButton.Visibility = Settings.UsagePage && IsUsagePage ? Visibility.Visible : Visibility.Collapsed;
         SyncButton.Foreground = UI.Brush(paused ? Look.Hex("danger") : Look.Secondary);
         SyncSlash.Visibility = paused ? Visibility.Visible : Visibility.Collapsed;
-        var tip = _details ? Refreshing ? Loc.T("正在同步用量与模型消耗…", "Syncing usage and model consumption…") : Loc.T("立即同步用量与模型消耗", "Sync usage and model consumption now")
+        var tip = subpage ? Refreshing ? Loc.T("正在同步用量与模型消耗…", "Syncing usage and model consumption…") : Loc.T("立即同步用量与模型消耗", "Sync usage and model consumption now")
             : Settings.UsageAutoSync ? Loc.T("每 60 秒自动同步一次，点击关闭同步", "Syncs automatically every 60 seconds. Click to turn syncing off.")
             : Loc.T("同步已关闭，点击开启", "Syncing is off. Click to turn it on.");
         if (SyncButton.ToolTip is System.Windows.Controls.ToolTip shown) shown.Content = tip; else SyncButton.ToolTip = UI.LeftwardToolTip(tip);
-        AutomationProperties.SetName(SyncButton, _details ? tip : Settings.UsageAutoSync ? Loc.T("关闭自动同步", "Turn off automatic sync") : Loc.T("开启自动同步", "Turn on automatic sync"));
+        AutomationProperties.SetName(SyncButton, subpage ? tip : Settings.UsageAutoSync ? Loc.T("关闭自动同步", "Turn off automatic sync") : Loc.T("开启自动同步", "Turn on automatic sync"));
 
         bool onScreen = _expanded && IsUsagePage && Settings.UsagePage && !IsSuppressed;
-        _syncCountdown = !_details && Settings.UsageAutoSync && Lead._refresh.IsEnabled;
+        _syncCountdown = !subpage && Settings.UsageAutoSync && Lead._refresh.IsEnabled;
         SyncTrack.Visibility = SyncProgress.Visibility = _syncCountdown ? Visibility.Visible : Visibility.Collapsed;
         // Inside the ring the arrows shrink to 13 DIP; the stroke stays 1.24 DIP like the standalone icon. The arrows keep the ring's
         // 24 DIP box and are scaled about its centre: a smaller box centred by layout starts at (24 - 13) / 2 = 5.5 DIP, and layout
@@ -104,7 +105,7 @@ public partial class MainWindow
 
         // A read asked for by hand, or on the details page, spins until it ends; an automatic sync turns the arrows once.
         bool animations = Animates;
-        string spin = !onScreen || !animations || !Refreshing ? "" : _details || Lead._syncAsked ? "details" : _syncCountdown ? "once" : "";
+        string spin = !onScreen || !animations || !Refreshing ? "" : UsageSubpage || Lead._syncAsked ? "details" : _syncCountdown ? "once" : "";
         if (_syncSpin == spin) return;
         _syncSpin = spin;
         SyncRotation.BeginAnimation(RotateTransform.AngleProperty, spin.Length == 0 ? null : new DoubleAnimation

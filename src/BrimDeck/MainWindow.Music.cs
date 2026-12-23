@@ -171,7 +171,7 @@ public partial class MainWindow
     {
         if (!Settings.MusicPage) CloseSourceMenu();
         _page = CurrentPage;
-        if (!Settings.UsagePage || !IsUsagePage) _details = false;
+        if (!Settings.UsagePage || !IsUsagePage) { _details = false; _paneOpen = false; }
         if (_musicStarted) _app.StartMedia();
         SyncAudioEventSubscription();
         if (!Settings.MediaWanted) { _mediaTrack = null; _mediaCover = null; _mediaTracks = []; _seekPreview.Observe(null, DateTimeOffset.UtcNow); _coverFadeUnder = null; }
@@ -2083,7 +2083,7 @@ public partial class MainWindow
         // The system readings ask for the width of everything chosen, on whole device pixels; the whole ones that fit their region show.
         var strip = Settings.ShowsMonitor(EffectiveStyle) ? new MonitorStrip(Settings.CompactReadings, MonitorThemeColors.Strip(Settings, Look), scale,
             !(media && showCover) && !equalizer && apps.Count == 0 && text.Length == 0 && clock is null && transfer is null && devices is null && weather is null && notices is null && agenda is null, _stripPresence, dpi, _stripUnavailable = _stripAdmission.Hidden, _stripAdmission, coreDisplay: Settings.CoreDisplay, free: Settings.MonitorShowFree, matrixColumns: Settings.CoreMatrixColumns,
-                coreCount: _app.Monitor?.Latest?.Cpu.OrDefault?.Cores.Count ?? 0) : null;
+                coreCount: _app.Monitor?.Latest?.Cpu.OrDefault?.Cores.Count ?? 0, stackedLabels: Settings.UseStackedMonitorLabels) : null;
         _stripLayout = _stripAdmission.Layout;
         // Readings that do not fit scroll through a window of whole readings, as the rings do (CompactSpacing.Window).
         double ringDiameter = QuotaRing.Diameter(Settings.QuotaRingStyle);

@@ -123,6 +123,13 @@ public partial class App
         return Decks.FirstOrDefault(deck => deck.HotkeyMonitor == monitor) ?? Deck;
     }
 
+    internal void OpenPanelOnPage(DeckPage page)
+    {
+        var target = Decks.FirstOrDefault(deck => deck.IsOpenForHotkey) ?? DeckUnderPointer();
+        if (target.IsOpenForHotkey) target.SelectPage(page);
+        else target.OpenFromHotkey(page);
+    }
+
     // Opens the panel on the monitor under the pointer, or closes the one that is open.
     public void ToggleExpandFromHotkey()
     {

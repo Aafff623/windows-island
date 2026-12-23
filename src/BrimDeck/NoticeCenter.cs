@@ -737,6 +737,7 @@ internal sealed partial class NoticeCenter : IDisposable
     // islands that show it, and never over a loop (NoticeSoundPace).
     private void PlayOnce(AttentionItem item)
     {
+        if (!_app.Settings.NoticeSoundsEnabled) return;
         if (NoticeSounds.For(item) is not { Length: > 0 } sound) return;
         if (_soundPace.Admit(item.Key + ":" + item.Level, Sounds.Looping, DateTimeOffset.UtcNow)) Sounds.Once(sound);
     }
@@ -747,7 +748,7 @@ internal sealed partial class NoticeCenter : IDisposable
     private void SyncLoop()
     {
         string? loop = null;
-        if (!_disposed)
+        if (!_disposed && _app.Settings.NoticeSoundsEnabled)
             foreach (var deck in _app.Decks)
                 if (Attention.Current(deck.NoticeLane) is { Persistent: true } item && NoticeSounds.For(item) is { Length: > 0 } sound) { loop = sound; break; }
         Sounds.Loop(loop);

@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -42,7 +42,7 @@ public sealed partial class SettingsWindow
         {
             if (failed) { located.Text = Loc.T("无法确定当前位置", "The current location could not be found"); return; }
             var city = state.LocatedCity ?? (state.TrySnapshot(state.AutoKey, out var cached) ? new City(cached.Name, 0, 0) : null);
-            string how = WeatherData.LocatedByWindows ? Loc.T("由 Windows 定位确定", "Found by Windows location") : Loc.T("按网络地址估计", "Estimated from the network address");
+            string how = WeatherData.LocatedByWindows ? Loc.T("由 Windows 定位确定", "Found by Windows location") : Loc.T("按网络地址估计（可能受 VPN/代理影响）", "Estimated from network address (may be affected by VPN/proxy)");
             bool known = state.LocatedCity is not null || WeatherData.Located;
             if (city is null || City.FirstOf(city.Name) is "" or "当前位置")
             {
@@ -59,6 +59,27 @@ public sealed partial class SettingsWindow
             Change(s => { s.Weather.UseLocation = value; if (!value && s.WeatherSelected < 0 && s.WeatherCities.Count > 0) s.WeatherSelected = 0; }, DeckRefresh.None);
             Notify();
         });
+        var relocateBtn = ActionButton(Loc.T("重新定位", "Relocate"), async () =>
+        {
+            failed = false;
+            located.Text = Loc.T("正在定位…", "Locating…");
+            try
+            {
+                var found = await WeatherData.LocateAsync(S.Weather, lifetime.Token);
+                if (lifetime.IsCancellationRequested) return;
+                if (found is null) { failed = true; ShowLocated(); return; }
+                state.LocatedCity = found;
+                WeatherLive.Located(found);
+                ShowLocated();
+                Notify();
+            }
+            catch (Exception) when (!lifetime.IsCancellationRequested) { failed = true; ShowLocated(); }
+        });
+        relocateBtn.Style = (Style)FindResource("SettingsOutlineButton");
+        relocateBtn.HorizontalAlignment = HorizontalAlignment.Left;
+        var relocateRow = Row(Loc.T("手动刷新位置", "Refresh location"), relocateBtn,
+            Note(Loc.T("依次尝试 Windows 定位、国内 IP、ipwho.is 与 wttr.in（IP 定位优先直连再回退代理，可能受 VPN/代理影响）。",
+                "Tries Windows location, mainland IP, ipwho.is and wttr.in in order (direct first, proxy fallback; may be affected by VPN/proxy).")));
         var cityRows = new StackPanel();
         var add = ActionButton(Loc.T("添加城市", "Add city"), ShowAddCity);
         add.Style = (Style)FindResource("SettingsOutlineButton");
@@ -126,6 +147,7 @@ public sealed partial class SettingsWindow
         FillCities();
         var group = new StackPanel();
         group.Children.Add(useLocation);
+        group.Children.Add(relocateRow);
         group.Children.Add(cityRows);
         group.Children.Add(addRow);
         Target.Children.Add(new Border { Child = group, BorderBrush = UI.Brush(Divider), BorderThickness = new Thickness(0, 1, 0, 0), Margin = new Thickness(0, 0, 0, 28) });
@@ -194,10 +216,20 @@ public sealed partial class SettingsWindow
         SectionTitle(Loc.T("提醒", "Alerts"));
         // Whether a warning or a rain alert is sent: neither shows on the collapsed row, so neither builds it again. What the
         // row does show follows the place and the readings, refreshed by Notify.
+        int[] leadOptions = [30, 60, 90, 120];
+        var leadChoice = ProfileCombo(Loc.T("提前提醒时间", "Lead time"),
+            leadOptions.Select(m => Loc.T($"{m} 分钟前", $"{m} min ahead")).ToArray(),
+            Math.Max(0, Array.IndexOf(leadOptions, leadOptions.MinBy(m => Math.Abs(m - S.Weather.RainLeadMinutes)))),
+            index => Change(s => s.Weather.RainLeadMinutes = leadOptions[index], DeckRefresh.None), 160);
         Group(SwitchRow(Loc.T("气象预警", "Weather warnings"), Note(Loc.T("面板上显示的位置发布新的预警时提醒。", "When a new warning is issued for the place the panel shows.")),
                 S.Weather.Warnings, value => { Change(s => s.Weather.Warnings = value, DeckRefresh.None); Notify(); }),
-            SwitchRow(Loc.T("降雨提醒", "Rain alerts"), Note(Loc.T("两小时内将要下雨或下雪时提醒一次。", "Once when rain or snow is to start within two hours.")),
-                S.Weather.RainAlerts, value => { Change(s => s.Weather.RainAlerts = value, DeckRefresh.None); Notify(); }));
+            SwitchRow(Loc.T("降雨提醒", "Rain alerts"), Note(Loc.T("预计开始降水前提醒一次，自带去重冷却。", "Alerts once before expected rain or snow with deduplication cooldown.")),
+                S.Weather.RainAlerts, value => { Change(s => s.Weather.RainAlerts = value, DeckRefresh.None); Notify(); }),
+            Row(Loc.T("提前提醒时间", "Lead time"), leadChoice),
+            SliderRow(Loc.T("降水概率阈值", "Probability threshold"), S.Weather.RainMinProbability, 30, 90, 5, "%",
+                value => Change(s => s.Weather.RainMinProbability = (int)Math.Round(value), DeckRefresh.None)),
+            SliderRow(Loc.T("提醒冷却时间", "Cooldown"), S.Weather.RainCooldownMinutes, 15, 240, 15, Loc.T(" 分钟", " min"),
+                value => Change(s => s.Weather.RainCooldownMinutes = (int)Math.Round(value), DeckRefresh.None)));
 
         // ---- 数据来源 ----
         SectionTitle(Loc.T("数据来源", "Data source"));
@@ -250,8 +282,8 @@ public sealed partial class SettingsWindow
             catch (Exception) when (!lifetime.IsCancellationRequested) { failed = true; ShowLocated(); }
             catch { }
         }
-        if (S.Weather.UseLocation) _ = LocateAsync();
-        HeFengMonitor.Changed += OnStatus;
+        if (S.Weather.UseLocation && !_buildingIndex) _ = LocateAsync();
+        if (!_buildingIndex) HeFengMonitor.Changed += OnStatus;
         // The page rebuilt (opened again from the panel, or after a change) sets its own rows first and this one leaves after: only its
         // own rows are let go, or the new page's would no longer be filled when a city is added.
         cityRows.Unloaded += (_, _) => { HeFengMonitor.Changed -= OnStatus; lifetime.Cancel(); lifetime.Dispose(); if (ReferenceEquals(_fillWeatherCities, fillRows)) _fillWeatherCities = null; };

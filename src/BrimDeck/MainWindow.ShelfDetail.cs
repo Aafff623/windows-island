@@ -88,9 +88,9 @@ public partial class MainWindow
                 : page is PickerPage.Symbols ? (alone ? Loc.T("搜索符号", "Search symbols") : Loc.T("搜索符号与文件", "Search symbols and files"))
                 : Settings.ShelfShown switch
             {
-                ShelfShown.Clipboard => Loc.T("搜索剪贴板", "Search clipboard"),
+                ShelfShown.Clipboard => Loc.T("搜索常用语", "Search phrases"),
                 ShelfShown.Files => Loc.T("搜索文件", "Search files"),
-                _ => Loc.T("搜索剪贴板与文件", "Search clipboard and files")
+                _ => Loc.T("搜索常用语与文件", "Search phrases and files")
             };
             AutomationProperties.SetName(box, what);
             var hint = Label(what, 12.5, Look.Tertiary, HorizontalAlignment.Left, left: 30);
@@ -850,10 +850,12 @@ public partial class MainWindow
         bool All(Guid id) => lists.Count > 0 && lists.All(list => list.Contains(id));
         // The check column only when the entries are in one of these categories.
         bool inOwn = own.Any(category => All(category.Id));
-        var items = own.Select(category => (object)Item(category.Name, () => SetCategory(side, ids, category.Id, add: !All(category.Id)),
-            check: inOwn ? All(category.Id) : null, dot: category.Color)).ToList();
+        var items = Shelf.Tree(own).Select(node => (object)Item(TreeLabel(node), () => SetCategory(side, ids, node.Category.Id, add: !All(node.Category.Id)),
+            check: inOwn ? All(node.Category.Id) : null, dot: node.Category.Color)).ToList();
         return Submenu(Loc.T("加入分类", "Add to category"), MenuIcons.Category, items);
     }
+    private static string TreeLabel((ShelfCategory Category, int Depth) node) =>
+        node.Depth == 0 ? node.Category.Name : string.Concat(Enumerable.Repeat("\u3000", node.Depth)) + "└ " + node.Category.Name;
     private ContextMenu FileMenu(TransferFile file)
     {
         var menu = NewMenu();
@@ -891,10 +893,10 @@ public partial class MainWindow
         var lists = CategoriesOf(side, ids);
         bool In(Guid id) => lists.Count > 0 && lists.All(list => list.Contains(id));
         menu.Items.Add(Item(Loc.T("无", "None"), () => { foreach (var list in lists) list.Clear(); _app.Shelf.Edited(); }, check: lists.All(list => list.Count == 0)));
-        foreach (var category in ShelfData.Categories(side))
-            menu.Items.Add(category.Id == ShelfData.Favorites
-                ? Item(Shelf.CategoryName(category), () => SetCategory(side, ids, category.Id, add: !In(category.Id)), check: In(category.Id), star: true)
-                : Item(category.Name, () => SetCategory(side, ids, category.Id, add: !In(category.Id)), check: In(category.Id), dot: category.Color));
+        var favorites = ShelfData.Categories(side).First(category => category.Id == ShelfData.Favorites);
+        menu.Items.Add(Item(Shelf.CategoryName(favorites), () => SetCategory(side, ids, favorites.Id, add: !In(favorites.Id)), check: In(favorites.Id), star: true));
+        foreach (var node in Shelf.Tree(ShelfData.OwnCategories(side)))
+            menu.Items.Add(Item(TreeLabel(node), () => SetCategory(side, ids, node.Category.Id, add: !In(node.Category.Id)), check: In(node.Category.Id), dot: node.Category.Color));
         return menu;
     }
     // The user's categories, with their counts, when they do not fit beside "全部" and "常用".
@@ -902,14 +904,16 @@ public partial class MainWindow
     {
         var menu = NewMenu();
         var selected = side == ShelfSide.Clipboard ? _clipTab : _fileTab;
-        string Number(Guid id) => (side == ShelfSide.Clipboard ? ShelfData.Clips.Count(c => c.Categories.Contains(id)) : ShelfData.Files.Count(f => f.Categories.Contains(id))).ToString(CultureInfo.InvariantCulture);
+        string Number(Guid id) => (side == ShelfSide.Clipboard
+            ? ShelfData.Clips.Count(c => Shelf.InCategory(ShelfData, side, id, c.Categories))
+            : ShelfData.Files.Count(f => Shelf.InCategory(ShelfData, side, id, f.Categories))).ToString(CultureInfo.InvariantCulture);
         void Choose(Guid? id) => ChooseShelfTab(side, id);
         // The check column only when one of them is the one shown, so the menu has no empty column at its left.
         var own = ShelfData.OwnCategories(side).ToList();
         bool chosen = all || own.Any(category => category.Id == selected);
         if (all) menu.Items.Add(Item(Loc.T("全部", "All"), () => Choose(null), check: selected is null));
-        foreach (var category in own)
-            menu.Items.Add(Item(category.Name, () => Choose(category.Id), hint: Number(category.Id), check: chosen ? selected == category.Id : null, dot: category.Color));
+        foreach (var node in Shelf.Tree(own))
+            menu.Items.Add(Item(TreeLabel(node), () => Choose(node.Category.Id), hint: Number(node.Category.Id), check: chosen ? selected == node.Category.Id : null, dot: node.Category.Color));
         return menu;
     }
 }

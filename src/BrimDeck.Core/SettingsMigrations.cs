@@ -41,6 +41,10 @@ public static class SettingsMigrations
         DriveBoxes(root);
         DriveFigures(root);
         SurfaceTransparencyApart(root);
+        DefaultHotkeys(root);
+        DefaultHoverExpand(root);
+        MouseWheelDefaultOff(root);
+        StackedMonitorLabelsDefaultOn(root);
         var settings = root.Deserialize<DeckSettings>() ?? new();
         settings.Normalize();
         return settings;
@@ -97,15 +101,16 @@ public static class SettingsMigrations
     // was ten points above low; it has its own threshold.
     private static void To1_3_0(JsonObject root)
     {
+        bool shown = false;
         if (root["CompactReadings"] is JsonArray readings)
         {
             var battery = readings.OfType<JsonObject>().FirstOrDefault(reading => reading["Item"] is NodeValue item && item.TryGetValue(out int number) && number == 256);
-            bool shown = battery is not null && (battery["Visible"] is not NodeValue visible || !visible.TryGetValue(out bool on) || on);
-            if (shown)
-                foreach (var style in new[] { "Notch", "Capsule" })
-                    if (!root.ContainsKey(style + "Devices")) root[style + "Devices"] = root[style + "Monitor"] is NodeValue monitor && monitor.TryGetValue(out bool showing) && showing;
+            shown = battery is not null && (battery["Visible"] is not NodeValue visible || !visible.TryGetValue(out bool on) || on);
             if (battery is not null) readings.Remove(battery);
         }
+        foreach (var style in new[] { "Notch", "Capsule" })
+            if (!root.ContainsKey(style + "Devices"))
+                root[style + "Devices"] = shown && root[style + "Monitor"] is NodeValue monitor && monitor.TryGetValue(out bool showing) && showing;
         if (!root.ContainsKey("DeviceWarningPercent") && root["DeviceLowPercent"] is NodeValue low && low.TryGetValue(out int percent)) root["DeviceWarningPercent"] = percent + 10;
         if (root["HiddenDevices"] is JsonArray hidden && !root.ContainsKey("DeviceChoices"))
             root["DeviceChoices"] = new JsonArray([.. hidden.OfType<JsonObject>().Select(device => (JsonNode)new JsonObject
@@ -180,6 +185,11 @@ public static class SettingsMigrations
         {
             values["NoticeIsland"] = island;
             values["NoticesPage"] = received && Flag(values, "NoticesPage");
+            if (!received)
+            {
+                values[nameof(DeckSettings.NotchNotices)] = false;
+                values[nameof(DeckSettings.CapsuleNotices)] = false;
+            }
         }
         root.Remove("NoticesEnabled"); root.Remove("NoticeScreen");
     }
@@ -300,8 +310,68 @@ public static class SettingsMigrations
             Split(values, "SurfaceTransparency", nameof(DeckSettings.CompactSurfaceTransparency), nameof(DeckSettings.ExpandedSurfaceTransparency));
     }
 
-    private static bool Flag(JsonObject root, string name) => root[name] is not NodeValue value || !value.TryGetValue(out bool flag) || flag;
+    // The debug build turns mouse pass-through on with click-to-expand, so the expand shortcut is set by default and a
+    // panel opened by it takes clicks and the keyboard. A file saved before those defaults (no DefaultHotkeysApplied) gets
+    // the expand shortcut where none is set and the panel's click and keyboard switches on; a shortcut the user chose stays.
+    // Not a step: it runs on any file without the marker, which files saved from now on carry.
+    private static void DefaultHotkeys(JsonObject root)
+    {
+        if (root.ContainsKey(nameof(DeckSettings.DefaultHotkeysApplied))) return;
+        if (root[nameof(DeckSettings.ExpandHotkey)] is not NodeValue expand || !expand.TryGetValue(out string? text) || HotkeyText.IsUnset(text))
+            root[nameof(DeckSettings.ExpandHotkey)] = DeckSettings.DefaultExpandHotkey;
+        root[nameof(DeckSettings.ClickThroughPanel)] = true;
+        root[nameof(DeckSettings.ClickThroughKeyboard)] = true;
+        root[nameof(DeckSettings.DefaultHotkeysApplied)] = true;
+    }
 
+    // The click-and-hover defaults: mouse pass-through off, a 1.5 s hover delay, and both clicking (at once) and hovering
+    // (after the delay) opening the collapsed panel. Clicks needed pass-through off, and ClickToExpand used to switch hover off.
+    // A file saved before these defaults (no HoverExpandDefaultsApplied) gets them once; later changes stay. Not a step: it runs
+    // on any file without the marker, which files saved from now on carry.
+    private static void DefaultHoverExpand(JsonObject root)
+    {
+        if (root.ContainsKey(nameof(DeckSettings.HoverExpandDefaultsApplied))) return;
+        root[nameof(DeckSettings.ClickThrough)] = false;
+        var profiles = (root[nameof(DeckSettings.Profiles)] as JsonArray ?? []).OfType<JsonObject>().Select(profile => profile[nameof(DeckProfile.Values)]).OfType<JsonObject>();
+        foreach (var values in profiles.Prepend(root))
+        {
+            values[nameof(DeckSettings.OpenDelay)] = 1500;
+            values[nameof(DeckSettings.ClickToExpand)] = true;
+        }
+        root[nameof(DeckSettings.HoverExpandDefaultsApplied)] = true;
+    }
+
+    // The wheel over the expanded panel used to switch pages by default; it now does nothing unless chosen. A file saved
+    // before that (no MouseWheelDefaultApplied) has the page-switching value turned off once, in the ordinary settings and in
+    // every profile; "Volume" stays, and so does a value chosen after that. Not a step: it runs on any file without the marker,
+    // which files saved from now on carry.
+    private static void MouseWheelDefaultOff(JsonObject root)
+    {
+        if (root.ContainsKey(nameof(DeckSettings.MouseWheelDefaultApplied))) return;
+        var profiles = (root[nameof(DeckSettings.Profiles)] as JsonArray ?? []).OfType<JsonObject>().Select(profile => profile[nameof(DeckProfile.Values)]).OfType<JsonObject>();
+        foreach (var values in profiles.Prepend(root))
+        {
+            bool pages = values[nameof(DeckSettings.MouseWheel)] is NodeValue wheel && wheel.TryGetValue(out int action) && action == (int)MouseWheelAction.Pages;
+            // A file saved before MouseWheel existed had the same page switch on as MouseWheelPages = true.
+            bool legacy = !values.ContainsKey(nameof(DeckSettings.MouseWheel)) && values[nameof(DeckSettings.MouseWheelPages)] is NodeValue flag && flag.TryGetValue(out bool on) && on;
+            if (legacy) values.Remove(nameof(DeckSettings.MouseWheelPages));
+            if (pages || legacy) values[nameof(DeckSettings.MouseWheel)] = (int)MouseWheelAction.None;
+        }
+        root[nameof(DeckSettings.MouseWheelDefaultApplied)] = true;
+    }
+
+    // One-time upgrade so existing configs written before two-line explicit monitor labels became the default
+    // pick up the readable CPU/RAM/GPU/↓/↑ layout once; any later manual opt-out stays respected.
+    private static void StackedMonitorLabelsDefaultOn(JsonObject root)
+    {
+        if (root.ContainsKey(nameof(DeckSettings.StackedMonitorLabelsDefaultApplied))) return;
+        var profiles = (root[nameof(DeckSettings.Profiles)] as JsonArray ?? []).OfType<JsonObject>().Select(profile => profile[nameof(DeckProfile.Values)]).OfType<JsonObject>();
+        foreach (var values in profiles.Prepend(root))
+            values[nameof(DeckSettings.UseStackedMonitorLabels)] = true;
+        root[nameof(DeckSettings.StackedMonitorLabelsDefaultApplied)] = true;
+    }
+
+    private static bool Flag(JsonObject root, string name) => root[name] is not NodeValue value || !value.TryGetValue(out bool flag) || flag;
     private static void Split(JsonObject root, string old, params string[] names)
     {
         if (root[old] is not { } value) return;

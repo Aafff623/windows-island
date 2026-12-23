@@ -22,6 +22,13 @@ public partial class MainWindow
     // jumps play, and without this they would grow the island to its collapsed size under the same lift, so the whole
     // capsule or line would jump (the notch sits at the top and is clipped, so the same fault is easy to miss there).
     private bool _booting, _poweringOff, _bootWaiting, _bootDot;
+    // G07: 4-phase media -> idle state machine instance backed by DeckSettings.
+    internal readonly IdleFallbackStateMachine IdleFallback = new();
+    internal IdleFallbackDecision EvaluateIdleFallback(IdleFallbackInputs inputs) =>
+        IdleFallback.Evaluate(new IdleFallbackConfig(
+            Mode: Settings.IdleFallbackMode,
+            PauseGraceSeconds: Settings.MediaPauseGraceSeconds,
+            AllowWheelSwitch: Settings.IdleWheelOverride), inputs);
     // Pointing at the surface does not open the panel while it waits out of sight for its boot, or until the boot has played
     // (TrackPointer): a pointer already resting there would open an invisible panel, or cut the swell short.
     private long _bootEnds;
@@ -131,7 +138,77 @@ public partial class MainWindow
             if (_expanded) return;
             _booting = true;
             SetExpanded(false);
+            if (Settings.OpeningAnimation && Animates)
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(PlayOpeningSweep));
         });
+    }
+
+    // Plays the non-blocking startup opening animation on the floating island (DotIsle-inspired light sweep or soft reveal).
+    // Respects Settings.OpeningAnimation, Animations and high contrast unless previewing explicitly from Settings.
+    internal void PlayOpeningSweep() => PlayOpeningSweep(force: false);
+    internal void PreviewOpeningAnimation() => PlayOpeningSweep(force: true);
+
+    private void PlayOpeningSweep(bool force)
+    {
+        if (_poweringOff || _app.Exiting || _retiring || !IsVisible) return;
+        if (!force && (!Settings.OpeningAnimation || !Animates)) return;
+
+        int durationMs = Math.Clamp(Settings.OpeningDurationMs, 240, 1400);
+        var duration = TimeSpan.FromMilliseconds(durationMs);
+
+        if (Settings.OpeningStyle == OpeningAnimationStyle.SoftReveal)
+        {
+            var anim = new DoubleAnimation(0.25, 1.0, duration)
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+                FillBehavior = FillBehavior.Stop
+            };
+            Island.BeginAnimation(OpacityProperty, anim, HandoffBehavior.SnapshotAndReplace);
+            return;
+        }
+
+        // LightSweep: a crisp diagonal highlight ribbon gliding across the island without blocking pointer input.
+        var sweepBrush = new LinearGradientBrush
+        {
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(1, 0.35),
+            GradientStops =
+            {
+                new GradientStop(Color.FromArgb(0, 255, 255, 255), 0.0),
+                new GradientStop(Color.FromArgb(92, 255, 210, 170), 0.5),
+                new GradientStop(Color.FromArgb(0, 255, 255, 255), 1.0),
+            }
+        };
+        var sweepRect = new System.Windows.Shapes.Rectangle
+        {
+            Fill = sweepBrush,
+            IsHitTestVisible = false,
+            Width = Math.Max(80, Island.ActualWidth * 0.42),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Stretch,
+            RadiusX = 16,
+            RadiusY = 16,
+            RenderTransform = new TranslateTransform(-120, 0),
+        };
+        if (Island.Child is Panel host)
+        {
+            Grid.SetColumnSpan(sweepRect, 16);
+            Grid.SetRowSpan(sweepRect, 16);
+            Panel.SetZIndex(sweepRect, 999);
+            host.Children.Add(sweepRect);
+            var endX = Math.Max(260, Island.ActualWidth + sweepRect.Width + 24);
+            var slide = new DoubleAnimation(-sweepRect.Width - 20, endX, duration)
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+            };
+            var fade = new DoubleAnimation(0.95, 0.0, TimeSpan.FromMilliseconds(Math.Max(140, durationMs * 0.35)))
+            {
+                BeginTime = TimeSpan.FromMilliseconds(durationMs * 0.65)
+            };
+            slide.Completed += (_, _) => host.Children.Remove(sweepRect);
+            ((TranslateTransform)sweepRect.RenderTransform).BeginAnimation(TranslateTransform.XProperty, slide);
+            sweepRect.BeginAnimation(OpacityProperty, fade);
+        }
     }
 
     // Cuts a boot short when the panel opens before it has played (a hotkey): the panel opens from wherever the surface is.

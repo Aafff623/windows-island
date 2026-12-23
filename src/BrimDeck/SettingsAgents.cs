@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -89,7 +89,7 @@ public sealed partial class SettingsWindow
             states[t.Key] = s_agentWslStates.TryGetValue(t.Key, out var cached) ? cached : HookState.Missing;
             if (!_agentWslChecked.Contains(t.Key) && !_agentWslBusy.Contains(t.Key)) toProbe.Add(t);
         }
-        if (toProbe.Count > 0 && !_agentWslStatesLoading) LoadWslAgentStates(toProbe);
+        if (toProbe.Count > 0 && !_agentWslStatesLoading && !_buildingIndex) LoadWslAgentStates(toProbe);
 
         // "重新查找" once there is a list to look again for; until then the empty table holds the button that looks.
         Button? again = null;

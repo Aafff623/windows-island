@@ -88,8 +88,8 @@ public sealed partial class SettingsWindow
     private void OtherAppsSection(NoticeCenter center)
     {
         var add = AddAppButton(Loc.T("添加应用", "Add app"), AddNoticeAppMenu, Loc.T("添加应用", "Add app"));
-        SectionTitle(Loc.T("其他应用", "Other apps"), add, () => Loc.T("通知开启时，BrimDeck 接收所有应用发送的 Windows 通知，并按“通知 › 通用”中的设置在岛上提示。不发送 Windows 通知的应用不会在岛上提示。\n添加应用后，可以单独关闭它的岛上提示、接收或系统横幅；移除后恢复默认设置。",
-            "While notices are on, BrimDeck receives the Windows notifications every app sends and shows them on the island as Notices › General sets. An app that sends no Windows notifications does not show on the island.\nOnce added, an app can be kept off the island, stop being received or have its system banner switched; removing it goes back to the default settings."));
+        SectionTitle(Loc.T("其他应用", "Other apps"), add, () => Loc.T("通知开启时，Windows Island 接收所有应用发送的 Windows 通知，并按“通知 › 通用”中的设置在岛上提示。不发送 Windows 通知的应用不会在岛上提示。\n添加应用后，可以单独关闭它的岛上提示、接收或系统横幅；移除后恢复默认设置。",
+            "While notices are on, Windows Island receives the Windows notifications every app sends and shows them on the island as Notices › General sets. An app that sends no Windows notifications does not show on the island.\nOnce added, an app can be kept off the island, stop being received or have its system banner switched; removing it goes back to the default settings."));
         var listed = S.NoticeApps.Where(rule => NoticeKeys.OnAppList(rule.Key) && !IsCommonApp(rule.Key)).ToList();
         var rows = new List<FrameworkElement>();
         if (listed.Count == 0)
@@ -120,13 +120,13 @@ public sealed partial class SettingsWindow
         row.MinHeight = 28;
         row.Children.Add(Heading(2, Loc.T("岛上提示", "Island"), () => Loc.T("关闭后，通知只进入通知页，不在岛上提示。", "When off, notices only go to the notices page and do not show on the island.")));
         row.Children.Add(Heading(3, Loc.T("接收", "Receive"), () => windows
-            ? Loc.T("关闭后，BrimDeck 不再显示这个应用的通知。Windows 自己的通知不受影响。",
-                "When off, BrimDeck no longer shows this app's notices. Windows' own notifications are not affected.")
-            : Loc.T("关闭后，BrimDeck 不再显示这个来源的提示。", "When off, BrimDeck no longer shows this source's notices.")));
+            ? Loc.T("关闭后，Windows Island 不再显示这个应用的通知。Windows 自己的通知不受影响。",
+                "When off, Windows Island no longer shows this app's notices. Windows' own notifications are not affected.")
+            : Loc.T("关闭后，Windows Island 不再显示这个来源的提示。", "When off, Windows Island no longer shows this source's notices.")));
         if (windows)
         {
-            row.Children.Add(Heading(4, Loc.T("系统横幅", "System banner"), () => Loc.T("与 Windows 设置中这个应用的“显示通知横幅”是同一个开关，显示的是它现在的状态，在这里切换会直接修改 Windows 设置，退出 BrimDeck 后仍然保持。关闭后，通知不再从屏幕右下角弹出，仍会进入 Windows 通知中心，Windows 的通知提示音照常播放。",
-                "The same switch as this app's \"Show notification banners\" in Windows Settings, shown as it is now; switching it here changes Windows Settings and stays after BrimDeck exits. When off, notices no longer pop up in the corner of the screen; they still go to Windows' notification center, and Windows still plays their sound.")));
+            row.Children.Add(Heading(4, Loc.T("系统横幅", "System banner"), () => Loc.T("与 Windows 设置中这个应用的“显示通知横幅”是同一个开关，显示的是它现在的状态，在这里切换会直接修改 Windows 设置，退出 Windows Island 后仍然保持。关闭后，通知不再从屏幕右下角弹出，仍会进入 Windows 通知中心，Windows 的通知提示音照常播放。",
+                "The same switch as this app's \"Show notification banners\" in Windows Settings, shown as it is now; switching it here changes Windows Settings and stays after Windows Island exits. When off, notices no longer pop up in the corner of the screen; they still go to Windows' notification center, and Windows still plays their sound.")));
         }
         return row;
 
@@ -145,7 +145,7 @@ public sealed partial class SettingsWindow
     // icon · name · island · receive · banner · remove
     private static Grid AppGrid()
     {
-        var row = new Grid { MinHeight = 44, Background = Brushes.Transparent };
+        var row = new Grid { MinHeight = 52, Background = Brushes.Transparent };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition());
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
@@ -339,7 +339,7 @@ public sealed partial class SettingsWindow
     private FrameworkElement WindowsOffBlock(string appId, string name)
     {
         var title = TextLine(NotificationsOffNote, 13, _palette.Negative, FontWeights.SemiBold); title.TextWrapping = TextWrapping.Wrap;
-        var detail = TextLine(Loc.T($"在 Windows 设置的“系统 › 通知”中打开{name}，BrimDeck 才能收到它的消息。", $"Turn on {name} under System › Notifications in Windows Settings for BrimDeck to receive its messages."), 11.5, TextSecondary);
+        var detail = TextLine(Loc.T($"在 Windows 设置的“系统 › 通知”中打开{name}，Windows Island 才能收到它的消息。", $"Turn on {name} under System › Notifications in Windows Settings for Windows Island to receive its messages."), 11.5, TextSecondary);
         detail.TextWrapping = TextWrapping.Wrap; detail.Margin = new Thickness(0, 2, 0, 0);
         var labels = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) }; labels.Children.Add(title); labels.Children.Add(detail);
         var open = ActionButton(Loc.T("打开 Windows 设置", "Open Windows Settings"), OpenWindowsNotifications);

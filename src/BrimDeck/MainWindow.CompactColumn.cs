@@ -59,7 +59,7 @@ public partial class MainWindow
             void Line(CompactReading reading)
             {
                 var strip = new MonitorStrip([reading], colors, scale, true, _stripPresence, dpi, _stripUnavailable, _stripAdmission, Settings.CoreDisplay, Settings.MonitorShowFree, Settings.CoreMatrixColumns,
-                    _app.Monitor?.Latest?.Cpu.OrDefault?.Cores.Count ?? 0);
+                    _app.Monitor?.Latest?.Cpu.OrDefault?.Cores.Count ?? 0, stackedLabels: Settings.UseStackedMonitorLabels);
                 if (strip.PreferredWidth > 0) strips.Add(strip);
             }
             foreach (var reading in CompactColumn.Readings(Settings.CompactReadings))

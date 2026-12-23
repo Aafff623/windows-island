@@ -447,8 +447,8 @@ public partial class MainWindow
         {
             _resizeRendered = Environment.TickCount64;
             // Columns that stay within their size step stretch; nothing else in the panel changes meanwhile.
-            if (_resizePage != DeckPage.Usage || !_details || !ModelDetailsFit())
-                RenderUsage(resizingColumns: _resizePage == DeckPage.Usage && !_details);
+            if (_resizePage != DeckPage.Usage || _paneOpen || !_details || !ModelDetailsFit())
+                RenderUsage(resizingColumns: _resizePage == DeckPage.Usage && !UsageSubpage);
         }
         _grips.Light(LitEdges, true, SizeLabel(width, height));
     }

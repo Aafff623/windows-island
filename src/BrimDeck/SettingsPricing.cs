@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -15,6 +15,8 @@ public sealed partial class SettingsWindow
     private sealed record PriceRow(ModelPrice Model)
     {
         public string Name => Model.Model;
+        public string Vendor => ProviderBrandIcons.VendorName(Model.Model);
+        public ImageSource VendorIcon => ProviderBrandIcons.ForVendor(Model.Model);
         public string Input => Format(Model.Prices.Input);
         public string Output => Format(Model.Prices.Output);
         public string Read => Format(Model.Prices.CacheRead);
@@ -26,13 +28,12 @@ public sealed partial class SettingsWindow
     private TextBlock? _priceCount;
     private TextBlock? _priceUpdated;
     // Everything on the page except the table: title, description, toolbar, search and the footer.
-    private const double PriceTableReserve = 358;
     private void ModelPrices()
     {
         // Sits directly under the page title, closer to it than the usual gap below a title.
         var description=TextLine(Loc.T("面板和模型明细中的费用按这里的单价估算。价格每天从 OpenRouter 更新，手动添加的价格优先。DeepSeek 使用官方单价，列表中为高峰价，低峰时段减半。",
             "Costs in the panel and model details are estimated with these unit prices. Prices are updated daily from OpenRouter; prices added by hand take precedence. DeepSeek uses its own list prices: the list shows the peak price, and off-peak hours cost half."),12,TextSecondary);
-        description.TextWrapping=TextWrapping.Wrap;description.Margin=new Thickness(0,-8,0,14);_content.Children.Add(description);
+        description.TextWrapping=TextWrapping.Wrap;description.Margin=new Thickness(0,0,0,14);_content.Children.Add(description);
         var toolbar=new DockPanel {Margin=new Thickness(0,0,0,20)};
         var refresh=ActionButton(Loc.T("更新价格", "Update prices"),()=>{});refresh.BorderBrush=UI.Brush(_palette.Border);refresh.Background=UI.Brush(_palette.Input);
         AutomationProperties.SetName(refresh,Loc.T("更新价格", "Update prices"));DockPanel.SetDock(refresh,Dock.Right);toolbar.Children.Add(refresh);
@@ -47,13 +48,13 @@ public sealed partial class SettingsWindow
         _priceSearch=new TextBox {Style=(Style)FindResource("SettingsField"),MaxLength=200,Margin=new Thickness(0,0,0,16)};
         AutomationProperties.SetName(_priceSearch,Loc.T("搜索模型", "Search models"));_priceSearch.ToolTip=Loc.T("按模型 ID 搜索", "Search by model ID");
         var search=new DockPanel();var searchLabel=TextLine(Loc.T("搜索模型", "Search models"),12,TextSecondary);searchLabel.Margin=new Thickness(0,8,16,0);DockPanel.SetDock(searchLabel,Dock.Left);search.Children.Add(searchLabel);search.Children.Add(_priceSearch);_content.Children.Add(search);
-        _priceTable=new DataGrid {Style=(Style)FindResource("SettingsPriceTable"),Height=Math.Max(220,ActualHeight-PriceTableReserve),FontSize=12,FontFamily=SettingsFont(UiFontRole.Panel)};
-        _priceTable.Resources[typeof(ScrollViewer)]=new Style(typeof(ScrollViewer));
+        _priceTable=new DataGrid {Style=(Style)FindResource("SettingsPriceTable"),FontSize=13,FontFamily=SettingsFont(UiFontRole.Panel),MaxHeight=520};
+        ScrollViewer.SetVerticalScrollBarVisibility(_priceTable, ScrollBarVisibility.Auto);
         AutomationProperties.SetName(_priceTable,Loc.T("模型单价", "Model unit prices"));
         var numericHeader=new Style(typeof(DataGridColumnHeader),_priceTable.ColumnHeaderStyle);
         numericHeader.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty,HorizontalAlignment.Right));
         // English price headings are longer, so the model column gives some of its width to the four price columns.
-        double modelWeight=Loc.IsEnglish?2.4:2.8;
+        double modelWeight=Loc.IsEnglish?2.2:2.5, vendorWeight=1.55;
         foreach(var column in new[]{(Loc.T("模型", "Model"),nameof(PriceRow.Name),modelWeight),(Loc.T("输入", "Input"),nameof(PriceRow.Input),1d),(Loc.T("输出", "Output"),nameof(PriceRow.Output),1d),(Loc.T("缓存读取", "Cache read"),nameof(PriceRow.Read),1d),(Loc.T("缓存写入", "Cache write"),nameof(PriceRow.Write),1d)})
         {
             var style=new Style(typeof(TextBlock));style.Setters.Add(new Setter(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis));style.Setters.Add(new Setter(TextBlock.TextWrappingProperty,TextWrapping.NoWrap));
@@ -66,19 +67,42 @@ public sealed partial class SettingsWindow
             _priceTable.Columns.Add(new PriceTextColumn {Header=new BrowserLabel {Text=column.Item1,TextWrapping=TextWrapping.NoWrap},Binding=new Binding(column.Item2),Width=new DataGridLength(column.Item3,DataGridLengthUnitType.Star),ElementStyle=style,
                 HeaderStyle=column.Item2==nameof(PriceRow.Name)?_priceTable.ColumnHeaderStyle:numericHeader});
         }
+        var vendorFactory = new FrameworkElementFactory(typeof(StackPanel));
+        vendorFactory.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
+        vendorFactory.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+        var vendorIcon = new FrameworkElementFactory(typeof(Image));
+        vendorIcon.SetValue(Image.SourceProperty, new Binding(nameof(PriceRow.VendorIcon)));
+        vendorIcon.SetValue(FrameworkElement.WidthProperty, 16d);
+        vendorIcon.SetValue(FrameworkElement.HeightProperty, 16d);
+        vendorIcon.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 6, 0));
+        vendorIcon.SetValue(RenderOptions.BitmapScalingModeProperty, BitmapScalingMode.HighQuality);
+        vendorFactory.AppendChild(vendorIcon);
+        var vendorText = new FrameworkElementFactory(typeof(TextBlock));
+        vendorText.SetValue(TextBlock.TextProperty, new Binding(nameof(PriceRow.Vendor)));
+        vendorText.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+        vendorText.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+        vendorFactory.AppendChild(vendorText);
+        _priceTable.Columns.Insert(0, new DataGridTemplateColumn
+        {
+            Header = new BrowserLabel { Text = Loc.T("厂商", "Vendor"), TextWrapping = TextWrapping.NoWrap },
+            CellTemplate = new DataTemplate { VisualTree = vendorFactory },
+            Width = new DataGridLength(vendorWeight, DataGridLengthUnitType.Star),
+            HeaderStyle = _priceTable.ColumnHeaderStyle
+        });
         var factory=new FrameworkElementFactory(typeof(Button));factory.SetValue(StyleProperty,FindResource("SettingsButton"));factory.SetValue(ContentControl.ContentProperty,Loc.T("编辑", "Edit"));factory.SetValue(FontSizeProperty,11d);factory.SetValue(Control.PaddingProperty,new Thickness(4,5,4,5));
         factory.SetValue(AutomationProperties.NameProperty,Loc.T("编辑模型价格", "Edit model price"));
         factory.AddHandler(Button.ClickEvent,new RoutedEventHandler((sender,_)=>{if(((FrameworkElement)sender).DataContext is PriceRow item)CreatePriceEditor(item.Model).ShowModal();}));
         _priceTable.Columns.Add(new DataGridTemplateColumn {Width=50,CellTemplate=new DataTemplate {VisualTree=factory}});
-        var weights = new[] { modelWeight, 1, 1, 1, 1 };
-        double weightSum = modelWeight + 4;
+        var weights = new[] { vendorWeight, modelWeight, 1, 1, 1, 1 };
+        double weightSum = vendorWeight + modelWeight + 4;
         _priceTable.SizeChanged+=(_,_)=>
         {
             var available=Math.Max(400,_priceTable.ActualWidth-64);
             for(int i=0;i<weights.Length;i++)_priceTable.Columns[i].Width=new DataGridLength(available*weights[i]/weightSum);
         };
         _priceTable.MouseDoubleClick+=(_,e)=>{if(_priceTable.SelectedItem is PriceRow item&&e.OriginalSource is FrameworkElement element&&FindVisualParent<DataGridRow>(element) is not null)CreatePriceEditor(item.Model).ShowModal();};
-        _content.Children.Add(_priceTable);
+        var priceCard = new Border { Child = _priceTable, Background = UI.Brush(_palette.Card), BorderBrush = UI.Brush(_palette.CardBorder), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(CardRadius), Padding = new Thickness(0, 4, 0, 4), Margin = new Thickness(0, 0, 0, 14) };
+        _content.Children.Add(priceCard);
         var tail=new DockPanel {Margin=new Thickness(0,16,0,0),HorizontalAlignment=HorizontalAlignment.Left};
         var add=ActionButton(Loc.T("+  添加模型", "+  Add model"),()=>CreatePriceEditor(null).ShowModal());add.BorderBrush=UI.Brush(_palette.Border);add.Background=UI.Brush(_palette.Input);AutomationProperties.SetName(add,Loc.T("添加模型", "Add model"));DockPanel.SetDock(add,Dock.Left);tail.Children.Add(add);
         var details=new StackPanel {Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,0,2)};
@@ -91,6 +115,9 @@ public sealed partial class SettingsWindow
                 tail.SetBinding(WidthProperty,new Binding(nameof(ActualWidth)){Source=viewport});
         };
         _priceSearch.TextChanged+=(_,_)=>RefreshPriceRows();RefreshPriceRows();
+        RegisterSettingRow(Loc.T("更新价格", "Update prices"), Loc.T("价格每天从 OpenRouter 更新，手动添加的价格优先。", "Prices are updated daily from OpenRouter; prices added by hand take precedence."), refresh);
+        RegisterSettingRow(Loc.T("模型单价", "Model unit prices"), Loc.T("按模型 ID 搜索模型并编辑单价。DeepSeek 使用官方单价，列表中为高峰价，低峰时段减半。", "Search models by ID and edit unit prices. DeepSeek uses its own list prices: the list shows peak prices, halved off-peak."), priceCard);
+        RegisterSettingRow(Loc.T("添加模型", "Add model"), Loc.T("手动添加模型单价，手动添加的价格优先于自动更新的价格。", "Add a model's unit prices by hand; manual prices take precedence over updated ones."), add);
     }
     private static T? FindVisualChild<T>(DependencyObject element) where T:DependencyObject
     {
@@ -108,7 +135,10 @@ public sealed partial class SettingsWindow
     {
         if(_page!=4||_priceTable is null)return;
         var query=_priceSearch?.Text.Trim()??"";
-        var models=_app.Prices.Models.Where(m=>m.Model.Contains(query,StringComparison.OrdinalIgnoreCase)).Select(m=>new PriceRow(m)).ToArray();
+        var models=_app.Prices.Models.Where(m=>m.Model.Contains(query,StringComparison.OrdinalIgnoreCase)
+                || ProviderBrandIcons.VendorName(m.Model).Contains(query,StringComparison.OrdinalIgnoreCase))
+            .OrderBy(m=>ProviderBrandIcons.VendorName(m.Model),StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(m=>m.Model,StringComparer.OrdinalIgnoreCase).Select(m=>new PriceRow(m)).ToArray();
         _priceTable.ItemsSource=models;
         if(_priceCount is not null)_priceCount.Text=query.Length==0?Loc.T($"{models.Length} 个模型", Loc.Count(models.Length, "model", "models")):Loc.T($"{models.Length} / {_app.Prices.ModelCount} 个模型", $"{models.Length} / " + Loc.Count(_app.Prices.ModelCount, "model", "models"));
         if(_priceUpdated is not null)_priceUpdated.Text=_app.Prices.LastError??(_app.Prices.UpdatedAt is {} at?Loc.T($"上次更新 {at.LocalDateTime:MM-dd HH:mm}", $"Last updated {at.LocalDateTime:MM-dd HH:mm}"):Loc.T("尚未更新价格", "Prices not updated yet"));
@@ -117,17 +147,13 @@ public sealed partial class SettingsWindow
     internal Window CreatePriceEditor(ModelPrice? model)
     {
         bool adding=model is null;
-        var dialog=new Window {Title=adding?Loc.T("添加模型", "Add model"):Loc.T("编辑模型价格", "Edit model price"),Owner=this,Width=500,SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,
-            WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=UI.Brush(Surface),Foreground=UI.Brush(TextPrimary),FontFamily=SettingsFont(UiFontRole.Panel),ShowInTaskbar=false};
-        dialog.Resources.MergedDictionaries.Add(new ResourceDictionary {Source=new Uri("/BrimDeck;component/SettingsResources.xaml",UriKind.Relative)});_palette.Apply(dialog.Resources);
+        var dialog=NewSettingsDialog(adding?Loc.T("添加模型", "Add model"):Loc.T("编辑模型价格", "Edit model price"),500);
         void UpdateDialogTheme()
         {
             _palette.Apply(dialog.Resources);dialog.Background=UI.Brush(Surface);dialog.Foreground=UI.Brush(TextPrimary);
             Native.SettingsChrome.SetTheme(dialog,_palette.Dark);
         }
         PaletteChanged+=UpdateDialogTheme;dialog.Closed+=(_,_)=>PaletteChanged-=UpdateDialogTheme;
-        Native.SettingsChrome.Apply(dialog);dialog.ResizeMode=ResizeMode.NoResize;
-        dialog.SourceInitialized+=(_,_)=>Native.SettingsChrome.SetTheme(dialog,_palette.Dark);
         // The title and the button stay put; on a screen too short for the fields, the fields scroll between them.
         var panel=new DockPanel {Margin=new Thickness(26,18,26,24)};var body=new StackPanel();
         var head=new DockPanel {Margin=new Thickness(0,0,0,22)};

@@ -319,7 +319,7 @@ internal sealed class CloudyMediaConnection(string? socketPath = null,
                     Disconnect(); Publish(null, token); unsupported = true;
                     SetError(ex.Protocol < Protocol
                         ? Loc.T("这个版本的 Cloudy 不支持完整控制，请将 Cloudy 更新到最新版本。", "This version of Cloudy does not support full control. Update Cloudy to the latest version.")
-                        : Loc.T("这个版本的 Cloudy 比 BrimDeck 新，请将 BrimDeck 更新到最新版本。", "This version of Cloudy is newer than BrimDeck supports. Update BrimDeck to the latest version."));
+                        : Loc.T("这个版本的 Cloudy 比 Windows Island 新，请将 Windows Island 更新到最新版本。", "This version of Cloudy is newer than Windows Island supports. Update Windows Island to the latest version."));
                 }
                 catch (Exception ex) when (TransportFailure(ex) && !token.IsCancellationRequested)
                 {

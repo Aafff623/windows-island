@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -128,7 +128,7 @@ public sealed partial class SettingsWindow
         var add = AddAppButton(Loc.T("添加应用程序规则", "Add an app rule"), ExceptionMenu);
         var controls = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         controls.Children.Add(count); controls.Children.Add(add);
-        var header = new Grid { MinHeight = 44, Background = Brushes.Transparent };
+        var header = new Grid { MinHeight = 52, Background = Brushes.Transparent };
         header.ColumnDefinitions.Add(new ColumnDefinition()); header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.Children.Add(heading); Grid.SetColumn(controls, 1); header.Children.Add(controls);
         // The buttons handle their own clicks; a click anywhere else on the row opens or closes it, as the clock row does.

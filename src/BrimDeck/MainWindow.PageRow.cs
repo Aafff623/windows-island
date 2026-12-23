@@ -164,7 +164,7 @@ public partial class MainWindow
     // The usage page's application pager (‹ 1/2 ›) while the usage page shows it; 0 otherwise.
     private double PagerWidth()
     {
-        if (!IsUsagePage || _details || ApplicationPages.Children.Count == 0) return 0;
+        if (!IsUsagePage || UsageSubpage || ApplicationPages.Children.Count == 0) return 0;
         double width = 0;
         foreach (UIElement child in ApplicationPages.Children) { child.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); width += child.DesiredSize.Width; }
         return width;
@@ -198,8 +198,10 @@ public partial class MainWindow
         }
         // The buttons' and gaps' whole device pixels change with the monitor's scale.
         DpiChanged += (_, _) => FitPageSwitch();
-        // Handled before the panel's own wheel (PanelWheel), which would otherwise walk the pages.
-        PageSwitch.MouseWheel += (_, e) => { if (ScrollPageRow(-e.Delta)) e.Handled = true; };
+        // Handled before the panel's own wheel (PanelWheel), which walks the pages when the whole panel's wheel is set to Pages.
+        // Only Pages scrolls the row here: PagesInSensorArea turns pages over the switch, and None and Volume leave the wheel to
+        // the panel (or do nothing with it).
+        PageSwitch.MouseWheel += (_, e) => { if (Settings.MouseWheel == MouseWheelAction.Pages && ScrollPageRow(-e.Delta)) e.Handled = true; };
     }
 
     // The fade at each side of the window that has pages beyond it: over the outermost slot, the icons go from whole to clear at

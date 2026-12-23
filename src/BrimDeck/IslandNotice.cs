@@ -100,7 +100,7 @@ internal sealed partial class IslandNotice : Window
     {
         _deck = deck; _app = app;
         WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
-        Topmost = true; ShowActivated = false; ShowInTaskbar = false; Title = "BrimDeck notices"; UseLayoutRounding = true;
+        Topmost = true; ShowActivated = false; ShowInTaskbar = false; Title = "Windows Island notices"; UseLayoutRounding = true;
         Content = _stage;
         // Back to front: the shadow, the shade and over it the backlight (or the indicator's bloom) behind the island, the island,
         // what the liquid pushes out of it, the light along its edge, the beads that trail the ripples, the content and the area
@@ -557,10 +557,10 @@ internal sealed partial class IslandNotice : Window
     // The pointer rests on the notice (not on one of its buttons): the panel opens after its delay.
     private void RestHover()
     {
-        // With the panel set to open on a click (ClickToExpand), resting on the notice does not open it either; nor, with
+        // ClickToExpand does not stop resting from opening the panel: it only makes a click open it at once; nor, with
         // NoticeHoverStays, resting on a notice that shows its buttons. An agent's approval or question shows its buttons
         // however the panel opens; resting on it opens the panel only after a delay long enough to reach them.
-        if (_item is null || _leaving || _arrivedUnderPointer || Settings.ClickToExpand) return;
+        if (_item is null || _leaving || _arrivedUnderPointer) return;
         if (_item.Kind == AttentionKind.Notice && NoticeActions.HoverStays(Settings.NoticeHoverStays, Form, _part is not null)) return;
         bool ask = _item.Kind == AttentionKind.Notice && AgentAsk(Notice) is not null && _buttons.Children.Count > 0;
         _hoverOpen.Interval = TimeSpan.FromMilliseconds(Math.Max(1, NoticeActions.HoverDelay(Settings.OpenDelay, ask)));
@@ -1586,7 +1586,7 @@ internal sealed partial class IslandNotice : Window
     private (string Title, string Summary) Texts(bool spoken = false)
     {
         if (_item is { Kind: AttentionKind.Summary, Payload: int count })
-            return (NoticeText.Count(count), Loc.T("在 BrimDeck 安静期间收到", "Arrived while BrimDeck kept quiet"));
+            return (NoticeText.Count(count), Loc.T("在 Windows Island 安静期间收到", "Arrived while Windows Island kept quiet"));
         if (Track is { } track) return (track.Title, track.Artist);
         if (Notice is not { } notice) return ("", "");
         var (title, summary) = NoticeText.Presented(notice, !Settings.CodesHidden ? CodeMask.Off : spoken ? CodeMask.Spoken : CodeMask.Dots);

@@ -4,21 +4,26 @@ namespace BrimDeck.Core;
 // The lengths are milliseconds; 0 means no animation.
 public static class PanelMotion
 {
-    // motion-review C1: the panel closes in three quarters of the time it takes to open, as it draws back into the dot on
-    // powering off. C4: a move the keyboard asked for (a hotkey, Escape) takes 0.6 of it and lands without the opening
-    // spring's give.
-    public const double CloseFactor = .75, KeyFactor = .6;
+    // Closing moves gently without rushing upward; keyboard moves stay brisker than mouse hovers without snapping.
+    public const double CloseFactor = 1.0, KeyFactor = .78;
     public static int Length(int length, bool closing, bool keyboard)
         => length <= 0 ? 0 : (int)Math.Round(length * (keyboard ? KeyFactor : closing ? CloseFactor : 1));
 
-    // The open panel taking a new size in place (another page, a changed setting) always takes this long, the default opening
-    // length: the setting is for opening and closing, and a page switch slowed down with it felt like a stall.
-    public const int Reshape = 360;
+    // Applies the user's 3-tier expand speed preset so Fast/Standard/Gentle govern transition feel as well as hover delay.
+    public static int LengthForSpeed(int length, bool closing, bool keyboard, ExpandSpeedPreset preset)
+    {
+        int baseMs = Length(length, closing, keyboard);
+        if (baseMs <= 0) return 0;
+        float rate = IslandMotionSpec.RateMultiplier(preset);
+        return Math.Clamp((int)Math.Round(baseMs / rate), 120, 1200);
+    }
 
-    // Where the closing surface starts, as a fraction of the move: a little after the content has begun to leave; at once
-    // when the closing turns back an opening still under way (motion-review F1), rather than stopping where the opening was
-    // and starting back from rest after a pause.
-    public const double CloseSurfaceDelay = .12;
+    // The open panel taking a new size in place (another page, a changed setting) keeps a smooth, consistent pace.
+    public const int Reshape = 400;
+
+    // Where the closing surface starts, as a fraction of the move: starts moving almost immediately so travel spreads
+    // smoothly over the full duration instead of stalling then snapping shut.
+    public const double CloseSurfaceDelay = .04;
     public static double CloseSurfaceStart(bool turned) => turned ? 0 : CloseSurfaceDelay;
 
     // motion-review F2: a move turned back part way only has the way already covered to go back: its length is that share of a

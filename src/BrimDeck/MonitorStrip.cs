@@ -53,6 +53,13 @@ internal sealed class MonitorStrip : RasterTextElement
     private readonly bool _framesIcon;
     // Memory and the drives show what is free in place of what is in use; their level still follows the share in use.
     private readonly bool _free;
+    // Two-line explicit label style ("CPU / RAM / GPU / ↓ / ↑", Daozai Custom style); true by default.
+    private readonly bool _stackedLabels;
+    private readonly List<StackedMetricSlot> _stackedSlots = [];
+    private readonly List<StackedColumn> _stackedColumns = [], _stackedColumnsCompact = [];
+    private readonly double _stackedTopFont, _stackedValFont, _stackedPairLabelFont, _stackedPairValFont;
+    private readonly double _stackedPad, _stackedInnerGap;
+    private readonly Dictionary<(string Text, double Size, bool Bold, int FontVer), double> _stackedWidthCache = [];
 
     // unavailable: readings left out (StripAdmission.Hidden): the drives until their first figures, and for good on a machine
     // without them, so the row never shows a dash for them. admission: which temperatures and letters have given their first
@@ -60,9 +67,9 @@ internal sealed class MonitorStrip : RasterTextElement
     // free: memory and the drives show what is free (DeckSettings.MonitorShowFree).
     public MonitorStrip(IReadOnlyList<CompactReading> readings, StripColors colors, double scale, bool centered, StripPresence presence, double dpi,
         CompactMonitorItems unavailable = CompactMonitorItems.None, StripAdmission? admission = null,
-        CoreDisplay coreDisplay = CoreDisplay.Auto, bool free = false, int matrixColumns = 0, int coreCount = 0)
+        CoreDisplay coreDisplay = CoreDisplay.Auto, bool free = false, int matrixColumns = 0, int coreCount = 0, bool stackedLabels = true)
     {
-        _coreDisplay = coreDisplay; _free = free; _matrixColumns = matrixColumns;
+        _coreDisplay = coreDisplay; _free = free; _matrixColumns = matrixColumns; _stackedLabels = stackedLabels;
         _reservedCores = coreCount > 0 ? coreCount : Environment.ProcessorCount;
         Unloaded += (_, _) =>
         {
@@ -74,11 +81,6 @@ internal sealed class MonitorStrip : RasterTextElement
         _presence = presence; _dpi = dpi; _colors = colors; _centered = centered; _powerStyle = PowerStyle.For(colors.Palette);
         _order = [.. readings.Select(reading => reading.Item)];
         _orderOnce = [.. _order.Distinct()];
-        _steadyVisuals = new DrawingVisual[_orderOnce.Length];
-        _steadySig = new string?[_orderOnce.Length];
-        AddVisualChild(_faces);
-        for (int i = 0; i < _steadyVisuals.Length; i++) { _steadyVisuals[i] = new DrawingVisual(); _faces.Children.Add(_steadyVisuals[i]); }
-        AddVisualChild(_moveCores); AddVisualChild(_moveCpu); AddVisualChild(_moveMem); AddVisualChild(_moveGpu);
         _presenceNow = item => _presence.At(item, _now); _ringFigure = RingFigure;
         bool shows(CompactMonitorItems item, string part) => admission?.Shows(item, part) ?? true;
         _usage = CompactMonitorItems.Memory;
@@ -96,6 +98,12 @@ internal sealed class MonitorStrip : RasterTextElement
         _font = Math.Max(1, CompactMusicLayout.Half(11.5 * _scale));
         // Two figures stack in smaller type, so both fit the row's height.
         _small = Math.Max(1, CompactMusicLayout.Half(8.5 * _scale));
+        _stackedTopFont = Math.Max(6.5, CompactMusicLayout.Half(8.5 * _scale));
+        _stackedValFont = Math.Max(8.0, CompactMusicLayout.Half(11.5 * _scale));
+        _stackedPairLabelFont = Math.Max(6.5, CompactMusicLayout.Half(8.0 * _scale));
+        _stackedPairValFont = Math.Max(7.5, CompactMusicLayout.Half(9.5 * _scale));
+        _stackedPad = Math.Round(2 * _scale);
+        _stackedInnerGap = Math.Round(4 * _scale);
         // Each ring is a dial carrying its letter, with its figure after it or alone.
         _dial = Math.Max(4, CompactMusicLayout.Whole(16 * _scale));
         var drives = readings.FirstOrDefault(reading => reading.Item == CompactMonitorItems.Storage) ?? new CompactReading { Item = CompactMonitorItems.Storage };
@@ -123,8 +131,23 @@ internal sealed class MonitorStrip : RasterTextElement
         _shown = CompactMonitor.Shown(readings) & ~unavailable;
         // A ring set to show only its temperature, on a machine that has none, shows its dial alone.
         _values = CompactMonitor.Values(readings) & (_usage | _heat | _vram);
+        if (_stackedLabels)
+        {
+            var driveSlotInputs = _driveGroups
+                .Select(g => (Letter: g.Letters[0], g.Rates, Space: g.Spaces > 0, g.Busy, g.Heat))
+                .ToList();
+            _stackedSlots = MonitorLabels.BuildSlots(readings, _shown, _values, _usage, _heat, _vram, driveSlotInputs);
+            _stackedColumns = MonitorLabels.GroupColumns(_stackedSlots, pairMore: false);
+            _stackedColumnsCompact = MonitorLabels.GroupColumns(_stackedSlots, pairMore: true);
+        }
+        int visualCount = Math.Max(_orderOnce.Length, Math.Max(_stackedColumns.Count, _stackedColumnsCompact.Count));
+        _steadyVisuals = new DrawingVisual[visualCount];
+        _steadySig = new string?[visualCount];
+        AddVisualChild(_faces);
+        for (int i = 0; i < _steadyVisuals.Length; i++) { _steadyVisuals[i] = new DrawingVisual(); _faces.Children.Add(_steadyVisuals[i]); }
+        AddVisualChild(_moveCores); AddVisualChild(_moveCpu); AddVisualChild(_moveMem); AddVisualChild(_moveGpu);
         // Readings with figures sit closer than the dials alone: a figure narrower than the widest it can show already leaves room after it.
-        _gap = CompactMusicLayout.Whole((CompactMonitor.RingsOnly(_shown, _values) ? 7 : 6) * _scale);
+        _gap = CompactMusicLayout.Whole((_stackedLabels ? 8 : CompactMonitor.RingsOnly(_shown, _values) ? 7 : 6) * _scale);
         _row = Math.Max(1, CompactMusicLayout.Whole(24 * _scale));
         Height = _row;
         IsHitTestVisible = false;
@@ -212,7 +235,7 @@ internal sealed class MonitorStrip : RasterTextElement
 
     private CompactMonitorItems Shown => _shown;
     // Rounded up to whole device pixels: the row rounds the region it gives down to them, which must not drop a reading.
-    public double PreferredWidth => DevicePixels.Up(CompactMonitor.Width(Shown, _width, _gap), _dpi);
+    public double PreferredWidth => DevicePixels.Up(_stackedLabels ? TotalStackedWidth(_stackedColumns) : CompactMonitor.Width(Shown, _width, _gap), _dpi);
 
     // The dials and the core columns ease to each new reading as the page's do (Eased); the figures and the levels' colors take the
     // reading at once. A dial whose reading is missing shows empty, and one that arrives (the first reading of a row built again,
@@ -303,6 +326,12 @@ internal sealed class MonitorStrip : RasterTextElement
     // Each keeps the room of its widest figure while the readings scroll too, so a new download figure never moves the upload.
     public List<double> ItemWidths()
     {
+        if (_stackedLabels)
+        {
+            var colWidths = new List<double>(_stackedColumns.Count);
+            for (int i = 0; i < _stackedColumns.Count; i++) colWidths.Add(StackedColumnWidth(_stackedColumns[i]));
+            return colWidths;
+        }
         var widths = new List<double>();
         var previous = CompactMonitorItems.None;
         foreach (var item in _orderOnce)
@@ -331,10 +360,23 @@ internal sealed class MonitorStrip : RasterTextElement
             if (count != _cores.Length) _cores = new Smooth[count];
             for (int i = 0; i < count; i++) moving |= _cores[i].Set(cpu!.Cores[i].Usage, motion, now);
         }
-        if ((Shown & CompactMonitorItems.Cpu) != 0) moving |= _cpu.Set(cpu?.Usage, motion, now);
-        if ((Shown & CompactMonitorItems.Memory) != 0) moving |= _memory.Set(s?.Memory.OrDefault?.Shown(_free), motion, now);
-        if ((Shown & CompactMonitorItems.Gpu) != 0) moving |= _gpu.Set(s?.Gpu.OrDefault is { NoReadings: false } gpu ? gpu.Usage : null, motion, now);
+        if (!_stackedLabels)
+        {
+            if ((Shown & CompactMonitorItems.Cpu) != 0) moving |= _cpu.Set(cpu?.Usage, motion, now);
+            if ((Shown & CompactMonitorItems.Memory) != 0) moving |= _memory.Set(s?.Memory.OrDefault?.Shown(_free), motion, now);
+            if ((Shown & CompactMonitorItems.Gpu) != 0) moving |= _gpu.Set(s?.Gpu.OrDefault is { NoReadings: false } gpu ? gpu.Usage : null, motion, now);
+        }
         if (moving) StartEasing(); else StopEasing();
+        if (_stackedLabels)
+        {
+            if (_layered && ActualWidth > 0 && _lastLayeredLookGen == Look.Generation && _lastLayeredFontVer == Fonts.Version)
+            {
+                RenderStackedLayered(ActualWidth, now);
+                if (moving) DrawStackedMovingCores(now);
+            }
+            else InvalidateVisual();
+            return;
+        }
         if (_layered && ActualWidth > 0 && _arranged.Count > 0 && _lastLayeredLookGen == Look.Generation && _lastLayeredFontVer == Fonts.Version)
         {
             UpdateLayeredSteady(now);
@@ -389,17 +431,35 @@ internal sealed class MonitorStrip : RasterTextElement
     // carries it on, as the old row no longer draws.
     protected override Size ArrangeOverride(Size finalSize)
     {
-        if (_presence.Set(Shown, CompactMonitor.Fit(Shown, _width, _gap, finalSize.Width), Motion.Enabled) | _presence.Moving(Eased.Now)) Motion.Start(this, Step);
+        if (!_stackedLabels && (_presence.Set(Shown, CompactMonitor.Fit(Shown, _width, _gap, finalSize.Width), Motion.Enabled) | _presence.Moving(Eased.Now)))
+            Motion.Start(this, Step);
         return finalSize;
     }
     private bool Step(double now) { InvalidateVisual(); return _presence.Moving(now); }
 
     private double _lastLayeredWidth = -1, _lastLayeredStart = double.NaN;
     private int _lastLayeredLookGen = -1, _lastLayeredFontVer = -1, _lastLayeredCount = -1;
+    private List<StackedColumn> _activeStacked = [];
+    private double _stackedStart;
 
     protected override void OnRender(DrawingContext drawing)
     {
         double w = ActualWidth, now = Eased.Now;
+        if (_stackedLabels)
+        {
+            int lookGen = Look.Generation, fontVer = Fonts.Version;
+            _layered = true;
+            if (_lastLayeredWidth != w || _lastLayeredLookGen != lookGen || _lastLayeredFontVer != fontVer)
+            {
+                for (int i = 0; i < _steadyVisuals.Length; i++) { _steadyVisuals[i].RenderOpen().Close(); _steadySig[i] = null; }
+                _moveCores.RenderOpen().Close(); _moveCpu.RenderOpen().Close(); _moveMem.RenderOpen().Close(); _moveGpu.RenderOpen().Close();
+                _lastLayeredWidth = w; _lastLayeredLookGen = lookGen; _lastLayeredFontVer = fontVer;
+                _movingValid = false;
+            }
+            RenderStackedLayered(w, now);
+            DrawStackedMovingCores(now);
+            return;
+        }
         // Each reading takes its width and the gap after it in proportion to how present it is, so the row closes up smoothly.
         _now = now;
         double total = CompactMonitor.Arrange(_orderOnce, Shown, _width, _gap, _presenceNow, _arranged);
@@ -917,7 +977,7 @@ internal sealed class MonitorStrip : RasterTextElement
         {
             var activity = CompactSources.Activity(letters[0], s);
             string read = RateFigure(activity?.ReadBytesPerSecond), written = RateFigure(activity?.WriteBytesPerSecond), ink = activity is null ? Look.Tertiary : Look.Primary;
-            string readColor = _colors.Normal(CompactMonitorItems.Upload), writeColor = _colors.Normal(CompactMonitorItems.Download);
+            string readColor = _colors.Normal(CompactMonitorItems.Storage), writeColor = _colors.Normal(CompactMonitorItems.Storage);
             if (inLine)
             {
                 double size = Math.Round(9 * _scale), slot = RateSlot(true), rate = RateWidth(_font), stroke = Math.Max(1, 1.4 * _scale);
@@ -1024,6 +1084,323 @@ internal sealed class MonitorStrip : RasterTextElement
             battery is null ? 0 : battery.Percent / 100, compact: true, unknown: battery is null);
         string color = battery is null ? Look.Tertiary : _powerStyle.Fill(level, battery.State);
         Figure(drawing, x + BatteryWidth + Math.Round(3 * _scale), center, battery is null ? null : battery.Percent / 100, FigureColor(level, color), ppd);
+    }
+
+    // ---------- Stacked two-line explicit label mode (Daozai Custom style, default) ----------
+
+    private double MeasureStacked(string text, double size, bool bold)
+    {
+        var key = (text, size, bold, Fonts.Version);
+        if (_stackedWidthCache.TryGetValue(key, out double width)) return width;
+        var face = Fonts.Face(UiFontRole.Panel, bold ? FontWeights.Bold : FontWeights.SemiBold);
+        width = new System.Windows.Media.FormattedText(text, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+            face, size, UI.Brush(Look.Primary), 1).WidthIncludingTrailingWhitespace;
+        _stackedWidthCache[key] = width;
+        return width;
+    }
+
+    private string StackedWidestValue(StackedMetricSlot slot) => slot.Kind switch
+    {
+        StackedMetricKind.CpuUsage or StackedMetricKind.Memory or StackedMetricKind.GpuUsage or StackedMetricKind.GpuVram
+            or StackedMetricKind.DiskSpace or StackedMetricKind.DiskBusy or StackedMetricKind.Charge => WidestPercent,
+        StackedMetricKind.CpuTemp or StackedMetricKind.GpuTemp or StackedMetricKind.DiskTemp => WidestDegrees,
+        StackedMetricKind.Download or StackedMetricKind.Upload or StackedMetricKind.DiskRead or StackedMetricKind.DiskWrite => "99.9M",
+        StackedMetricKind.DownloadTotal or StackedMetricKind.UploadTotal => "999G",
+        StackedMetricKind.Power => "999W",
+        StackedMetricKind.Frames => WidestFrames,
+        _ => "100%",
+    };
+
+    private double StackedColumnWidth(StackedColumn col)
+    {
+        if (col.IsCores) return ColumnsWidth(_reservedCores);
+        if (col.Second is { } second)
+        {
+            double labelW = Math.Max(MeasureStacked(col.First.Label, _stackedPairLabelFont, bold: false),
+                MeasureStacked(second.Label, _stackedPairLabelFont, bold: false));
+            double valW = Math.Max(MeasureStacked(StackedWidestValue(col.First), _stackedPairValFont, bold: true),
+                MeasureStacked(StackedWidestValue(second), _stackedPairValFont, bold: true));
+            return Math.Ceiling(labelW) + _stackedInnerGap + Math.Ceiling(valW) + 2 * _stackedPad;
+        }
+        double singleLabel = MeasureStacked(col.First.Label, _stackedTopFont, bold: false);
+        double singleVal = MeasureStacked(StackedWidestValue(col.First), _stackedValFont, bold: true);
+        return Math.Ceiling(Math.Max(singleLabel, singleVal)) + 2 * _stackedPad;
+    }
+
+    private double TotalStackedWidth(IReadOnlyList<StackedColumn> columns)
+    {
+        if (columns.Count == 0) return 0;
+        double sum = 0;
+        for (int i = 0; i < columns.Count; i++) sum += StackedColumnWidth(columns[i]);
+        return sum + (columns.Count - 1) * _gap;
+    }
+
+    private List<StackedColumn> SelectStackedColumns(double available)
+    {
+        if (!double.IsFinite(available) || available <= 0) return [];
+        if (TotalStackedWidth(_stackedColumns) <= available + 1e-9) return _stackedColumns;
+        if (TotalStackedWidth(_stackedColumnsCompact) <= available + 1e-9) return _stackedColumnsCompact;
+        return MonitorLabels.FitColumns(_stackedColumnsCompact, StackedColumnWidth, _gap, available);
+    }
+
+    private (string Label, string Value, string LabelColor, string ValueColor, MemoryLevel Level) ResolveStackedSlot(StackedMetricSlot slot, MonitorSnapshot? s)
+    {
+        string value;
+        MemoryLevel level = MemoryLevel.Normal;
+        string groupColor;
+        switch (slot.Kind)
+        {
+            case StackedMetricKind.CpuUsage:
+                value = GaugeFigure(s?.Cpu.OrDefault?.Usage);
+                level = ReadingLevels.Of(CompactMonitorItems.Cpu, s);
+                groupColor = _colors.Normal(CompactMonitorItems.Cpu);
+                break;
+            case StackedMetricKind.CpuTemp:
+            {
+                var h = CompactFigures.Heat(CompactMonitorItems.Cpu, s);
+                value = TemperatureFigure(h?.Celsius);
+                level = h?.Level ?? MemoryLevel.Normal;
+                groupColor = _colors.Normal(CompactMonitorItems.Cpu);
+                break;
+            }
+            case StackedMetricKind.Memory:
+                value = GaugeFigure(s?.Memory.OrDefault?.Shown(_free));
+                level = ReadingLevels.Of(CompactMonitorItems.Memory, s);
+                groupColor = s?.Memory.OrDefault is null ? Look.Tertiary : _colors.Normal(CompactMonitorItems.Memory);
+                break;
+            case StackedMetricKind.GpuUsage:
+                value = GaugeFigure(s?.Gpu.OrDefault is { NoReadings: false } gpu ? gpu.Usage : null);
+                level = ReadingLevels.Of(CompactMonitorItems.Gpu, s);
+                groupColor = _colors.Normal(CompactMonitorItems.Gpu);
+                break;
+            case StackedMetricKind.GpuVram:
+            {
+                var m = CompactFigures.Memory(CompactMonitorItems.Gpu, s);
+                value = GaugeFigure(m?.Share);
+                level = m?.Level ?? MemoryLevel.Normal;
+                groupColor = _colors.Normal(CompactMonitorItems.Gpu);
+                break;
+            }
+            case StackedMetricKind.GpuTemp:
+            {
+                var h = CompactFigures.Heat(CompactMonitorItems.Gpu, s);
+                value = TemperatureFigure(h?.Celsius);
+                level = h?.Level ?? MemoryLevel.Normal;
+                groupColor = _colors.Normal(CompactMonitorItems.Gpu);
+                break;
+            }
+            case StackedMetricKind.Download:
+                value = RateFigure(s?.Network.OrDefault?.DownBytesPerSecond);
+                level = ReadingLevels.Of(CompactMonitorItems.Download, s);
+                groupColor = _colors.Normal(CompactMonitorItems.Download);
+                break;
+            case StackedMetricKind.Upload:
+                value = RateFigure(s?.Network.OrDefault?.UpBytesPerSecond);
+                level = ReadingLevels.Of(CompactMonitorItems.Upload, s);
+                groupColor = _colors.Normal(CompactMonitorItems.Upload);
+                break;
+            case StackedMetricKind.DownloadTotal:
+                value = TotalFigure(CompactTraffic.Of(CompactMonitorItems.DownloadTotal, s));
+                groupColor = _colors.Normal(CompactMonitorItems.DownloadTotal);
+                break;
+            case StackedMetricKind.UploadTotal:
+                value = TotalFigure(CompactTraffic.Of(CompactMonitorItems.UploadTotal, s));
+                groupColor = _colors.Normal(CompactMonitorItems.UploadTotal);
+                break;
+            case StackedMetricKind.DiskRead:
+                value = RateFigure(slot.DriveLetter is { } lr ? CompactSources.Activity(lr, s)?.ReadBytesPerSecond : null);
+                groupColor = _colors.Normal(CompactMonitorItems.Storage);
+                break;
+            case StackedMetricKind.DiskWrite:
+                value = RateFigure(slot.DriveLetter is { } lw ? CompactSources.Activity(lw, s)?.WriteBytesPerSecond : null);
+                groupColor = _colors.Normal(CompactMonitorItems.Storage);
+                break;
+            case StackedMetricKind.DiskSpace:
+            {
+                var sh = slot.DriveLetter is { } ls ? CompactSources.Share(ls, s, _free) : null;
+                value = GaugeFigure(sh?.Share);
+                level = sh?.Level ?? MemoryLevel.Normal;
+                groupColor = _colors.Normal(CompactMonitorItems.Storage);
+                break;
+            }
+            case StackedMetricKind.DiskBusy:
+            {
+                var b = slot.DriveLetter is { } lb ? CompactSources.Gauge(lb, s, DriveGauge.Activity) : null;
+                value = GaugeFigure(b?.Share);
+                level = b?.Level ?? MemoryLevel.Normal;
+                groupColor = _colors.Normal(CompactMonitorItems.Storage);
+                break;
+            }
+            case StackedMetricKind.DiskTemp:
+            {
+                var h = slot.DriveLetter is { } lt ? CompactSources.Heat(lt, s) : null;
+                value = TemperatureFigure(h?.Celsius);
+                level = h?.Level ?? MemoryLevel.Normal;
+                groupColor = _colors.Normal(CompactMonitorItems.Storage);
+                break;
+            }
+            case StackedMetricKind.Power:
+                value = s?.Power.OrDefault is { } p ? PowerFormat.Compact(p.Watts) + "W" : "—";
+                groupColor = _powerStyle.Draw;
+                break;
+            case StackedMetricKind.Charge:
+            {
+                var bat = s?.Battery.OrDefault;
+                level = BatteryModel.Level(bat, BatteryModel.LowPercent);
+                value = bat is null ? "—" : GaugeFigure(bat.Percent / 100);
+                groupColor = bat is null ? Look.Tertiary : _powerStyle.Fill(level, bat.State);
+                break;
+            }
+            case StackedMetricKind.Frames:
+                value = FramesFigure(FrameOf(s)?.PerSecond);
+                groupColor = _colors.Normal(CompactMonitorItems.Frames);
+                break;
+            default:
+                value = "—";
+                groupColor = Look.Tertiary;
+                break;
+        }
+        string labelColor = _colors.Palette.Level(level, groupColor);
+        string valueColor = value == "—" ? Look.Tertiary : FigureColor(level, labelColor);
+        return (slot.Label, value, labelColor, valueColor, level);
+    }
+
+    private double StackedWords(DrawingContext drawing, string text, double size, bool bold, string color, double x, double middle)
+        => CompactText.Draw(drawing, _activeVisual ?? this, text, Fonts.Face(UiFontRole.Panel, bold ? FontWeights.Bold : FontWeights.SemiBold),
+            size, UI.Brush(color), x, middle, _dpi);
+
+    private void RenderStackedLayered(double availableWidth, double now)
+    {
+        var active = SelectStackedColumns(availableWidth);
+        double total = TotalStackedWidth(active);
+        double start = _centered ? (availableWidth - total) / 2 : availableWidth - total;
+        bool layoutChanged = active.Count != _activeStacked.Count || Math.Abs(start - _stackedStart) > 0.25;
+        if (!layoutChanged)
+        {
+            for (int i = 0; i < active.Count; i++)
+                if (!Equals(active[i], _activeStacked[i])) { layoutChanged = true; break; }
+        }
+        if (layoutChanged)
+        {
+            for (int i = 0; i < _steadyVisuals.Length; i++) { _steadyVisuals[i].RenderOpen().Close(); _steadySig[i] = null; }
+            _activeStacked = active;
+            _stackedStart = start;
+            _movingValid = false;
+        }
+
+        double center = CompactLine.Middle(_row, _dpi);
+        double upper = center - 5.2 * _scale, lower = center + 5.2 * _scale;
+        double singleTop = center - 5.2 * _scale, singleBot = center + 4.8 * _scale;
+        double x = start;
+        var s = _snapshot;
+
+        for (int i = 0; i < _activeStacked.Count && i < _steadyVisuals.Length; i++)
+        {
+            var col = _activeStacked[i];
+            double colW = StackedColumnWidth(col);
+            double left = Math.Round(x);
+            x += colW + _gap;
+
+            if (col.IsCores)
+            {
+                string sig = $"CORES|{left}|{colW}|{s?.Cpu.OrDefault?.Cores.Count ?? 0}";
+                if (_steadySig[i] == sig) continue;
+                _steadySig[i] = sig;
+                _activeVisual = _steadyVisuals[i];
+                try
+                {
+                    using var dc = _steadyVisuals[i].RenderOpen();
+                    Columns(dc, Layer.Steady, left, colW, center, s?.Cpu.OrDefault, now);
+                }
+                finally { _activeVisual = null; }
+                _anyChildDrawn = true;
+                continue;
+            }
+
+            if (col.Second is { } second)
+            {
+                var r1 = ResolveStackedSlot(col.First, s);
+                var r2 = ResolveStackedSlot(second, s);
+                string sig = $"P|{left}|{colW}|{r1.Label}|{r1.Value}|{r1.LabelColor}|{r1.ValueColor}|{r2.Label}|{r2.Value}|{r2.LabelColor}|{r2.ValueColor}";
+                if (_steadySig[i] == sig) continue;
+                _steadySig[i] = sig;
+                _activeVisual = _steadyVisuals[i];
+                try
+                {
+                    using var dc = _steadyVisuals[i].RenderOpen();
+                    double valW1 = MeasureStacked(r1.Value, _stackedPairValFont, bold: true);
+                    double valW2 = MeasureStacked(r2.Value, _stackedPairValFont, bold: true);
+                    StackedWords(dc, r1.Label, _stackedPairLabelFont, bold: false, r1.LabelColor, left + _stackedPad, upper);
+                    StackedWords(dc, r1.Value, _stackedPairValFont, bold: true, r1.ValueColor, left + colW - _stackedPad - valW1, upper);
+                    StackedWords(dc, r2.Label, _stackedPairLabelFont, bold: false, r2.LabelColor, left + _stackedPad, lower);
+                    StackedWords(dc, r2.Value, _stackedPairValFont, bold: true, r2.ValueColor, left + colW - _stackedPad - valW2, lower);
+                }
+                finally { _activeVisual = null; }
+                _anyChildDrawn = true;
+            }
+            else
+            {
+                var r1 = ResolveStackedSlot(col.First, s);
+                string sig = $"S|{left}|{colW}|{r1.Label}|{r1.Value}|{r1.LabelColor}|{r1.ValueColor}";
+                if (_steadySig[i] == sig) continue;
+                _steadySig[i] = sig;
+                _activeVisual = _steadyVisuals[i];
+                try
+                {
+                    using var dc = _steadyVisuals[i].RenderOpen();
+                    double labelW = MeasureStacked(r1.Label, _stackedTopFont, bold: false);
+                    double valW = MeasureStacked(r1.Value, _stackedValFont, bold: true);
+                    StackedWords(dc, r1.Label, _stackedTopFont, bold: false, r1.LabelColor, left + (colW - labelW) / 2, singleTop);
+                    StackedWords(dc, r1.Value, _stackedValFont, bold: true, r1.ValueColor, left + (colW - valW) / 2, singleBot);
+                }
+                finally { _activeVisual = null; }
+                _anyChildDrawn = true;
+            }
+        }
+    }
+
+    private void DrawStackedMovingCores(double now)
+    {
+        double x = _stackedStart;
+        bool hasCores = false;
+        double coreLeft = 0, coreW = 0;
+        for (int i = 0; i < _activeStacked.Count; i++)
+        {
+            double colW = StackedColumnWidth(_activeStacked[i]);
+            if (_activeStacked[i].IsCores) { hasCores = true; coreLeft = Math.Round(x); coreW = colW; break; }
+            x += colW + _gap;
+        }
+        if (!hasCores)
+        {
+            if (!_movingValid) { _moveCores.RenderOpen().Close(); _lastCoreSteps = []; _movingValid = true; }
+            return;
+        }
+        var cpu = _snapshot?.Cpu.OrDefault;
+        int count = cpu?.Cores.Count ?? 0;
+        bool changed = !_movingValid;
+        if (_lastCoreSteps.Length != count) { _lastCoreSteps = new int[count]; Array.Fill(_lastCoreSteps, -1); changed = true; }
+        if (count > 0)
+        {
+            bool matrix = CompactMonitor.UsesMatrix(_coreDisplay, count, _scale);
+            double height = Even(14 * _scale), dpi = _dpi > 0 ? _dpi : 1;
+            for (int i = 0; i < count; i++)
+            {
+                var core = cpu!.Cores[i];
+                double usage = i < _cores.Length ? _cores[i].At(now) ?? core.Usage : core.Usage;
+                int level = (int)ReadingLevels.OfShare(core.Usage);
+                int val = matrix ? CoreMatrix.Step(usage) : (int)Math.Round(Math.Max(1.5, usage * height) * dpi);
+                int packed = (val << 4) | (core.Group << 2) | level;
+                if (_lastCoreSteps[i] != packed) { _lastCoreSteps[i] = packed; changed = true; }
+            }
+        }
+        if (changed)
+        {
+            double center = CompactLine.Middle(_row, _dpi);
+            using var dc = _moveCores.RenderOpen();
+            Columns(dc, Layer.Moving, coreLeft, coreW, center, cpu, now);
+            _anyChildDrawn = true;
+        }
+        _movingValid = true;
     }
 
     // For screen readers (the row's readings are drawn, not controls): the readings the row shows, named for what they are.

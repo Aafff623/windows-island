@@ -13,9 +13,11 @@ public partial class MainWindow
 {
     internal void ShowModelDetails(bool details)
     {
+        bool wasPane = _paneOpen;
         if (!IsUsagePage && Settings.UsagePage) SelectPage(DeckPage.Usage, remember: false);
         bool wanted = details && Settings.UsagePage;
-        if (wanted != _details) _usageHandover = wanted ? Handover.Forward : Handover.Back;
+        if (wanted != _details || (wasPane && !wanted)) _usageHandover = wanted ? Handover.Forward : Handover.Back;
+        _paneOpen = false;
         _details = wanted;
         // The panel takes clicks without taking focus, so an open date or app pop-up stays open when the back button is
         // clicked, and RenderUsage leaves the page as it is while a pop-up is open. The pop-up goes at once, before the page
@@ -68,7 +70,7 @@ public partial class MainWindow
 
     // Until a layout is fitted (or without one: no apps, model details) the header uses the inset the content will most likely get.
     private PanelHeader UnfittedHeader(double panelHeight) =>
-        _details ? PanelHeader.ForPanel(panelHeight) : PanelHeader.For(ColumnsTop(panelHeight), EdgeInset + Layout.For(panelHeight < 150 ? Tier.Tiny : Tier.Default).ColumnPad);
+        UsageSubpage ? PanelHeader.ForPanel(panelHeight) : PanelHeader.For(ColumnsTop(panelHeight), EdgeInset + Layout.For(panelHeight < 150 ? Tier.Tiny : Tier.Default).ColumnPad);
 
     // The columns start this far from the panel's top: a gap below the page switch's bottom edge, so the titles and the
     // separators between columns keep clear of the toolbar at every size.
@@ -87,12 +89,12 @@ public partial class MainWindow
         public string Form { get; } = $"{Layout.Tier}|{Layout.Footer}|{Layout.Name}|{Inline}|{Wide}|{Count}";
     }
 
-    private ColumnFit? FitColumns()
+    private ColumnFit? FitColumns((double Width, double Height)? sizeOverride = null)
     {
-        if (_details || !Settings.UsagePage) return null;
+        if (UsageSubpage || !Settings.UsagePage) return null;
         var columns = DashboardUsage.Columns(Settings, Snapshots);
         if (columns.Count == 0) return null;
-        double width = ContentCanvas.Width, height = ContentCanvas.Height;
+        double width = sizeOverride?.Width ?? ContentCanvas.Width, height = sizeOverride?.Height ?? ContentCanvas.Height;
         int pageSize = Math.Max(1, (int)((width - 40) / AppPresets.MinimumColumnWidth));
         int count = Math.Min(columns.Count, pageSize);
         double columnWidth = (width - EdgeInset * 2) / count;
@@ -128,6 +130,7 @@ public partial class MainWindow
     // A snapshot is read-only once published, so what a filter selects from it is kept with it: a render that finds the same snapshot,
     // the same number of days and the same date takes the earlier list instead of sorting the (tens of thousands of) entries again.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ProviderSnapshot, Dictionary<(int Days, DateTime Start), List<TokenEntry>>> EntryFilters = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ProviderSnapshot, Dictionary<(int Days, DateTime Start), (long Total, CostSummary Cost)>> PriceSummaries = new();
     private static List<TokenEntry> Entries(ProviderSnapshot snapshot, int days)
     {
         var start = DateTime.Now.Date.AddDays(1 - days);
@@ -136,6 +139,14 @@ public partial class MainWindow
         // A new date or a new day count replaces what was kept: few filters are asked for at once.
         if (filters.Count >= 4) filters.Clear();
         return filters[(days, start)] = snapshot.Entries.Where(x => x.Time.LocalDateTime >= start).ToList();
+    }
+    private (long Total, CostSummary Cost) SummarizeEntries(ProviderSnapshot snapshot, int days, List<TokenEntry> entries)
+    {
+        var start = DateTime.Now.Date.AddDays(1 - days);
+        var summaries = PriceSummaries.GetOrCreateValue(snapshot);
+        if (summaries.TryGetValue((days, start), out var kept)) return kept;
+        if (summaries.Count >= 4) summaries.Clear();
+        return summaries[(days, start)] = (entries.Sum(x => x.Total), _app.Prices.Summarize(entries));
     }
 
     // The cheap part of a render: clock, gear tooltip and the synchronization button. Run on every expansion.
@@ -171,6 +182,9 @@ public partial class MainWindow
 
     private UsageBuild? CurrentBuild(ColumnFit? fit)
     {
+        if (_paneOpen && Settings.UsagePage)
+            return new PaneBuild(Snapshots, _paneTab, _paneFilter, _paneProvider, _paneSpendRange, _paneMetric, _paneGrouping, _paneStatsRange, _paneHeatMode,
+                _paneSelectedDay, Look.Generation, Loc.Language, Refreshing, DateTime.Now.Ticks / TimeSpan.TicksPerMinute);
         if (_details && Settings.UsagePage && Settings.EnabledApps.Count > 0)
         {
             var apps = string.Join(",", _modelApps.Order());
@@ -201,6 +215,7 @@ public partial class MainWindow
         _backToolTip = null;
         _usageBuilt = null;
         _usageForm = "";
+        _paneOpen = false;
         _modelScroll = null;
         _usageDirty = true;
         ModelToolbar.Children.Clear();
@@ -209,10 +224,73 @@ public partial class MainWindow
         ApplicationPages.Visibility = Visibility.Collapsed;
     }
 
+    private int _deferredUsageGen;
+    private bool _usagePlaceholder;
+
+    internal void ClearUsagePriceCaches() => PriceSummaries.Clear();
+
     internal static void ClearUsagePanelCaches()
     {
         SegmentFills.Clear();
         EntryFilters.Clear();
+        PriceSummaries.Clear();
+    }
+
+    // Target (unscaled) size of a deck page computed without mutating live ContentCanvas dimensions.
+    private (double Width, double Height)? TargetPageSize(DeckPage page)
+    {
+        if (!DeckPages.Shown(Settings, page)) return null;
+        var wanted = DeckPages.Size(Settings, page);
+        double workWidth = WorkDip.Width > 0 ? WorkDip.Width : 1920;
+        double width = Math.Max(240, Math.Min(wanted.Width, (workWidth - 24) / _scale));
+        var panel = PanelFor(wanted.Height);
+        double height = PageHeight(wanted.Height, panel);
+        if (!double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0) return null;
+        return (width, height);
+    }
+
+    // Pre-builds the Usage columns while the panel is collapsed and hidden so the first open hits cache instead of blocking frame 0.
+    internal void PrewarmUsagePage()
+    {
+        if (_app.Exiting || _expanded || _preview || UsageSubpage || !Settings.UsagePage || _usagePlaceholder) return;
+        if (UsageContent is null || UsageContent.Children.Count > 0) return;
+        if (TargetPageSize(DeckPage.Usage) is not { } size) return;
+        var fit = FitColumns(size);
+        var build = CurrentBuild(fit);
+        if (fit is null || build is null) return;
+
+        int first = Math.Clamp(_applicationPage, 0, Math.Max(0, (fit.Columns.Count + fit.PageSize - 1) / fit.PageSize - 1)) * fit.PageSize;
+        var grid = new UniformGrid { Columns = fit.Count, Rows = 1 };
+        for (int i = first; i < Math.Min(first + fit.PageSize, fit.Columns.Count); i++)
+            grid.Children.Add(Column(fit.Columns[i].Entry, fit.Columns[i].Quota, fit.Columns[i].Usage, fit.Views[i], fit.Layout, fit.Inline, fit.Wide, true, i > first, fit.ColumnWidth - fit.Layout.ColumnPad * 2 - (i > first ? 1 : 0)));
+        UsageContent.Margin = new Thickness(EdgeInset, 0, EdgeInset, fit.Layout.Bottom);
+        UsageContent.Children.Add(grid);
+        _usageForm = fit.Form;
+        _usageBuilt = build;
+        _usageHeaderBuilt = PanelHeader.For(fit.Top, EdgeInset + fit.Layout.ColumnPad);
+        _usageDirty = false;
+        double bodyHeight = Math.Max(0, size.Height - _usageHeaderBuilt.Row - fit.Layout.Bottom);
+        UsageContent.Measure(new Size(Math.Max(0, size.Width - EdgeInset * 2), bodyHeight));
+        UsageContent.Arrange(new Rect(0, 0, Math.Max(0, size.Width - EdgeInset * 2), bodyHeight));
+    }
+
+    private void ShowDeferredUsageSkeleton()
+    {
+        _usagePlaceholder = true;
+        _usageBuilt = null;
+        UsageContent.Children.Clear();
+        var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        stack.Children.Add(UI.Fixed(Loc.T("正在加载用量…", "Loading usage…"), 13, 20, Look.Tertiary));
+        UsageContent.Children.Add(stack);
+        ShowPageContent(DeckPage.Usage);
+        RefreshStatus();
+        int gen = ++_deferredUsageGen;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            if (gen != _deferredUsageGen || _app.Exiting || !IsUsagePage || !_expanded) return;
+            _usagePlaceholder = false;
+            RenderUsage();
+        });
     }
 
     public void RenderUsage() => RenderUsage(resizingColumns: false);
@@ -232,24 +310,53 @@ public partial class MainWindow
             StopSyncRing();
             return;
         }
-        _usageDirty = false;
+        // Never rebuild Usage synchronously while a page-switch transition animation is actively running.
+        if (!_inSelectPageShow && _leavingPage is not null && !_preview)
+        {
+            _usageDeferredDuringTransition = true;
+            return;
+        }
         var fit = FitColumns();
         var build = CurrentBuild(fit);
         bool cacheHit = build is not null && Equals(build, _usageBuilt) && (!_details || ModelDetailsFit());
         if (resizingColumns && cacheHit) return;
+        // On a cold or stale interactive tab switch, keep the transition frame-0 synchronous cost near zero:
+        // reuse existing prewarmed/cached columns immediately if present, otherwise show a lightweight loading state,
+        // and perform the rebuild after the slide completes (or on Loaded).
+        if (_deferColdPageBuild && !cacheHit && !_usagePlaceholder && !UsageSubpage && Settings.UsagePage && !_preview && _expanded)
+        {
+            if (UsageContent.Children.Count > 0)
+            {
+                ShowPageContent(DeckPage.Usage);
+                RefreshStatus();
+                ApplyPageHeader(_usageHeaderBuilt);
+                ClockLabel.Visibility = Visibility.Visible;
+                ModelToolbar.Visibility = Visibility.Collapsed;
+                ModelChartButton.Visibility = Visibility.Collapsed;
+                ApplicationPages.Visibility = ApplicationPages.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+                _usageDeferredDuringTransition = true;
+                return;
+            }
+            ShowDeferredUsageSkeleton();
+            return;
+        }
+        _deferredUsageGen++;
+        _usagePlaceholder = false;
+        _usageDirty = false;
         // Only a page that was on screen hands over; one that arrives by the page switch or with the panel opening comes in whole.
         bool shown = UsageContent.IsVisible && _expanded && !_preview;
         ShowPageContent(DeckPage.Usage);
-        if (!Settings.UsagePage) _details = false;
+        if (!Settings.UsagePage) { _details = false; _paneOpen = false; }
         RefreshStatus();
         if (_detailPopup is not null) { _flippedColumn = null; return; }
-        if (cacheHit && _usageHandover == Handover.None && UsageContent.Children.Count > 0)
+        if (cacheHit && _usageHandover == Handover.None && UsageContent.Children.Count > 0 && !(fit is { } f && f.Columns.Count > f.PageSize && ApplicationPages.Children.Count == 0))
         {
             // The page as it was built; another page may have taken the header meanwhile.
             ApplyPageHeader(_usageHeaderBuilt);
-            ClockLabel.Visibility = _details ? Visibility.Collapsed : Visibility.Visible;
-            ModelToolbar.Visibility = _details ? Visibility.Visible : Visibility.Collapsed;
-            ApplicationPages.Visibility = !_details && ApplicationPages.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            ClockLabel.Visibility = UsageSubpage ? Visibility.Collapsed : Visibility.Visible;
+            ModelToolbar.Visibility = UsageSubpage ? Visibility.Visible : Visibility.Collapsed;
+            ModelChartButton.Visibility = _details ? Visibility.Visible : Visibility.Collapsed;
+            ApplicationPages.Visibility = !UsageSubpage && ApplicationPages.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             return;
         }
         var motion = _usageHandover; _usageHandover = Handover.None;
@@ -270,20 +377,22 @@ public partial class MainWindow
 
     private void RenderUsagePage(ColumnFit? fit)
     {
-        if (_modelScroll is { IsLoaded: true }) _modelScrollOffset = _modelScroll.VerticalOffset;
+        if (!_paneOpen && _modelScroll is { IsLoaded: true }) _modelScrollOffset = _modelScroll.VerticalOffset;
         _modelScroll = null;
         ModelToolbar.Children.Clear(); UsageContent.Children.Clear();
         ApplicationPages.Children.Clear(); ApplicationPages.Visibility = Visibility.Collapsed;
         double panelHeight = ContentCanvas.Height;
         ApplyPageHeader(UnfittedHeader(panelHeight));
-        ClockLabel.Visibility = _details ? Visibility.Collapsed : Visibility.Visible;
-        ModelToolbar.Visibility = _details ? Visibility.Visible : Visibility.Collapsed;
+        ClockLabel.Visibility = UsageSubpage ? Visibility.Collapsed : Visibility.Visible;
+        ModelToolbar.Visibility = UsageSubpage ? Visibility.Visible : Visibility.Collapsed;
+        ModelChartButton.Visibility = _details ? Visibility.Visible : Visibility.Collapsed;
 
         // The compact rings may keep the data current while the AI usage page itself is switched off.
         IReadOnlyList<ProviderId> statistics = Settings.UsagePage ? Settings.StatisticsProviders : [];
         SynchronizeModelSelection(statistics);
         if (_details) RenderModelToolbar(statistics);
-        if (fit is null && !(_details && Settings.UsagePage && Settings.EnabledApps.Count > 0))
+        else if (_paneOpen) RenderPaneToolbar();
+        if (fit is null && !(_paneOpen && Settings.UsagePage) && !(_details && Settings.UsagePage && Settings.EnabledApps.Count > 0))
         {
             _usageForm = "empty";
             var empty = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -297,6 +406,7 @@ public partial class MainWindow
         // Totals of the previous run (UsageLastSeen) are dimmed row by row in the details (RenderModels), never the page itself, whose
         // opacity the page hand-over animates.
         if (_details) { _usageForm = "details"; RenderModels(DashboardUsage.Statistics(Settings, Snapshots)); }
+        else if (_paneOpen) { _usageForm = "pane"; RenderPane(); }
         else RenderColumns(fit!);
     }
 
@@ -375,6 +485,9 @@ public partial class MainWindow
             ProviderId.Antigravity or ProviderId.Claude => QuotaRing.OrderGroups(snapshot.Metrics, m => m.Label, entry.QuotaGroupOrder, snapshot.Id, m => m.Window)
                 .Select(group => group.OrderBy(x => x.Window is > 0 ? x.Window.Value : int.MaxValue).ToList())
                 .ToList(),
+            // Pane's labels are "来源 · 额度": each provider starts its own page in the order Pane lists its cards, so clicking the
+            // column walks through Pane's sources the way Pane's card list does.
+            ProviderId.Pane => [.. snapshot.Metrics.GroupBy(m => m.Label.Contains('·') ? m.Label.Split('·')[0].Trim() : "").Select(group => group.ToList())],
             _ => [snapshot.Metrics.OrderBy(x => x.Window is > 0 ? x.Window.Value : int.MaxValue).ToList()]
         };
         var pages = sets.SelectMany(set => set.Chunk(capacity)).Select(x => x.ToList()).ToList();
@@ -449,10 +562,20 @@ public partial class MainWindow
         var (nameTop, chipTop, chipLift) = TitlePlaces(layout, VisualTreeHelper.GetDpi(this).DpiScaleY, _scale);
         var name = UI.Centered(entry.Name, layout.Name, off ? Look.Secondary : Look.Primary, FontWeights.SemiBold);
         name.HorizontalAlignment = HorizontalAlignment.Left;
-        name.VerticalAlignment = VerticalAlignment.Top; name.Margin = new Thickness(0, nameTop, 0, 0);
+        name.VerticalAlignment = VerticalAlignment.Center; name.Margin = new Thickness(0);
         name.ToolTip = QuotaTooltip(snapshot);
         AutomationProperties.SetAutomationId(name, "quota-title-" + entry.InstanceId.ToString("N"));
-        head.Children.Add(name);
+        double iconSide = Math.Max(12, Math.Min(17, layout.Name));
+        double iconGap = 6;
+        var icon = new Image
+        {
+            Source = ProviderBrandIcons.ForProvider(entry.QuotaSource), Width = iconSide, Height = iconSide,
+            Margin = new Thickness(0, 0, iconGap, 0), VerticalAlignment = VerticalAlignment.Center, SnapsToDevicePixels = true, UseLayoutRounding = true
+        };
+        RenderOptions.SetBitmapScalingMode(icon, BitmapScalingMode.HighQuality);
+        var title = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, nameTop, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+        title.Children.Add(icon); title.Children.Add(name);
+        head.Children.Add(title);
         double occupied = 0;
         if (snapshot.Plan.Length > 0)
         {
@@ -474,10 +597,10 @@ public partial class MainWindow
             Grid.SetColumn(marker, 2); head.Children.Add(marker);
             marker.Measure(new Size(double.PositiveInfinity, layout.Head)); occupied += marker.DesiredSize.Width + 8;
         }
-        name.MaxWidth = Math.Max(20, innerWidth - occupied);
+        name.MaxWidth = Math.Max(20, innerWidth - occupied - iconSide - iconGap);
         // The page stretches within its size step instead of being built again (RenderUsage), so the name gives way to the plan
         // as the column's width changes.
-        head.SizeChanged += (_, e) => name.MaxWidth = Math.Max(20, e.NewSize.Width - occupied);
+        head.SizeChanged += (_, e) => name.MaxWidth = Math.Max(20, e.NewSize.Width - occupied - iconSide - iconGap);
         column.Children.Add(head);
 
         FrameworkElement body;
@@ -822,16 +945,31 @@ public partial class MainWindow
         { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
         row.Children.Add(caption);
         // Each row prices its records once; the figure and its tooltip share the result.
-        long total = entries.Sum(x => x.Total);
-        var cost = snapshot.UsageAvailable ? _app.Prices.Summarize(entries) : null;
-        FrameworkElement tokens = snapshot.UsageAvailable ? UI.Centered(UI.Number(total), layout.Foot, Look.Secondary)
+        long total = snapshot.UsageAvailable ? 0 : entries.Sum(x => x.Total);
+        CostSummary? cost = null;
+        if (snapshot.UsageAvailable) (total, cost) = SummarizeEntries(snapshot, days, entries);
+        // Pane has no per-token records in BrimDeck; its footer totals come from Pane's own daily ledger instead.
+        var paneLedger = snapshot.Id == ProviderId.Pane && snapshot.Pane?.Spend is { Available: true } ledger ? ledger : null;
+        double paneCost = 0;
+        if (paneLedger is not null)
+        {
+            var today = DateOnly.FromDateTime(DateTime.Now);
+            (paneCost, var paneTokens) = paneLedger.Totals(today.AddDays(1 - days), today);
+            total = (long)Math.Round(paneTokens);
+        }
+        bool hasTotals = snapshot.UsageAvailable || paneLedger is not null;
+        FrameworkElement tokens = hasTotals ? UI.Centered(UI.Number(total), layout.Foot, Look.Secondary)
             : UI.CenteredSymbol("—", layout.Foot, Look.Secondary);
         tokens.HorizontalAlignment = HorizontalAlignment.Left;
-        tokens.ToolTip = ProviderCatalog.UsageTip(snapshot.Id) + "\n" + (snapshot.UsageAvailable ? Loc.T($"{label} Token · {total:N0}", $"{label} tokens · {total:N0}") : snapshot.UsageNote)
+        tokens.ToolTip = ProviderCatalog.UsageTip(snapshot.Id) + "\n" + (snapshot.UsageAvailable ? Loc.T($"{label} Token · {total:N0}", $"{label} tokens · {total:N0}")
+            : paneLedger is not null ? Loc.T($"Pane 本地账本 · {label} Token · {total:N0}", $"Pane local ledger · {label} tokens · {total:N0}") : snapshot.UsageNote)
             + (snapshot.LastSeenAt is not null && snapshot.UsageAvailable ? "\n" + snapshot.UsageNote : ""); Grid.SetColumn(tokens, 1); row.Children.Add(tokens);
         FrameworkElement price = snapshot.UsageAvailable ? UI.Centered(UI.Amount(cost!), layout.Foot, Look.Primary, FontWeights.SemiBold)
+            : paneLedger is not null ? UI.Centered("$" + paneCost.ToString("N2", System.Globalization.CultureInfo.InvariantCulture), layout.Foot, Look.Primary, FontWeights.SemiBold)
             : UI.CenteredSymbol("—", layout.Foot, Look.Tertiary, FontWeights.SemiBold);
-        price.Margin = new Thickness(grouped ? 12 : 8, 0, 0, 0); price.ToolTip = snapshot.UsageAvailable ? UI.CostNote(cost!, _app.Prices) : snapshot.UsageNote; Grid.SetColumn(price, 2); row.Children.Add(price);
+        price.Margin = new Thickness(grouped ? 12 : 8, 0, 0, 0); price.ToolTip = snapshot.UsageAvailable ? UI.CostNote(cost!, _app.Prices)
+            : paneLedger is not null ? Loc.T($"Pane 本地账本 · {label} 花费 ${paneCost:N2}（来自 spend_history.json，只读）", $"Pane local ledger · {label} cost ${paneCost:N2} (from spend_history.json, read-only)")
+            : snapshot.UsageNote; Grid.SetColumn(price, 2); row.Children.Add(price);
         // The "+" for unpriced records hangs in the arrow column, so the amounts of both rows still end on one vertical line.
         if (cost is { Unpriced: > 0 })
         {

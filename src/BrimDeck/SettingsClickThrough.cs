@@ -28,8 +28,8 @@ public sealed partial class SettingsWindow
             // The user's choice stays when a rule that turned it on stops holding.
             if (S.ClickThrough != value) Change(s => { s.ClickThrough = value; s.ClickThroughByRule = false; }, DeckRefresh.ClickThrough);
             more.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
-        }, help: Loc.T("开启后，鼠标经过不会展开面板，点击会直接落到下方窗口，适合玩游戏时使用。快捷键在“设置 › 快捷键”中设置。",
-            "When on, the pointer passing over does not expand the panel and clicks go to the window beneath, which suits games. Set shortcuts in Settings › Shortcuts."));
+        }, help: Loc.T("开启后，鼠标经过不会展开面板，点击会直接落到下方窗口，适合玩游戏时使用。用默认的 Ctrl+Alt+Space（可在“设置 › 快捷键”中修改）展开面板。",
+            "When on, the pointer passing over does not expand the panel and clicks go to the window beneath, which suits games. Expand the panel with the default Ctrl+Alt+Space (change it in Settings › Shortcuts)."));
         _clickThroughBox = ((Panel)main).Children.OfType<CheckBox>().FirstOrDefault();
         var group = new StackPanel();
         group.Children.Add(main); group.Children.Add(more);

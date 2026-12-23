@@ -34,10 +34,10 @@ public partial class SettingsWindow
             files.Visibility = shown != ShelfShown.Clipboard ? Visibility.Visible : Visibility.Collapsed;
         }
         Group(MusicChoice(Loc.T("显示内容", "Show"), S.ShelfShown,
-            [(ShelfShown.Clipboard, Loc.T("剪贴板", "Clipboard")), (ShelfShown.Files, Loc.T("文件中转", "File transfer")), (ShelfShown.Both, Loc.T("都显示", "Both"))],
+            [(ShelfShown.Clipboard, Loc.T("常用语", "Phrases")), (ShelfShown.Files, Loc.T("文件中转", "File transfer")), (ShelfShown.Both, Loc.T("都显示", "Both"))],
             value => { Change(s => s.ShelfShown = value); Show(value); }));
         arranging = Collect(Arrangement);
-        clips = Collect(() => ViewCards(Loc.T("剪贴板的显示方式", "How the clipboard shows entries"), "ShelfClipView",
+        clips = Collect(() => ViewCards(Loc.T("常用语的显示方式", "How phrases show entries"), "ShelfClipView",
             [(ClipView.Single, Loc.T("单行", "One line")), (ClipView.Three, Loc.T("三行", "Three lines")), (ClipView.Blocks, Loc.T("方块", "Blocks"))],
             S.ShelfClipView, value => { if (S.ShelfClipView != value) Change(s => s.ShelfClipView = value); }, value => ShelfViewPreview.Create(value, _palette)));
         files = Collect(() => ViewCards(Loc.T("文件中转的显示方式", "How the file transfer shows files"), "ShelfFileView",
@@ -158,13 +158,13 @@ public partial class SettingsWindow
         TextBlock Name(string text) { var name = TextLine(text, 12, TextSecondary); name.VerticalAlignment = VerticalAlignment.Center; return name; }
         var clipsNumber = Number(TextAlignment.Right); var filesNumber = Number(TextAlignment.Left);
         var line = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var part in new UIElement[] { Name(Loc.T("剪贴板", "Clipboard")), clipsNumber, slider, filesNumber, Name(Loc.T("文件中转", "File transfer")) }) line.Children.Add(part);
+        foreach (var part in new UIElement[] { Name(Loc.T("常用语", "Phrases")), clipsNumber, slider, filesNumber, Name(Loc.T("文件中转", "File transfer")) }) line.Children.Add(part);
         void Show()
         {
             double clips = slider.Value;
             clipsNumber.Text = clips.ToString("0", CultureInfo.InvariantCulture) + "%";
             filesNumber.Text = (100 - clips).ToString("0", CultureInfo.InvariantCulture) + "%";
-            AutomationProperties.SetName(slider, Loc.T($"两栏宽度：剪贴板 {clips:0}%，文件中转 {100 - clips:0}%", $"Column widths: clipboard {clips:0}%, file transfer {100 - clips:0}%"));
+            AutomationProperties.SetName(slider, Loc.T($"两栏宽度：常用语 {clips:0}%，文件中转 {100 - clips:0}%", $"Column widths: phrases {clips:0}%, file transfer {100 - clips:0}%"));
         }
         Show();
         _shareSlider = slider;
@@ -197,7 +197,7 @@ public partial class SettingsWindow
             else if (Math.Abs(share - S.ShelfFileShare) >= .05) Resize(s => s.ShelfFileShare = share, DeckPage.Clipboard);
         };
         return Row(Loc.T("两栏宽度", "Column widths"), line, help: () => Loc.T(
-            "在面板上拖动分隔线也能调整。双击分隔线，恢复为剪贴板 60%、文件中转 40%。",
-            "Dragging the divider on the panel works as well. A double-click on it gives back 60% for the clipboard and 40% for the file transfer."));
+            "在面板上拖动分隔线也能调整。双击分隔线，恢复为常用语 60%、文件中转 40%。",
+            "Dragging the divider on the panel works as well. A double-click on it gives back 60% for phrases and 40% for the file transfer."));
     }
 }

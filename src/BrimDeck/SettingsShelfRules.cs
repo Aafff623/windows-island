@@ -180,6 +180,10 @@ public partial class SettingsWindow
         add.Margin = new Thickness(0, conditions.Count == 0 ? 2 : 0, 0, 0);
         AutomationProperties.SetName(add, Loc.T($"给{category.Name}添加条件", $"Add a condition to {category.Name}"));
         box.Children.Add(add);
+        var child = AddLink(Loc.T("新建子分类", "New subfolder"), () => AddCategory(side, category.Id));
+        child.Margin = new Thickness(0, 2, 0, 0);
+        AutomationProperties.SetName(child, Loc.T($"在{category.Name}下新建子分类", $"New subfolder under {category.Name}"));
+        box.Children.Add(child);
 
         // ---- What is already here and meets the rule ----
         if (conditions.Count > 0)
@@ -197,6 +201,18 @@ public partial class SettingsWindow
             foot.Children.Add(footText);
             box.Children.Add(new Border { Height = 1, Background = UI.Brush(_palette.Border), Margin = new Thickness(0, 10, 0, 0) });
             box.Children.Add(foot);
+        }
+        if (side == ShelfSide.Clipboard)
+        {
+            var phrase = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+            var fresh = AddLink(Loc.T("在此分类下新建常用语", "New phrase in this folder"), () =>
+            {
+                _phraseEdit = Guid.Empty; _phraseCategory = category.Id; RefreshCategories();
+            });
+            fresh.IsEnabled = _phraseEdit is null;
+            phrase.Children.Add(fresh);
+            if (_phraseEdit == Guid.Empty && _phraseCategory == category.Id) phrase.Children.Add(PhraseEditor(null));
+            box.Children.Add(phrase);
         }
         Refresh();
         return frame;

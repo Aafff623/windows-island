@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -30,7 +30,7 @@ public partial class SettingsWindow
         {
             var (w, h) = ShelfSizes.For(size);
             var choice = new RadioButton { Style = (Style)FindResource("SettingsSegment"), Content = PanelSizes.Name(size), GroupName = "ShelfSize", IsChecked = (S.ClipboardWidth, S.ClipboardHeight) == (w, h) };
-            AutomationProperties.SetName(choice, Loc.T("剪贴板与文件中转快捷尺寸 ", "Clipboard and file transfer quick size ") + PanelSizes.Name(size));
+            AutomationProperties.SetName(choice, Loc.T("常用语与文件中转快捷尺寸 ", "Phrases and file transfer quick size ") + PanelSizes.Name(size));
             choice.Checked += (_, _) => { Resize(s => { s.ClipboardWidth = w; s.ClipboardHeight = h; }, DeckPage.Clipboard); showWidth(S.ClipboardWidth); showHeight(S.ClipboardHeight); };
             sizes.Children.Add(choice);
         }
@@ -41,28 +41,15 @@ public partial class SettingsWindow
     private void ClipboardSettings()
     {
         WatchShelf();
-        var notice = Toggle(Loc.T("复制时在岛上提示", "Notify on the island when copying"), S.ClipboardCopyNotice, value => Change(s => s.ClipboardCopyNotice = value, DeckRefresh.None),
-            help: Loc.T("复制文字或图片后，以通知形式在岛上短暂显示内容摘要，不进入通知记录。需要开启记录剪贴板，通知未开启时不提示。",
-                "Briefly shows a summary on the island as a notice after copying text or an image; not kept in notice history. Requires clipboard recording; nothing shows while notices are off."));
-        notice.IsEnabled = S.ClipboardRecord;
-        var length = MusicChoice(Loc.T("保存时长", "Keep for"), S.ClipboardKeepFor, [.. Enum.GetValues<HistoryLength>().Select(value => (value, LengthName(value)))],
-            value => { Change(s => s.ClipboardKeepFor = value, DeckRefresh.None); RefreshCategories(); }, width: 216,
-            help: Loc.T("从最后一次复制起计算。", "Counted from the last copy."));
-        var record = Toggle(Loc.T("记录剪贴板", "Record the clipboard"), S.ClipboardRecord, value => { Change(s => s.ClipboardRecord = value, DeckRefresh.Clipboard); notice.IsEnabled = value; RefreshExcludedApps(); },
-            help: Loc.T("记录复制的文字和图片，只保存在本机。", "Keeps the text and pictures you copy, only on this computer."));
-        // Whether the history outlives BrimDeck, and for how long; the categories set to keep are not affected (KeepSwitch).
-        var keep = Toggle(Loc.T("退出后保留历史", "Keep history after exit"), S.ClipboardKeepHistory, value => { Change(s => s.ClipboardKeepHistory = value, DeckRefresh.None); length.IsEnabled = value; RefreshCategories(); },
-            help: Loc.T("开启后，退出时不清除历史，超过保存时长的自动删除。记录越多，占用的内存越多。",
-                "On, the history stays after exit and entries older than the chosen length are deleted. More entries use more memory."));
-        length.IsEnabled = S.ClipboardKeepHistory;
-        Group(record, _excludedHost = new Border { Child = ExcludedAppsContent() }, keep, length);
-        Group(notice);
-        Group(Toggle(Loc.T("单击只复制，不粘贴", "Click copies only"), S.ClipboardClickCopyOnly, value => Change(s => s.ClipboardClickCopyOnly = value, DeckRefresh.None),
-            help: Loc.T("开启后，单击一条记录只复制，不粘贴到当前窗口。右键菜单仍可粘贴。",
-                "On, clicking an entry only copies it, without pasting it into the current window. Its right-click menu can still paste.")));
-        SectionTitle(Loc.T("分类", "Categories"), help: () => Loc.T("一条内容可以放进多个分类。关闭“一直保留”的分类，其中的内容与普通历史一样清除。单击筛选按钮设置自动放入的规则。拖动调整顺序。",
-            "An entry can be in several categories. What is in a category with Keep off is cleared with the rest of the history. The filter button sets what goes in by itself. Drag to reorder."));
+        var intro = TextLine(Loc.T("这里集中管理常用语，不再记录系统剪贴板。表情与符号保留在“常用”中；分类支持多层子文件夹，进入父文件夹时会一并显示子文件夹的内容。",
+            "Phrases live here; system clipboard history is no longer recorded. Emoji and symbols stay under Favorites. Folders can nest freely, and opening a parent folder shows everything in its subfolders."), 12.5, TextSecondary);
+        intro.TextWrapping = TextWrapping.Wrap; intro.Margin = new Thickness(0, 0, 0, 20);
+        _content.Children.Add(intro);
+        SectionTitle(Loc.T("分类", "Categories"), help: () => Loc.T("常用语可以放进多个分类。分类支持任意层级子文件夹，进入父文件夹时会显示它的全部后代内容。单击筛选按钮设置自动规则，拖动调整顺序。",
+            "A phrase can be in several folders. Folders nest to any depth, and a parent folder shows everything in its descendants. The filter button sets automatic rules; drag to reorder."));
         ShowShelfLists(ShelfSide.Clipboard);
+        if (_categories is not null) RegisterSettingRow(Loc.T("常用语分类", "Phrase categories"), Loc.T("分类支持多层子文件夹，进入父文件夹时会一并显示子文件夹的内容。单击筛选按钮设置自动规则，拖动调整顺序。", "Folders nest to any depth and a parent folder shows everything in its descendants. The filter button sets automatic rules; drag to reorder."), _categories);
+        if (_favorites is not null) RegisterSettingRow(Loc.T("常用语", "Phrases"), Loc.T("这里集中管理常用语，不再记录系统剪贴板。表情与符号保留在“常用”中。", "Phrases live here; system clipboard history is no longer recorded. Emoji and symbols stay under Favorites."), _favorites);
     }
 
     private static string LengthName(HistoryLength length) => length switch
@@ -74,52 +61,6 @@ public partial class SettingsWindow
     {
         HistoryLength.Day => Loc.T("保留 1 天", "Kept 1 day"), HistoryLength.Week => Loc.T("保留 7 天", "Kept 7 days"), _ => Loc.T("保留 30 天", "Kept 30 days")
     };
-
-    // Whether the apps not recorded are shown under their row, and the row itself, rebuilt alone when an app is added or removed.
-    private bool _excludedOpen;
-    private Border? _excludedHost;
-    private void RefreshExcludedApps() { if (_excludedHost is not null) _excludedHost.Child = ExcludedAppsContent(); }
-
-    // An app picked from the menu or a file is kept by its path, for its icon and name; one typed in earlier versions by its
-    // process name. Either way every process of that executable is left out.
-    private FrameworkElement ExcludedAppsContent() => AppListRow(Loc.T("不记录的应用", "Apps not recorded"),
-        () => Loc.T("从这些应用复制的内容不会记录。“添加应用”列出有窗口的应用，也可以浏览可执行文件。",
-            "What you copy from these apps is not recorded. \"Add app\" lists apps with windows, or browse for an executable."),
-        Loc.T("展开不记录的应用", "Show apps not recorded"), Loc.T("添加不记录的应用", "Add an app not to record"),
-        [.. S.ClipboardExcluded.Select(ExcludedAppLine)], ExcludedAppMenu, _excludedOpen, open => _excludedOpen = open, S.ClipboardRecord);
-
-    private FrameworkElement ExcludedAppLine(string entry)
-    {
-        string process = ClipboardExclusions.ProcessName(entry), path = ClipboardExclusions.IsPath(entry) ? entry : "";
-        string name = AppName(process, path);
-        return AppLine(name, FileName(process, path), path, path, () =>
-        {
-            Change(s => s.ClipboardExcluded.RemoveAll(other => string.Equals(ClipboardExclusions.ProcessName(other), process, StringComparison.OrdinalIgnoreCase)), DeckRefresh.None);
-            RefreshExcludedApps();
-        });
-    }
-
-    private void ExcludedAppMenu(Button anchor)
-    {
-        var menu = AppMenu(anchor);
-        var apps = RunningApps.WithWindows()
-            .Where(app => !ClipboardExclusions.Excludes(S.ClipboardExcluded, app.Name))
-            .Select(app => (App: app, Name: AppName(app.Name, app.Path)))
-            .OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
-        foreach (var (app, name) in apps)
-            menu.Items.Add(AppMenuItem(name, FileName(app.Name, app.Path), app.Path, () => AddExcludedApp(app.Path.Length > 0 ? app.Path : app.Name)));
-        if (apps.Count == 0) menu.Items.Add(new MenuItem { Header = Loc.T("没有可添加的应用", "No apps to add"), IsEnabled = false });
-        AddBrowseItem(menu, Loc.T("选择不记录的应用", "Choose an app not to record"), AddExcludedApp);
-        menu.IsOpen = true;
-    }
-
-    private void AddExcludedApp(string entry)
-    {
-        if (ClipboardExclusions.Excludes(S.ClipboardExcluded, ClipboardExclusions.ProcessName(entry))) return;
-        Change(s => s.ClipboardExcluded.Add(entry), DeckRefresh.None);
-        RefreshExcludedApps();
-    }
 
     // ---- 文件中转 ----
     private void TransferSettings()
@@ -145,7 +86,7 @@ public partial class SettingsWindow
     {
         Target.Children.Add(_categories = new Border { Child = Collect(() => CategoryList(side)) });
         if (side == ShelfSide.Files) return;
-        SectionTitle(Loc.T("常用", "Favorites"));
+        SectionTitle(Loc.T("常用语", "Phrases"));
         Target.Children.Add(_favorites = new Border { Child = Collect(FavoritesList) });
     }
 
@@ -156,9 +97,10 @@ public partial class SettingsWindow
     }
 
     // ---- Categories and phrases ----
-    private const double CategoryRowHeight = 44;
+    private const double CategoryRowHeight = 52;
     // A phrase being written (Guid.Empty for a new one), and a category just made, whose name is ready to type.
     private Guid? _phraseEdit;
+    private Guid? _phraseCategory;
     private Guid? _namingCategory;
     private bool _shelfWatching, _shelfOwnEdit;
     private ShelfData ShelfData => _app.Shelf.Data;
@@ -197,7 +139,7 @@ public partial class SettingsWindow
             list.Children.Add(new Border { Height = 1, Background = UI.Brush(_palette.RowDivider) });
         }
         var rows = new StackPanel();
-        foreach (var category in ShelfData.OwnCategories(side)) rows.Children.Add(CategoryRow(side, category, rows));
+        foreach (var (category, depth) in Shelf.Tree(ShelfData.OwnCategories(side))) rows.Children.Add(CategoryRow(side, category, rows, depth));
         UpdateDividers(rows);
         list.Children.Add(rows);
         if (side == ShelfSide.Files && rows.Children.Count == 0)
@@ -208,7 +150,7 @@ public partial class SettingsWindow
         Target.Children.Add(new Border { Child = list, BorderBrush = UI.Brush(Divider), BorderThickness = new Thickness(0, 1, 0, 0) });
         var add = AddLink(Loc.T("新建分类", "New category"), () => AddCategory(side));
         add.Margin = new Thickness(0, 6, 0, 26);
-        AutomationProperties.SetName(add, side == ShelfSide.Clipboard ? Loc.T("新建剪贴板分类", "New clipboard category") : Loc.T("新建文件中转分类", "New file transfer category"));
+        AutomationProperties.SetName(add, side == ShelfSide.Clipboard ? Loc.T("新建常用语分类", "New phrase folder") : Loc.T("新建文件中转分类", "New file transfer category"));
         Target.Children.Add(add);
     }
     // A category's count in its row. Up to 999 it is the number; above, "999+" and the number in the tooltip. The cell also lays
@@ -249,7 +191,7 @@ public partial class SettingsWindow
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
         return row;
     }
-    private Border CategoryRow(ShelfSide side, ShelfCategory category, StackPanel rows)
+    private Border CategoryRow(ShelfSide side, ShelfCategory category, StackPanel rows, int depth)
     {
         var row = CategoryColumns();
         var handle = new GripHandle { Width = 22, Background = Brushes.Transparent, Cursor = Cursors.SizeAll, HorizontalAlignment = HorizontalAlignment.Left, Child = Grip(TextTertiary) };
@@ -285,6 +227,7 @@ public partial class SettingsWindow
             _namingCategory = null;
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => { name.Focus(); name.SelectAll(); name.BringIntoView(); });
         }
+        name.Margin = new Thickness(depth * 18, 0, 0, 0);
         Grid.SetColumn(name, 2); row.Children.Add(name);
         var summary = CategorySummary(side, category);
         Grid.SetColumn(summary, 3); row.Children.Add(summary);
@@ -325,12 +268,12 @@ public partial class SettingsWindow
         }, () => CloseCategoryOptions(rows));
         return border;
     }
-    private void AddCategory(ShelfSide side)
+    private void AddCategory(ShelfSide side, Guid? parentId = null)
     {
         string baseName = Loc.T("新分类", "New category"), name = baseName;
         for (int n = 2; ShelfData.Categories(side).Any(category => category.Name == name); n++) name = baseName + " " + n.ToString(CultureInfo.InvariantCulture);
         var colors = PanelTheme.Current.Swatches.Take(8).Select(swatch => swatch.WithAlpha(255).ToString()).ToList();
-        _namingCategory = Shelf.AddCategory(ShelfData, side, name, colors).Id;
+        _namingCategory = Shelf.AddCategory(ShelfData, side, name, colors, parentId).Id;
         ShelfEdited(); RefreshCategories();
     }
 
@@ -345,7 +288,7 @@ public partial class SettingsWindow
             if (list.Children.Count > 0) list.Children.Add(new Border { Height = 1, Background = UI.Brush(_palette.RowDivider) });
             list.Children.Add(row);
         }
-        if (_phraseEdit == Guid.Empty) Add(PhraseEditor(null));
+        if (_phraseEdit == Guid.Empty && (_phraseCategory is null || _phraseCategory == ShelfData.Favorites)) Add(PhraseEditor(null));
         foreach (var entry in ShelfData.Clips.Where(clip => clip.Categories.Contains(ShelfData.Favorites)))
             Add(_phraseEdit == entry.Id ? PhraseEditor(entry) : FavoriteRow(entry));
         if (list.Children.Count == 0)
@@ -354,7 +297,7 @@ public partial class SettingsWindow
             list.Children.Add(empty);
         }
         Target.Children.Add(new Border { Child = list, BorderBrush = UI.Brush(Divider), BorderThickness = new Thickness(0, 1, 0, 0) });
-        var add = AddLink(Loc.T("新建常用语", "New phrase"), () => { _phraseEdit = Guid.Empty; RefreshShelfLists(); });
+        var add = AddLink(Loc.T("新建常用语", "New phrase"), () => { _phraseEdit = Guid.Empty; _phraseCategory = ShelfData.Favorites; RefreshShelfLists(); });
         add.Margin = new Thickness(0, 6, 0, 26); add.IsEnabled = _phraseEdit is null;
         Target.Children.Add(add);
     }
@@ -418,13 +361,13 @@ public partial class SettingsWindow
         AutomationProperties.SetName(box, Loc.T("常用语内容", "Phrase text"));
         panel.Children.Add(box);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
-        void Close() { _phraseEdit = null; RefreshShelfLists(); }
+        void Close() { _phraseEdit = null; _phraseCategory = null; RefreshShelfLists(); }
         void Save()
         {
             string text = box.Text;
             if (text.Trim().Length > 0)
             {
-                if (phrase is null) Shelf.AddPhrase(ShelfData, text, DateTimeOffset.Now);
+                if (phrase is null) Shelf.AddPhrase(ShelfData, text, DateTimeOffset.Now, _phraseCategory);
                 else { phrase.Text = text; phrase.Kind = Shelf.Classify(text); _app.Shelf.DropRich(phrase.Id); }
                 ShelfEdited();
             }

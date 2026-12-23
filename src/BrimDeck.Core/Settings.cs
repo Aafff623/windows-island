@@ -69,14 +69,17 @@ public sealed record IgnoredMediaApp(string AppId = "", string Name = "", string
 // VolcengineArk and BytePlusArk read Coding Plan, Agent Plan (personal, team and enterprise seats) and account balance with an AccessKey ID and Secret Access Key entered by hand, or with an OAuth device sign-in from settings (VolcengineArkUsage).
 // Statistics sources are saved as numbers. 8 and 9 were a short-lived split of Claude and are retired:
 // SettingsMigrations maps them back to Claude, and later members keep their saved numbers.
-public enum ProviderId { Claude, Codex, Antigravity, Cursor, GlmChina, NewApi, Sub2Api, Custom, ZCode = 10, GlmGlobal = 11, Dsh = 12, DeepSeek = 13, GrokBot = 14, Kimi = 15, KimiApi = 16, OpenCode = 17, OpenCodeGo = 18, OpenRouter = 19, Pi = 20, CodeAgent = 21, CommandCode = 22, CommandCodeApi = 23, WorkBuddy = 24, WorkBuddyAi = 25, MiMo = 26, MiMoApi = 27, MiMoTokenPlan = 28, MiMoLinked = 29, KimiPlatform = 30, Qoder = 31, QoderCn = 32, Qianwen = 33, QwenCloud = 34, QwenWorkCn = 35, QwenWork = 36, Trae = 37, TraeCn = 38, Doubao = 39, Dola = 40, VolcengineArk = 41, BytePlusArk = 42, Hermes = 43 }
+public enum ProviderId { Claude, Codex, Antigravity, Cursor, GlmChina, NewApi, Sub2Api, Custom, ZCode = 10, GlmGlobal = 11, Dsh = 12, DeepSeek = 13, GrokBot = 14, Kimi = 15, KimiApi = 16, OpenCode = 17, OpenCodeGo = 18, OpenRouter = 19, Pi = 20, CodeAgent = 21, CommandCode = 22, CommandCodeApi = 23, WorkBuddy = 24, WorkBuddyAi = 25, MiMo = 26, MiMoApi = 27, MiMoTokenPlan = 28, MiMoLinked = 29, KimiPlatform = 30, Qoder = 31, QoderCn = 32, Qianwen = 33, QwenCloud = 34, QwenWorkCn = 35, QwenWork = 36, Trae = 37, TraeCn = 38, Doubao = 39, Dola = 40, VolcengineArk = 41, BytePlusArk = 42, Hermes = 43, Pane = 44 }
 public enum SettingsTheme { System, Light, Dark }
+public enum OpeningAnimationStyle { LightSweep = 0, SoftReveal = 1 }
 // Pages are saved as numbers, so new members go at the end; their order in the page switch is DeckSettings.PageOrder.
 public enum DeckPage { Usage, Music, Monitor, Clipboard, Devices, Notices, Agenda, Weather }
 // Hover: the page of the collapsed part under the pointer (MainWindow.Hover.cs); over a part that names none, the last page.
 public enum DefaultDeckPage { Last, Usage, Music, Monitor, Clipboard, Devices, Hover, Notices, Agenda, Weather }
 // What the mouse wheel does over the expanded panel. Saved as numbers, so new members go at the end.
-public enum MouseWheelAction { None, Pages, Volume }
+// PagesInSensorArea: only the page switch strip at the top of the panel (the sensor area) turns pages; the wheel elsewhere on
+// the panel scrolls the page as usual.
+public enum MouseWheelAction { None, Pages, Volume, PagesInSensorArea }
 // What a double click on an end of the collapsed notch or capsule does: turn its auto width on or off, or start moving it
 // (MainWindow.Move.cs); the auto width is the default. Moving was the default before 1.4.0; settings files write every member, so
 // one saved then keeps moving. Off shows no handle at its ends at all. Saved as numbers, so new members go at the end.
@@ -172,6 +175,9 @@ public sealed class WeatherSettings
     public WeatherDotBackdropMode DotBackdrop { get; set; } = WeatherDotBackdropMode.Auto;
     public bool Warnings { get; set; } = true;
     public bool RainAlerts { get; set; } = true;
+    public int RainLeadMinutes { get; set; } = 120;
+    public int RainMinProbability { get; set; } = 60;
+    public int RainCooldownMinutes { get; set; } = 60;
     // The collapsed part: the icon and the temperature always; the place (its last level) and the condition when switched on;
     // the temperature as measured or as it feels.
     public bool CompactCity { get; set; }
@@ -196,6 +202,9 @@ public sealed class WeatherSettings
         if (!Enum.IsDefined(Pane)) Pane = WeatherPane.Hours;
         if (!Enum.IsDefined(Style)) Style = WeatherViewStyle.Standard;
         if (!Enum.IsDefined(DotBackdrop)) DotBackdrop = WeatherDotBackdropMode.Auto;
+        RainLeadMinutes = Math.Clamp(RainLeadMinutes, 15, 120);
+        RainMinProbability = Math.Clamp(RainMinProbability, 10, 100);
+        RainCooldownMinutes = Math.Clamp(RainCooldownMinutes, 15, 240);
         HeFengHost = (HeFengHost ?? "").Trim();
     }
 }
@@ -444,7 +453,7 @@ public static class AppPresets
     public static string Name(ProviderId id) => ProviderCatalog.Name(id);
     // The original preset colors: coral for Claude, mint for Codex, periwinkle for Antigravity, light gray for Cursor.
     public static string ThemeColor(ProviderId id) => id switch
-    { ProviderId.Claude => "#E5A385", ProviderId.Codex => "#98DBB0", ProviderId.Antigravity => "#9CB9FF", ProviderId.ZCode => "#3A538D", ProviderId.Dsh => "#6081DA", ProviderId.Kimi => "#68CDEB", ProviderId.OpenCode => "#8E8E93", ProviderId.CodeAgent => "#22D3C5", ProviderId.CommandCode => "#7A60E3", ProviderId.WorkBuddy or ProviderId.WorkBuddyAi => "#98DBB0", ProviderId.MiMo or ProviderId.MiMoLinked => "#FF6900", ProviderId.Qoder or ProviderId.QoderCn => "#27BD51", ProviderId.QwenWorkCn or ProviderId.QwenWork => "#1DCA63", ProviderId.Trae or ProviderId.TraeCn => "#32F08C", ProviderId.Doubao or ProviderId.Dola => "#5BA4FF", ProviderId.VolcengineArk or ProviderId.BytePlusArk => "#4F8CFF",
+    { ProviderId.Pane => "#4F95FF", ProviderId.Claude => "#E5A385", ProviderId.Codex => "#98DBB0", ProviderId.Antigravity => "#9CB9FF", ProviderId.ZCode => "#3A538D", ProviderId.Dsh => "#6081DA", ProviderId.Kimi => "#68CDEB", ProviderId.OpenCode => "#8E8E93", ProviderId.CodeAgent => "#22D3C5", ProviderId.CommandCode => "#7A60E3", ProviderId.WorkBuddy or ProviderId.WorkBuddyAi => "#98DBB0", ProviderId.MiMo or ProviderId.MiMoLinked => "#FF6900", ProviderId.Qoder or ProviderId.QoderCn => "#27BD51", ProviderId.QwenWorkCn or ProviderId.QwenWork => "#1DCA63", ProviderId.Trae or ProviderId.TraeCn => "#32F08C", ProviderId.Doubao or ProviderId.Dola => "#5BA4FF", ProviderId.VolcengineArk or ProviderId.BytePlusArk => "#4F8CFF",
       ProviderId.GlmChina or ProviderId.GlmGlobal or ProviderId.MiMoApi or ProviderId.MiMoTokenPlan or ProviderId.Qianwen or ProviderId.QwenCloud or ProviderId.DeepSeek or ProviderId.KimiApi or ProviderId.KimiPlatform or ProviderId.OpenCodeGo or ProviderId.CommandCodeApi or ProviderId.OpenRouter or ProviderId.NewApi or ProviderId.Sub2Api or ProviderId.Custom => ManualColor, _ => "#D4D5DF" };
     // Sources entered by hand share one purple by default.
     public const string ManualColor = "#CC9EED";
@@ -488,14 +497,14 @@ public static class PanelSizes
 // The clipboard and file transfer page's sizes, the same as the system monitor's.
 public static class ShelfSizes
 {
-    public static readonly (double Width, double Height) Default = (620, 220);
+    public static readonly (double Width, double Height) Default = (732, 304);
     public static (double Width, double Height) For(PanelSize size) => size switch
     { PanelSize.Compact => (480, 160), PanelSize.Spacious => (860, 320), _ => Default };
 }
 
 public static class MonitorSizes
 {
-    public static readonly (double Width, double Height) Default = (620, 220);
+    public static readonly (double Width, double Height) Default = (860, 386);
     public static (double Width, double Height) For(PanelSize size) => size switch
     { PanelSize.Compact => (480, 160), PanelSize.Spacious => (860, 320), _ => Default };
 }
@@ -507,7 +516,7 @@ public sealed class DeckSettings
     private List<ExpandedReading>? _expanded;
     private List<CompactPart> _notchOrder = [.. CompactParts.Default], _capsuleOrder = [.. CompactParts.Default];
     private List<DeckPage> _pageOrder = [.. DeckPages.Order];
-    private int _equalizerBars = CompactMusicLayout.DefaultBars, _musicEqualizerBars = 5;
+    private int _equalizerBars = 5, _musicEqualizerBars = 5;
     private EqualizerMode _equalizerMode = EqualizerMode.Flow;
     private PausedMusicHide _musicPausedHide;
     private MusicGestureAction _musicDragLeft = MusicGestureAction.PreviousTrack, _musicDragRight = MusicGestureAction.NextTrack,
@@ -519,10 +528,10 @@ public sealed class DeckSettings
     // Off, the notification area has no BrimDeck icon. Starting BrimDeck again then shows the panels and the settings
     // (App.ShowFromRelaunch), and the settings window has its own exit button.
     public bool ShowTrayIcon { get; set; } = true;
-    public SettingsTheme Theme { get; set; } = SettingsTheme.System;
+    public SettingsTheme Theme { get; set; } = SettingsTheme.Dark;
     // The panel's color theme (see PanelThemes): "system", "dark", "light", a built-in theme or a theme file's id.
     // The dark default is the original look. An id whose file is missing is kept and shown as the dark theme meanwhile.
-    public string PanelTheme { get; set; } = PanelThemes.Dark;
+    public string PanelTheme { get; set; } = "dracula";
     // What the user changed under each panel theme, by theme id (see ThemeChoices); the theme in use keeps its choices in the
     // ordinary settings, and they are saved here when another theme is chosen.
     public Dictionary<string, ThemeChoices> ThemeChoices { get; set; } = [];
@@ -534,14 +543,35 @@ public sealed class DeckSettings
     public string Language { get; set; } = Loc.English;
     // The family the interface's text is drawn in (UiFonts), in front of the app's own fonts; empty is those fonts alone, as before
     // the setting existed. Icons, figures in code and the clock styles' own faces are not affected. A file without it reads as empty.
-    public string UiFont { get; set; } = "";
+    public string UiFont { get; set; } = "HarmonyOS Sans SC";
     // On, the settings window is drawn in the chosen font too; off (the default), it keeps the app's own fonts. Either way the
     // font row itself keeps them, so a font that is hard to read can still be changed back.
-    public bool SettingsFollowsFont { get; set; }
-    public CompactStyle Style { get; set; } = CompactStyle.Notch;
+    public bool SettingsFollowsFont { get; set; } = true;
+    // Dynamic accent color source (DotIsle-inspired): Fixed keeps the selected theme and CC Switch warm orange intact.
+    public DynamicColorSource DynamicColorSource { get; set; } = DynamicColorSource.Fixed;
+    public string DynamicColorSeed { get; set; } = "";
+    public bool DynamicColorApplyToIsland { get; set; } = true;
+    // Subtle non-blocking opening animation when the floating panel starts (respects Animations & high contrast).
+    public bool OpeningAnimation { get; set; } = true;
+    public OpeningAnimationStyle OpeningStyle { get; set; } = OpeningAnimationStyle.LightSweep;
+    public int OpeningDurationMs { get; set; } = 680;
+    // Local-only active screen time ledger & optional break reminder.
+    public bool ScreenTimeEnabled { get; set; } = true;
+    public bool BreakReminderEnabled { get; set; }
+    public int BreakReminderMinutes { get; set; } = 60;
+    // G07: Idle fallback 4-phase state machine preferences.
+    public IdleFallbackMode IdleFallbackMode { get; set; } = IdleFallbackMode.FallbackChain;
+    public int MediaPauseGraceSeconds { get; set; } = 15;
+    public bool IdleWheelOverride { get; set; } = true;
+    // G04: Compact lyric auto-width cap and recommended lyric font size.
+    public int MusicLyricMaxAutoWidth { get; set; } = 420;
+    public int MusicLyricFontSize { get; set; } = 14;
+    // G12: Keep notices silently in inbox during DND / presentation mode.
+    public bool NoticeCollectDuringDnd { get; set; } = true;
+    public CompactStyle Style { get; set; } = CompactStyle.Capsule;
     // The notch or the capsule last chosen, which the line style hotkey (HotkeyKind.LineStyle) returns to from the line. Normalize
     // keeps it up to date.
-    public CompactStyle ShapeStyle { get; set; } = CompactStyle.Notch;
+    public CompactStyle ShapeStyle { get; set; } = CompactStyle.Capsule;
     // Size and position of each collapsed style in DIPs; limits and defaults are in CollapsedLimits. OffsetX moves the surface
     // from the centre; each monitor narrows the offset to what fits (CollapsedGeometry) without changing the saved value.
     public double NotchWidth { get; set; } = CollapsedLimits.NotchWidthDefault;
@@ -568,8 +598,8 @@ public sealed class DeckSettings
     public static EdgeAnchor Anchor(CompactStyle style, ScreenEdge edge, EdgeAnchor? chosen)
         => chosen ?? (style == CompactStyle.Notch && edge == ScreenEdge.Top ? EdgeAnchor.Screen : EdgeAnchor.Taskbar);
     public ScreenEdge CompactEdge(CompactStyle style) => style == CompactStyle.Line ? LineEdge : style == CompactStyle.Notch ? NotchEdge : ScreenEdge.Top;
-    public double CapsuleWidth { get; set; } = CollapsedLimits.CapsuleWidthDefault;
-    public double CapsuleHeight { get; set; } = CollapsedLimits.CapsuleHeightDefault;
+    public double CapsuleWidth { get; set; } = 630;
+    public double CapsuleHeight { get; set; } = 32;
     public double CapsuleOffsetX { get; set; } = CollapsedLimits.OffsetDefault;
     // Distance from the top of the work area, negative over a top taskbar. Saved from -4000 to 4000; each monitor keeps the capsule
     // between its own top and bottom (CollapsedGeometry.CapsuleTopRange).
@@ -579,13 +609,16 @@ public sealed class DeckSettings
     public double LineThickness { get; set; } = CollapsedLimits.LineThicknessDefault;
     public double LineTop { get; set; } = CollapsedLimits.LineTopDefault;
     public double LineOffsetX { get; set; } = CollapsedLimits.OffsetDefault;
-    // What hovering or clicking the indicator opens (ClickToExpand decides which): the panel, or first the capsule or the notch in the
+    // What hovering or clicking the indicator opens (ClickToExpand decides whether a click opens it at once): the panel, or first the capsule or the notch in the
     // indicator's place, read-only, whose click opens the panel (IndicatorPeek). Either shows what its own style is set to show, at its
     // size. It applies to every indicator, the chosen style and the one a window rule shows.
     public IndicatorOpens LineOpens { get; set; }
-    // The global shortcuts (HotkeyKind), all unset by default; Hotkey and SetHotkey reach them by kind.
+    // The global shortcuts (HotkeyKind); every one is unset by default except the expand shortcut, which stays set so a panel
+    // hidden by mouse pass-through or a window rule still has a way in. Hotkey and SetHotkey reach them by kind.
+    // Ctrl+Alt+Space is free on a stock Windows install and shared by no other BrimDeck shortcut.
+    public const string DefaultExpandHotkey = "Ctrl+Alt+Space";
     public string HideHotkey { get; set; } = "";
-    public string ExpandHotkey { get; set; } = "";
+    public string ExpandHotkey { get; set; } = DefaultExpandHotkey;
     // The resize and move shortcuts: modifiers with the arrow keys ("Ctrl+Alt+Arrows", HotkeyText.Arrows).
     public string ResizeHotkey { get; set; } = "";
     public string MoveHotkey { get; set; } = "";
@@ -651,16 +684,24 @@ public sealed class DeckSettings
     }
     // Mouse pass-through: hovering does not open the panel and every click goes to the window beneath; only the shortcuts open
     // it. ClickThroughPanel lets the open panel take clicks as usual; ClickThroughKeyboard lets a panel opened by a shortcut take
-    // the keyboard and Esc, which it otherwise leaves to the window in use (a game).
-    public bool ClickThrough { get; set; }
+    // the keyboard and Esc, which it otherwise leaves to the window in use (a game). Both are on by default so the expand
+    // shortcut opens a panel that works with the pointer and keyboard. Off by default, so the capsule can be clicked and hovered.
+    public bool ClickThrough { get; set; } = false;
     // A profile rule turned ClickThrough on (ProfileRule.ClickThrough): it goes off again when no rule that asks for it holds,
     // or when BrimDeck starts again. The user turning pass-through on or off clears it, so their choice stays.
     public bool ClickThroughByRule { get; set; }
-    public bool ClickThroughPanel { get; set; }
-    public bool ClickThroughKeyboard { get; set; }
+    public bool ClickThroughPanel { get; set; } = true;
+    public bool ClickThroughKeyboard { get; set; } = true;
+    // Written by SettingsMigrations.DefaultHotkeys once a file has been given the default expand shortcut and the panel's
+    // click and keyboard switches. Files without it were saved before those defaults, so they are filled once; from then on a
+    // shortcut the user clears stays cleared.
+    public bool DefaultHotkeysApplied { get; set; } = true;
+    // Written by SettingsMigrations.DefaultHoverExpand once a file has been given the click-and-hover defaults (pass-through
+    // off, 1.5 s hover delay, click and hover both expand). Files without it are filled once; values chosen after that stay.
+    public bool HoverExpandDefaultsApplied { get; set; } = true;
     public bool MusicPage { get; set; } = true;
-    public double MusicWidth { get; set; } = 440;
-    public double MusicHeight { get; set; } = 200;
+    public double MusicWidth { get; set; } = 616;
+    public double MusicHeight { get; set; } = 282;
     // The notch and the capsule each keep their own choices; the indicator only offers the playback progress.
     public bool NotchSummary { get; set; } = true;
     public bool NotchMusic { get; set; } = true;
@@ -691,14 +732,14 @@ public sealed class DeckSettings
     // The notch and the capsule each switch the equalizer on. It shows while a song is playing, or, with EqualizerAlways,
     // at all times: then it reads the whole system's sound while nothing plays.
     public bool NotchEqualizer { get; set; } = true;
-    public bool CapsuleEqualizer { get; set; } = true;
+    public bool CapsuleEqualizer { get; set; }
     public bool EqualizerAlways { get; set; }
     // How many bars the collapsed equalizer has, which sets its length (CompactMusicLayout.BarsWidth).
     public int EqualizerBars { get => _equalizerBars; set => _equalizerBars = CompactMusicLayout.SafeBars(value); }
     // The color of the collapsed equalizer and the music page's, chosen among the clock's swatches: White is the theme's equalizer
     // color, Cover the playing song's, Custom EqualizerCustomColor. Gradient is not offered and reads as White.
-    public ClockColor EqualizerColor { get; set; } = ClockColor.Cover;
-    public string EqualizerCustomColor { get; set; } = ClockColors.DefaultCustom;
+    public ClockColor EqualizerColor { get; set; } = ClockColor.Lime;
+    public string EqualizerCustomColor { get; set; } = "#B9A8FF";
     // The notch and the capsule each switch the clock on; its style, color, hour format and seconds are shared. Both show it by
     // default. A file without the switch predates the clock, which then starts as a new part does.
     public bool NotchClock { get; set; } = true;
@@ -708,7 +749,7 @@ public sealed class DeckSettings
     public bool CapsuleTransfer { get; set; }
     public ClockStyle ClockStyle { get; set; }
     public ClockColor ClockColor { get; set; }
-    public string ClockCustomColor { get; set; } = ClockColors.DefaultCustom;
+    public string ClockCustomColor { get; set; } = "#B9A8FF";
     public List<string> ClockGradient { get; set; } = [.. ClockColors.Sunset];
     public bool Clock24Hour { get; set; } = true;
     public bool ClockSeconds { get; set; }
@@ -717,7 +758,7 @@ public sealed class DeckSettings
     public ClockDatePosition ClockDatePosition { get; set; }
     public ClockDateFormat ClockDateFormat { get; set; }
     public ClockWeekday ClockWeekday { get; set; }
-    public CompactMusicText MusicText { get; set; }
+    public CompactMusicText MusicText { get; set; } = CompactMusicText.Title;
     // A track change shows the new title and artist across the whole island, as a notice does (IslandNotice); with
     // MusicTrackNoticeInPart, in the music part's place only, while the island shows that part.
     public bool MusicTrackNotice { get; set; } = true;
@@ -744,8 +785,8 @@ public sealed class DeckSettings
     public MusicLyricsLayout MusicLyricsLayout { get; set; } = MusicLyricsLayout.Columns;
     public MusicLyricsAlign MusicLyricsAlign { get; set; } = MusicLyricsAlign.Left;
     // Order of title and artist in merged captions (Settings › Music › General).
-    public MusicCaptionOrder MusicCaptionOrder { get => _musicCaptionOrder; set => _musicCaptionOrder = Enum.IsDefined(value) ? value : MusicCaptionOrder.TitleArtist; }
-    private MusicCaptionOrder _musicCaptionOrder = MusicCaptionOrder.TitleArtist;
+    public MusicCaptionOrder MusicCaptionOrder { get => _musicCaptionOrder; set => _musicCaptionOrder = Enum.IsDefined(value) ? value : MusicCaptionOrder.ArtistTitle; }
+    private MusicCaptionOrder _musicCaptionOrder = MusicCaptionOrder.ArtistTitle;
     // Collapsed notch/capsule backdrop while music plays (Settings › Music › When collapsed). Default none keeps the plain surface.
     public MusicBackdrop MusicCompactBackdrop { get => _musicCompactBackdrop; set => _musicCompactBackdrop = Enum.IsDefined(value) ? value : MusicBackdrop.None; }
     private MusicBackdrop _musicCompactBackdrop = MusicBackdrop.None;
@@ -767,7 +808,7 @@ public sealed class DeckSettings
     public EqualizerMode EqualizerMode { get => _equalizerMode; set => _equalizerMode = Enum.IsDefined(value) ? value : EqualizerMode.Flow; }
     // The music page's current lyric, its color chosen as the equalizer's is (EqualizerColor): White is the theme's primary text color.
     public ClockColor MusicLyricColor { get; set; } = ClockColor.Cover;
-    public string MusicLyricCustomColor { get; set; } = ClockColors.DefaultCustom;
+    public string MusicLyricCustomColor { get; set; } = "#B9A8FF";
     // Restarts a player started the normal way with full control, without asking again; switching it on asks once.
     public bool NeteaseAutoFullControl { get; set; }
     // NetEase Cloud Music's full control, which the user confirmed when switching it on: its libcef.dll is kept changed, also after
@@ -789,15 +830,18 @@ public sealed class DeckSettings
     public bool PanelHandles { get; set; } = true;
     // A notch or capsule wider than every page opens its panel under the pointer when hovered, instead of at its middle.
     public bool ExpandAtPointer { get; set; }
-    // What the mouse wheel does while the panel is expanded; scrolling parts of a page keep their wheel.
-    public MouseWheelAction MouseWheel { get; set; } = MouseWheelAction.Pages;
+    // What the mouse wheel does while the panel is expanded; scrolling parts of a page keep their wheel. Off by default.
+    public MouseWheelAction MouseWheel { get; set; } = MouseWheelAction.None;
+    // Written by SettingsMigrations.MouseWheelDefaultOff once a file has had the old page-switching default turned off.
+    // Files without it were saved before; from then on a value chosen afterwards stays.
+    public bool MouseWheelDefaultApplied { get; set; } = true;
     // Read only to carry the switch of a file saved before MouseWheel existed; Normalize moves it across and the member
     // then disappears from the saved file.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? MouseWheelPages { get; set; }
     public DeckPage LastPage { get; set; }
-    public double Width { get; set; } = 520;
-    public double Height { get; set; } = 200;
+    public double Width { get; set; } = 641;
+    public double Height { get; set; } = 272;
     // The quick size last chosen in settings; cleared when the width or height is edited by hand.
     public PanelSize? QuickSize { get; set; }
     // BrimDeck drawn larger, in percent (PanelScales): the collapsed surface and the expanded panel, its pages, header and menus
@@ -824,11 +868,50 @@ public sealed class DeckSettings
     // Whether text is drawn over or through anything see-through in either form, which changes how it is smoothed (PanelTheme.Use).
     [JsonIgnore] public bool SeeThrough => CompactSurfaceTransparency > 0 || ExpandedSurfaceTransparency > 0
         || CompactContentTransparency > 0 || ExpandedContentTransparency > 0;
-    public int OpenDelay { get; set; } = 0;
-    // The collapsed panel opens on a click instead of on hover; OpenDelay then does not apply.
-    public bool ClickToExpand { get; set; }
-    public int CloseDelay { get; set; } = 0;
-    public int AnimationDuration { get; set; } = 360;
+    public int OpenDelay { get; set; } = 1500;
+    // M2: Three-tier expand speed preset (Standard preserves OpenDelay = 1500ms).
+    public ExpandSpeedPreset ExpandSpeed { get; set; } = ExpandSpeedPreset.Standard;
+    // M4 (D2): Collapsed CPU/RAM/GPU readings are hidden by default; users can re-enable in Collapsed View.
+    public bool ShowCollapsedMonitorReadings { get; set; } = false;
+    // M7 (D4 revised 2026-12-23): Two-line explicit label style ("CPU / RAM / GPU / ↓ / ↑") is now the default.
+    // Classic dial style remains available as an option.
+    public bool UseStackedMonitorLabels { get; set; } = true;
+    public bool StackedMonitorLabelsDefaultApplied { get; set; }
+    // H3: Resident date mode (Solar / Lunar / Both).
+    public ResidentDateMode ResidentDate { get; set; } = ResidentDateMode.Solar;
+    // H4: Display-only timezone ID (empty = local). Scheduling/calendar/weather remain on local time.
+    public string ClockTimeZoneId { get; set; } = "";
+    // H5: User lyric timing offset in seconds (positive = advance, ±5.0s, step 0.1s, default +0.35s).
+    public double MusicLyricOffsetSeconds { get; set; } = 0.35;
+    // H6: Message arrival edge light.
+    public bool MessageLight { get; set; } = true;
+    // H7: OLED pixel shift (default off; disabled when taskbar-docked).
+    public bool OledPixelShift { get; set; } = false;
+    // H9: Exclude island window from screenshots/recordings (WDA_EXCLUDEFROMCAPTURE).
+    public bool ExcludeFromCapture { get; set; } = false;
+    // H1/H2: Health & Pomodoro focus preferences.
+    public int HealthWaterGoalMl { get; set; } = 2000;
+    public int HealthWaterCupMl { get; set; } = 250;
+    public int HealthWaterIntervalMinutes { get; set; } = 60;
+    public int HealthSedentaryMinutes { get; set; } = 50;
+    public int FocusMinutes { get; set; } = 25;
+    public int BreakMinutes { get; set; } = 5;
+    // M3: Optional lightweight island skins (Default / Cream / FloatingCloud / StarRain). Glass lens excluded.
+    public string IslandSkin { get; set; } = "default";
+    // M8f: Mail enhancement preferences (operations stay local-only by default).
+    public bool MailCodeOnlyNotifications { get; set; } = false;
+    public bool MailCodePopupBanner { get; set; } = true;
+    public int MailCodeAutoHideSeconds { get; set; } = 60;
+    public bool MailSyncOperations { get; set; } = false;
+    // M9 (D9): Configurable author support links (no hardcoded QR codes or fake supporter counts).
+    public string SupportAuthorUrl { get; set; } = "";
+    public string SupportAuthorQrPath { get; set; } = "";
+    // H10: Auto-install updates stays opt-in (default off).
+    public bool UpdateAutoInstall { get; set; } = false;
+    // Clicking the collapsed panel opens it at once, without OpenDelay; hovering still opens it after OpenDelay.
+    public bool ClickToExpand { get; set; } = true;
+    public int CloseDelay { get; set; } = 1000;
+    public int AnimationDuration { get; set; } = 500;
     public bool Animations { get; set; } = true;
     // The panel stays above other windows. Off, it is an ordinary window that others cover: it comes to the front when it
     // opens, and over the desktop while the desktop is shown; ForceTopmost then does not apply. The window rules still do:
@@ -837,7 +920,7 @@ public sealed class DeckSettings
     // The panel stays above other always-on-top windows too: the part one covers is shown above it in a window of a higher band
     // (TaskbarMirror), so the panel stays on top without raising itself again and again. Where that window cannot be made, the
     // panel is raised again whenever it is covered.
-    public bool ForceTopmost { get; set; }
+    public bool ForceTopmost { get; set; } = true;
     // The panel window can be captured on its own by recording apps (OBS window capture). Off, the window keeps the no-activate
     // style that recording apps cannot capture, and that keeps it out of Alt+Tab.
     public bool WindowCapture { get; set; }
@@ -862,15 +945,15 @@ public sealed class DeckSettings
     public List<ChosenDisplay> DisplayMonitors { get; set; } = [];
     public bool UsagePage { get; set; } = true;
     // The system monitor page; it reads the system only while it is open on screen.
-    public bool MonitorPage { get; set; } = true;
-    public double MonitorWidth { get; set; } = MonitorSizes.Default.Width;
+    public bool MonitorPage { get; set; } = false;
+    public double MonitorWidth { get; set; } = 860;
     // The clipboard and file transfer page. The clipboard is recorded from the start; a settings file saved before keeps its choice.
-    public bool ClipboardPage { get; set; } = true;
-    public double ClipboardWidth { get; set; } = ShelfSizes.Default.Width;
-    public double ClipboardHeight { get; set; } = ShelfSizes.Default.Height;
-    public bool ClipboardRecord { get; set; } = true;
+    public bool ClipboardPage { get; set; } = false;
+    public double ClipboardWidth { get; set; } = 732;
+    public double ClipboardHeight { get; set; } = 304;
+    public bool ClipboardRecord { get; set; }
     // A level-1 notice on the collapsed island after a copy is recorded (ClipboardNotices), not kept in the notice history.
-    public bool ClipboardCopyNotice { get; set; } = true;
+    public bool ClipboardCopyNotice { get; set; }
     // On, a click on a clipboard entry only puts it on the clipboard, as "只复制，不粘贴" in its menu does; off, it pastes it.
     public bool ClipboardClickCopyOnly { get; set; }
     public bool WeTypeClipboardSync { get; set; }
@@ -889,10 +972,10 @@ public sealed class DeckSettings
     // Which columns the page shows: both, or only the clipboard or only the file transfer over the whole width. Only with both are
     // they arranged (ShelfArrangement): side by side or stacked as cards (ShelfLayout), and side by side the file transfer's share
     // of the width in percent, set by dragging the divider between them or in the settings.
-    public ShelfShown ShelfShown { get; set; } = ShelfShown.Both;
+    public ShelfShown ShelfShown { get; set; } = ShelfShown.Clipboard;
     public ShelfArrangement ShelfArrangement { get; set; } = ShelfArrangement.Split;
     public bool ShelfSameSideStack { get; set; } = true;
-    public double ShelfFileShare { get; set; } = ShelfLayout.DefaultShare;
+    public double ShelfFileShare { get; set; } = 50.6;
     // Stacked, further ways to bring the card behind forward, besides a click on its side strip, on the title of the card in
     // front or on the page's own button: the wheel turned over the side strip, a middle click anywhere on the page, and a
     // two-finger sideways swipe on a touchpad; the wheel and the swipe either way.
@@ -901,9 +984,9 @@ public sealed class DeckSettings
     public bool ShelfSwipeSwitch { get; set; } = true;
     // How each column shows its entries (ClipView, FileView), chosen for each by itself. At first the clipboard shows one line an
     // entry, and the file transfer two, under a larger icon.
-    public ClipView ShelfClipView { get; set; } = ClipView.Single;
-    public FileView ShelfFileView { get; set; } = FileView.Two;
-    public double MonitorHeight { get; set; } = MonitorSizes.Default.Height;
+    public ClipView ShelfClipView { get; set; } = ClipView.Three;
+    public FileView ShelfFileView { get; set; } = FileView.Grid;
+    public double MonitorHeight { get; set; } = 386;
     public MonitorPalette MonitorPalette { get; set; } = MonitorPalette.Theme;
     // The Custom scheme's colors; kept while another scheme is chosen.
     public MonitorCustomColors MonitorCustomColors { get; set; } = new();
@@ -947,7 +1030,7 @@ public sealed class DeckSettings
     public const int MaxWeatherCities = 10;
     // The weather page: the forecast for the chosen city or the current location (WeatherData). While it does not show, WeatherLive
     // keeps the collapsed part's reading and the alerts up to date.
-    public bool WeatherPage { get; set; } = true;
+    public bool WeatherPage { get; set; } = false;
     public double WeatherWidth { get; set; } = 760;
     public double WeatherHeight { get; set; } = 350;
     // Dot-matrix weather style keeps its own compact horizontal card size so switching styles never squishes or stretches the other.
@@ -962,14 +1045,14 @@ public sealed class DeckSettings
     public int WeatherSelected { get; set; } = -1;
     public WeatherSettings Weather { get; set; } = new();
     // The devices page: the battery of the connected wireless devices (Devices); it reads them only while it shows.
-    public bool DevicesPage { get; set; } = true;
+    public bool DevicesPage { get; set; } = false;
     public double DevicesWidth { get; set; } = 460;
     public double DevicesHeight { get; set; } = 200;
     // The planner page ("计划"): a month and the chosen day's events, to-dos or note (AgendaCenter). AgendaView: which of the
     // three it shows, kept from day to day; AgendaBlocks: the events as blocks on a time line rather than as a list.
-    public bool AgendaPage { get; set; } = true;
-    public double AgendaWidth { get; set; } = 760;
-    public double AgendaHeight { get; set; } = 330;
+    public bool AgendaPage { get; set; } = false;
+    public double AgendaWidth { get; set; } = 680;
+    public double AgendaHeight { get; set; } = 329;
     public AgendaView AgendaView { get; set; }
     public bool AgendaBlocks { get; set; }
     // The notch and the capsule each show the planner's part (CompactPart.Agenda): today's event, to-dos and note, as chosen
@@ -985,6 +1068,8 @@ public sealed class DeckSettings
     public bool AgendaStripNote { get; set; } = true;
     public AgendaStripEventForm AgendaStripEventForm { get; set; }
     public AgendaStripTodoForm AgendaStripTodoForm { get; set; }
+    // The planner's add-event bar and add-to-do field sit above the list instead of below it.
+    public bool AgendaAddAtTop { get; set; }
     // The planner's habits. AgendaWeekStart: the first day of its weeks. AgendaEventMinutes: how long a new event lasts
     // (AgendaCalendar.EventLengths). AgendaRemindTimed and AgendaRemindAllDay: a new event's reminder, in minutes before its start
     // as AgendaEvent.Remind counts them, null for none (AgendaReminders). AgendaSnoozeMinutes: how long the island's button puts a
@@ -1020,13 +1105,13 @@ public sealed class DeckSettings
     public bool DeviceBatteryNotice { get; set; } = true;
     // The notch and the capsule each show the devices' batteries (CompactPart.Devices).
     public bool NotchWeather { get; set; } = true;
-    public bool CapsuleWeather { get; set; } = true;
+    public bool CapsuleWeather { get; set; }
     public bool NotchDevices { get; set; }
-    public bool CapsuleDevices { get; set; }
+    public bool CapsuleDevices { get; set; } = true;
     // The notch and the capsule each show the notices (CompactPart.Notices): the unread notices and, with NoticeStripAgents,
     // the coding agents' sessions; shown only while there is any. Off by default.
     public bool NotchNotices { get; set; }
-    public bool CapsuleNotices { get; set; }
+    public bool CapsuleNotices { get; set; } = true;
     // The coding agents found on this PC the last time the settings looked (AgentHarnesses ids), listed again without looking.
     public List<string> AgentHarnessesFound { get; set; } = [];
     // The coding agents found inside WSL distributions the last time the settings looked.
@@ -1070,7 +1155,7 @@ public sealed class DeckSettings
     }
     // The notch and the capsule each switch the system readings on; what they show is shared.
     public bool NotchMonitor { get; set; }
-    public bool CapsuleMonitor { get; set; }
+    public bool CapsuleMonitor { get; set; } = true;
     // The order of the quota rings, the title or lyric, the system readings, the equalizer and the clock, for the notch and the capsule each.
     public List<CompactPart> NotchOrder { get => _notchOrder; set => _notchOrder = CompactParts.Normalize(value); }
     public List<CompactPart> CapsuleOrder { get => _capsuleOrder; set => _capsuleOrder = CompactParts.Normalize(value); }
@@ -1080,16 +1165,17 @@ public sealed class DeckSettings
     // its own off, so the width set by hand stays.
     public bool NotchAutoWidth { get; set; } = true;
     // How much is kept in memory between uses (MemoryPlan, App.Memory.cs).
-    private MemoryMode _memoryMode = MemoryMode.Balanced;
+    private MemoryMode _memoryMode = MemoryMode.Smooth;
     public MemoryMode MemoryMode { get => _memoryMode; set => _memoryMode = Enum.IsDefined(value) ? value : MemoryMode.Balanced; }
     // The on/off switch MemoryMode replaced (SettingsMigrations.MemoryModeFromSwitch). Written to match the mode, for older versions.
     public bool TrimMemoryWhenIdle => MemoryMode == MemoryMode.Saver;
-    public bool CapsuleAutoWidth { get; set; } = true;
-    public GripDoubleClick GripDoubleClick { get; set; } = GripDoubleClick.AutoWidth;
+    public bool CapsuleAutoWidth { get; set; }
+    public GripDoubleClick GripDoubleClick { get; set; } = GripDoubleClick.Move;
     // What the collapsed readings showed before their table (CompactReadings). Kept to read older files and, written to match the
     // table (the preset it matches and the readings shown), for older versions.
-    public CompactMonitorMode CompactMonitor { get; set; }
-    public CompactMonitorItems CompactMonitorItems { get; set; } = CompactMonitorItems.Cpu | CompactMonitorItems.Memory | CompactMonitorItems.Download | CompactMonitorItems.Upload;
+    public CompactMonitorMode CompactMonitor { get; set; } = CompactMonitorMode.Custom;
+    public CompactMonitorItems CompactMonitorItems { get; set; } = CompactMonitorItems.Cpu | CompactMonitorItems.Memory | CompactMonitorItems.Gpu
+        | CompactMonitorItems.Download | CompactMonitorItems.Upload;
     // The collapsed readings in their order, each shown or not, with or without its figure, in its own color or the palette's.
     // Files saved before the table have none; they take it from CompactMonitor and CompactMonitorItems.
     public List<CompactReading> CompactReadings
@@ -1146,6 +1232,7 @@ public sealed class DeckSettings
     public int NoticeStaySeconds { get; set; } = 60;
     public const int MinNoticeStay = 10, MaxNoticeStay = 180;
     // How loud the notices' sounds play, 0 to 100 (NoticeSounds.Gain); 0 plays none.
+    public bool NoticeSoundsEnabled { get; set; } = true;
     public int NoticeSoundVolume { get; set; } = NoticeSounds.DefaultVolume;
     // The collapsed count of unread notices (CompactPart.Notices) shows the icons of the applications they came from before the
     // number; off, a bell.
@@ -1180,8 +1267,8 @@ public sealed class DeckSettings
     public int NoticeHistoryHours { get; set; } = 24;
     public string NoticeHotkey { get; set; } = "";
     public bool NoticesPage { get; set; } = true;
-    public double NoticesWidth { get; set; } = 460;
-    public double NoticesHeight { get; set; } = 280;
+    public double NoticesWidth { get; set; } = 718;
+    public double NoticesHeight { get; set; } = 321;
     // The notices page's list column, its share of the page's width in percent: set by dragging the line at its left edge, back
     // to the default with a double-click on it.
     public double NoticeListShare { get; set; } = NoticeColumns.DefaultShare;
@@ -1204,7 +1291,8 @@ public sealed class DeckSettings
     // at first; the other built-in applications are listed but hidden.
     public List<AppEntry> Apps
     {
-        get => _apps ??= ProviderCatalog.BuiltIns.Select(id => new AppEntry { QuotaSource = id, UsageSource = id, Enabled = id is ProviderId.Claude or ProviderId.Codex }).ToList();
+        get => _apps ??= new[] { new AppEntry { QuotaSource = ProviderId.Pane, UsageSource = ProviderId.Pane, Enabled = true } }
+            .Concat(ProviderCatalog.BuiltIns.Select(id => new AppEntry { QuotaSource = id, UsageSource = id, Enabled = id is ProviderId.Claude or ProviderId.Codex })).ToList();
         set => _apps = value;
     }
 
@@ -1374,16 +1462,16 @@ public sealed class DeckSettings
             }
             app.Normalize();
         }
-        Width = double.IsFinite(Width) ? Math.Clamp(Width, DeckPages.MinWidth, DeckPages.MaxWidth) : 760;
+        Width = double.IsFinite(Width) ? Math.Clamp(Width, DeckPages.MinWidth, DeckPages.MaxWidth) : 641;
         Width = Math.Max(Width, MinimumWidth);
-        Height = double.IsFinite(Height) ? Math.Clamp(Height, DeckPages.MinHeight, DeckPages.MaxHeight) : 240;
-        MusicWidth = double.IsFinite(MusicWidth) ? Math.Clamp(MusicWidth, DeckPages.MinWidth, DeckPages.MaxWidth) : 440;
-        MusicHeight = double.IsFinite(MusicHeight) ? Math.Clamp(MusicHeight, DeckPages.MinHeight, DeckPages.MaxHeight) : 200;
+        Height = double.IsFinite(Height) ? Math.Clamp(Height, DeckPages.MinHeight, DeckPages.MaxHeight) : 272;
+        MusicWidth = double.IsFinite(MusicWidth) ? Math.Clamp(MusicWidth, DeckPages.MinWidth, DeckPages.MaxWidth) : 616;
+        MusicHeight = double.IsFinite(MusicHeight) ? Math.Clamp(MusicHeight, DeckPages.MinHeight, DeckPages.MaxHeight) : 282;
         MonitorWidth = double.IsFinite(MonitorWidth) ? Math.Clamp(MonitorWidth, DeckPages.MinWidth, DeckPages.MaxWidth) : MonitorSizes.Default.Width;
         DevicesWidth = double.IsFinite(DevicesWidth) ? Math.Clamp(DevicesWidth, DeckPages.MinWidth, DeckPages.MaxWidth) : 460;
         DevicesHeight = double.IsFinite(DevicesHeight) ? Math.Clamp(DevicesHeight, DeckPages.MinHeight, DeckPages.MaxHeight) : 200;
-        AgendaWidth = double.IsFinite(AgendaWidth) ? Math.Clamp(AgendaWidth, DeckPages.MinWidth, DeckPages.MaxWidth) : 760;
-        AgendaHeight = double.IsFinite(AgendaHeight) ? Math.Clamp(AgendaHeight, DeckPages.MinHeight, DeckPages.MaxHeight) : 330;
+        AgendaWidth = double.IsFinite(AgendaWidth) ? Math.Clamp(AgendaWidth, DeckPages.MinWidth, DeckPages.MaxWidth) : 680;
+        AgendaHeight = double.IsFinite(AgendaHeight) ? Math.Clamp(AgendaHeight, DeckPages.MinHeight, DeckPages.MaxHeight) : 329;
         if (!Enum.IsDefined(AgendaView)) AgendaView = AgendaView.Events;
         if (!Enum.IsDefined(AgendaStripMode)) AgendaStripMode = AgendaStripMode.Auto;
         if (!Enum.IsDefined(AgendaStripEventForm)) AgendaStripEventForm = AgendaStripEventForm.Title;
@@ -1418,10 +1506,10 @@ public sealed class DeckSettings
         WeatherDotWidth = double.IsFinite(WeatherDotWidth) ? Math.Clamp(WeatherDotWidth, DeckPages.MinWidth, DeckPages.MaxWidth) : 650;
         WeatherDotHeight = double.IsFinite(WeatherDotHeight) ? Math.Clamp(WeatherDotHeight, DeckPages.MinHeight, DeckPages.MaxHeight) : 250;
         if (!Enum.IsDefined(TransferDragOut)) TransferDragOut = TransferDragOut.Copy;
-        if (!Enum.IsDefined(ShelfShown)) ShelfShown = ShelfShown.Both;
+        if (!Enum.IsDefined(ShelfShown)) ShelfShown = ShelfShown.Clipboard;
         if (!Enum.IsDefined(ShelfArrangement)) ShelfArrangement = ShelfArrangement.Split;
-        if (!Enum.IsDefined(ShelfClipView)) ShelfClipView = ClipView.Single;
-        if (!Enum.IsDefined(ShelfFileView)) ShelfFileView = FileView.Two;
+        if (!Enum.IsDefined(ShelfClipView)) ShelfClipView = ClipView.Three;
+        if (!Enum.IsDefined(ShelfFileView)) ShelfFileView = FileView.Grid;
         ShelfFileShare = ShelfLayout.ClampShare(Math.Round(ShelfFileShare, 1), ShelfFileView);
         if (!Enum.IsDefined(ClipboardKeepFor)) ClipboardKeepFor = HistoryLength.Month;
         ClipboardExcluded = ClipboardExclusions.Normalize(ClipboardExcluded);
@@ -1459,10 +1547,10 @@ public sealed class DeckSettings
         Core.CompactMonitor.MoveColors(this);
         CompactMonitor = Core.CompactMonitor.Preset(CompactReadings) ?? CompactMonitorMode.Custom;
         CompactMonitorItems = Core.CompactMonitor.Shown(CompactReadings);
-        if (!Enum.IsDefined(MusicText)) MusicText = CompactMusicText.None;
+        if (!Enum.IsDefined(MusicText)) MusicText = CompactMusicText.Title;
         if (!Enum.IsDefined(MusicLyricsLayout)) MusicLyricsLayout = MusicLyricsLayout.Columns;
         if (!Enum.IsDefined(MusicLyricsAlign)) MusicLyricsAlign = MusicLyricsAlign.Left;
-        if (!Enum.IsDefined(MusicCaptionOrder)) MusicCaptionOrder = MusicCaptionOrder.TitleArtist;
+        if (!Enum.IsDefined(MusicCaptionOrder)) MusicCaptionOrder = MusicCaptionOrder.ArtistTitle;
         if (!Enum.IsDefined(MusicCompactBackdrop)) MusicCompactBackdrop = MusicBackdrop.None;
         if (!Enum.IsDefined(MusicBackdrop)) MusicBackdrop = MusicBackdrop.None;
         if (!Enum.IsDefined(ClockStyle)) ClockStyle = ClockStyle.Minimal;
@@ -1476,6 +1564,16 @@ public sealed class DeckSettings
         if (!Enum.IsDefined(DefaultPage)) DefaultPage = DefaultDeckPage.Last;
         if (!Enum.IsDefined(LastPage)) LastPage = DeckPage.Usage;
         OpenDelay = Math.Clamp(OpenDelay, 0, 2000);
+        MusicLyricOffsetSeconds = Math.Clamp(double.IsFinite(MusicLyricOffsetSeconds) ? MusicLyricOffsetSeconds : 0.35, -5.0, 5.0);
+        MailCodeAutoHideSeconds = Math.Clamp(MailCodeAutoHideSeconds, 15, 300);
+        HealthWaterGoalMl = Math.Clamp(HealthWaterGoalMl, 500, 10000);
+        HealthWaterCupMl = Math.Clamp(HealthWaterCupMl, 50, 1500);
+        HealthWaterIntervalMinutes = Math.Clamp(HealthWaterIntervalMinutes, 10, 240);
+        HealthSedentaryMinutes = Math.Clamp(HealthSedentaryMinutes, 15, 180);
+        FocusMinutes = Math.Clamp(FocusMinutes, 1, 180);
+        BreakMinutes = Math.Clamp(BreakMinutes, 1, 60);
+        if (!Enum.IsDefined(ExpandSpeed)) ExpandSpeed = ExpandSpeedPreset.Standard;
+        if (!Enum.IsDefined(ResidentDate)) ResidentDate = ResidentDateMode.Solar;
         CloseDelay = Math.Clamp(CloseDelay, 0, 2000);
         AnimationDuration = Math.Clamp(AnimationDuration, 100, 1000);
         if (!Enum.IsDefined(Theme)) Theme = SettingsTheme.System;
@@ -1513,10 +1611,10 @@ public sealed class DeckSettings
         if (!Enum.IsDefined(Exclusive)) Exclusive = WindowBehavior.Hide;
         if (!Enum.IsDefined(Occupied)) Occupied = WindowBehavior.Line;
         if (!Enum.IsDefined(Display)) Display = DisplayPlacement.Primary;
-        // A file saved before MouseWheel had the page switch turned off as MouseWheelPages = false.
-        if (MouseWheelPages is false) MouseWheel = MouseWheelAction.None;
+        // A file saved before MouseWheel had the page switch turned off as MouseWheelPages = false and on as true.
+        if (MouseWheelPages is { } pages) MouseWheel = pages ? MouseWheelAction.Pages : MouseWheelAction.None;
         MouseWheelPages = null;
-        if (!Enum.IsDefined(MouseWheel)) MouseWheel = MouseWheelAction.Pages;
+        if (!Enum.IsDefined(MouseWheel)) MouseWheel = MouseWheelAction.None;
         // A file saved before app rules carried plain exceptions: each becomes a rule that keeps the panel's own style in
         // all three contexts, which is what an exception did.
         if (FullscreenExceptions is { Count: > 0 } legacy)
@@ -1564,9 +1662,18 @@ public sealed class DeckSettings
         NoticeStyles ??= new();
         NoticeStyles.Normalize();
         NoticeSoundVolume = Math.Clamp(NoticeSoundVolume, 0, 100);
+        if (!Enum.IsDefined(DynamicColorSource)) DynamicColorSource = DynamicColorSource.Fixed;
+        DynamicColorSeed = DynamicColor.TryParseHex(DynamicColorSeed, out _) ? DynamicColorSeed.Trim().ToUpperInvariant() : "";
+        if (!Enum.IsDefined(OpeningStyle)) OpeningStyle = OpeningAnimationStyle.LightSweep;
+        OpeningDurationMs = Math.Clamp(OpeningDurationMs, 240, 1400);
+        BreakReminderMinutes = Math.Clamp(BreakReminderMinutes, ScreenTimeLedger.MinBreakMinutes, ScreenTimeLedger.MaxBreakMinutes);
+        if (!Enum.IsDefined(IdleFallbackMode)) IdleFallbackMode = IdleFallbackMode.FallbackChain;
+        MediaPauseGraceSeconds = Math.Clamp(MediaPauseGraceSeconds, 0, 120);
+        MusicLyricMaxAutoWidth = Math.Clamp(MusicLyricMaxAutoWidth, 220, 640);
+        MusicLyricFontSize = Math.Clamp(MusicLyricFontSize, 11, 20);
         NoticeHistoryHours = Math.Clamp(NoticeHistoryHours, 1, 24 * 30);
-        NoticesWidth = double.IsFinite(NoticesWidth) ? Math.Clamp(NoticesWidth, 440, 1200) : 460;
-        NoticesHeight = double.IsFinite(NoticesHeight) ? Math.Clamp(NoticesHeight, 140, 400) : 280;
+        NoticesWidth = double.IsFinite(NoticesWidth) ? Math.Clamp(NoticesWidth, 440, 1200) : 718;
+        NoticesHeight = double.IsFinite(NoticesHeight) ? Math.Clamp(NoticesHeight, 140, 400) : 321;
         NoticeListShare = NoticeColumns.Clamp(NoticeListShare);
         NoticeApps = (NoticeApps ?? []).Where(rule => rule is not null && !string.IsNullOrWhiteSpace(rule.Key)).DistinctBy(rule => rule.Key).Take(500).ToList();
         if (!NoticeAppsListed)
@@ -1681,10 +1788,10 @@ public sealed class SettingsStore(string directory, string? appVersion = null)
                 var own = snapshots.Where(pair => pair.Value is JsonObject && ApplicationVersion.Parse(pair.Key) <= running)
                     .OrderByDescending(pair => ApplicationVersion.Parse(pair.Key)).Select(pair => (JsonObject)pair.Value!.DeepClone()).FirstOrDefault();
                 _loadWarning = own is null
-                    ? () => Loc.T($"设置文件由 BrimDeck {saved.ToString(3)} 保存。当前版本 {_appVersion} 读取其中能识别的设置，之后的修改只保存给 {_appVersion}，不影响 {saved.ToString(3)} 的设置。",
-                        $"The settings file was saved by BrimDeck {saved.ToString(3)}. Version {_appVersion} reads the settings it recognizes; later changes are saved for {_appVersion} only and leave the settings of {saved.ToString(3)} unchanged.")
-                    : () => Loc.T($"设置文件由 BrimDeck {saved.ToString(3)} 保存。当前版本 {_appVersion} 使用自己上次保存的设置，修改不影响 {saved.ToString(3)} 的设置。",
-                        $"The settings file was saved by BrimDeck {saved.ToString(3)}. Version {_appVersion} uses the settings it saved last; changes leave the settings of {saved.ToString(3)} unchanged.");
+                    ? () => Loc.T($"设置文件由 Windows Island {saved.ToString(3)} 保存。当前版本 {_appVersion} 读取其中能识别的设置，之后的修改只保存给 {_appVersion}，不影响 {saved.ToString(3)} 的设置。",
+                        $"The settings file was saved by Windows Island {saved.ToString(3)}. Version {_appVersion} reads the settings it recognizes; later changes are saved for {_appVersion} only and leave the settings of {saved.ToString(3)} unchanged.")
+                    : () => Loc.T($"设置文件由 Windows Island {saved.ToString(3)} 保存。当前版本 {_appVersion} 使用自己上次保存的设置，修改不影响 {saved.ToString(3)} 的设置。",
+                        $"The settings file was saved by Windows Island {saved.ToString(3)}. Version {_appVersion} uses the settings it saved last; changes leave the settings of {saved.ToString(3)} unchanged.");
                 return SettingsMigrations.Read(own ?? root, running, out _);
             }
             _snapshots = snapshots;
@@ -1700,7 +1807,7 @@ public sealed class SettingsStore(string directory, string? appVersion = null)
             return settings;
         }
         // Any exception, since a faulty migration step can throw anything. Defaults replace the file at the next save,
-        // so the file is copied aside first and can still be restored by hand. Without that copy BrimDeck does not start
+        // so the file is copied aside first and can still be restored by hand. Without that copy Windows Island does not start
         // (SettingsKeepException), so the file is never replaced while it is the only copy of the settings.
         catch (Exception ex)
         {

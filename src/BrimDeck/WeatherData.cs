@@ -248,13 +248,15 @@ internal static class WeatherData
     {
         try
         {
-            var mainland = await WeatherHttp.GetAsync(PlaceSearch.IpSource, PlaceSearch.WeatherCnIp, token, PlaceSearch.WeatherCnHeaders, 8).ConfigureAwait(false);
-            if (PlaceSearch.ParseIp(mainland.Body) is { } address)
+            var mainlandBody = await WeatherDirectHttp.GetDirectFirstAsync(
+                [(PlaceSearch.WeatherCnIp, PlaceSearch.WeatherCnHeaders)], token).ConfigureAwait(false);
+            if (PlaceSearch.ParseIp(mainlandBody) is { } address)
             {
                 if (await PlaceFinder.Shared.CityAsync(address.Code, address.City, token).ConfigureAwait(false) is { } city) return city.ToCity();
             }
-            var world = await WeatherHttp.GetAsync(PlaceSearch.IpSource, PlaceSearch.WorldIp, token, null, 8).ConfigureAwait(false);
-            if (world.Body is not { Length: > 0 } body) return null;
+            var worldBody = await WeatherDirectHttp.GetDirectFirstAsync(
+                [(PlaceSearch.WorldIp, null)], token).ConfigureAwait(false);
+            if (worldBody is not { Length: > 0 } body) return null;
             using var doc = JsonDocument.Parse(body);
             var root = doc.RootElement;
             if (Json.Number(root, "latitude") is not { } lat || Json.Number(root, "longitude") is not { } lon) return null;
@@ -268,7 +270,18 @@ internal static class WeatherData
             return new City(name.Length > 0 ? name : "当前位置", lat, lon) { CountryCode = code, TimeZoneId = zone };
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-        catch { return null; }
+        catch
+        {
+            // Tertiary fallback: wttr.in/?format=j1 (mirrors DotIsle weather_location.go).
+            try
+            {
+                var wttr = await WeatherHttp.GetAsync(PlaceSearch.IpSource, PlaceSearch.WttrIp, token, null, 8).ConfigureAwait(false);
+                if (WttrIpParser.Parse(wttr.Body) is { } parsed) return parsed;
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+            catch { }
+            return null;
+        }
     }
     // 天气聚合入口：当前、逐时、逐日（含昨天）、日升日落与空气质量由 WeatherAggregator 统一拼装。
     // Fresh：这一次取到了新数据；为 false 时返回的是同城上次成功的快照（或空快照），界面据此显示“更新失败”。

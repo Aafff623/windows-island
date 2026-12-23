@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using BrimDeck.Core;
 using System.Windows.Automation;
@@ -15,21 +15,20 @@ public sealed partial class SettingsWindow
 {
     private FrameworkElement SettingLabel(string title, Func<string>? help = null)
     {
-        var label = TextLine(title, 13, TextPrimary, FontWeights.SemiBold);
+        var label = TextLine(title, UiPrefs.BodySize, TextPrimary, FontWeights.Medium);
         label.VerticalAlignment = VerticalAlignment.Center;
+        label.TextWrapping = TextWrapping.Wrap;
         if (help is null) return label;
-        return new HelpHeading(label, HelpIcon(title, help, 14)) { InkCentred = true, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
+        return new HelpHeading(label, HelpIcon(title, help, 15)) { InkCentred = true, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
     }
 
-    // The info icon that shows a setting's or a section's description on hover or focus.
+    // The info icon that shows a setting's or a section's description on hover or focus (Lucide circle-help).
     private FrameworkElement HelpIcon(string title, Func<string> help, double size)
     {
-        // The geometry is drawn for a 14 DIP box; smaller icons scale it so the circle stays centered and unclipped.
-        var icon = Stroke("M 7,1 A 6,6 0 1 1 6.99,1 M 7,6.5 V 10 M 7,4 V 4.1", 14, 14, TextTertiary);
-        if (size != 14) icon.LayoutTransform = new ScaleTransform(size / 14, size / 14);
+        var icon = LucideIcons.Draw("circle-help", size, TextTertiary, 1.6);
         var info = new HelpMark
         {
-            Width = size + 8, Height = 24, Margin = new Thickness(3, 0, 0, 0), Background = Brushes.Transparent,
+            Width = size + 8, Height = 24, Margin = new Thickness(4, 0, 0, 0), Background = Brushes.Transparent,
             VerticalAlignment = VerticalAlignment.Center, Focusable = true, Cursor = Cursors.Help,
             Child = icon, FocusVisualStyle = (Style)FindResource("SettingsHelpFocus")
         };
@@ -127,7 +126,7 @@ public sealed partial class SettingsWindow
         // The first size pass places the highlight (and may start a continued slide); later passes only follow resizes.
         host.Loaded += (_, _) => { if (highlight.Visibility != Visibility.Visible) Place(false); };
         host.SizeChanged += (_, _) => { if (move.HasAnimatedProperties) return; Place(false); };
-        return new Border { Child = host, Background = UI.Brush(onCard ? _palette.InsetTrack : Inset), CornerRadius = new CornerRadius(7), Padding = new Thickness(3), Margin = new Thickness(0, 4, 0, 4) };
+        return new Border { Child = host, Background = UI.Brush(onCard ? _palette.InsetTrack : Inset), CornerRadius = new CornerRadius(8), Padding = new Thickness(3), Margin = new Thickness(0, 4, 0, 4) };
     }
 
     // A slider and its framed number. With steps, the slider moves through those values (not evenly apart) and a typed number
@@ -199,13 +198,7 @@ public sealed partial class SettingsWindow
     // (in the accent color when it is not a danger). subject: what the action is done to, shown between the title and the message.
     private bool Confirm(string title, string message, string action, bool danger = true, FrameworkElement? subject = null)
     {
-        var dialog = new Window { Title = title, Owner = this, Width = 400, SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, FontFamily = SettingsFont(UiFontRole.Panel),
-            Background = UI.Brush(Surface), Foreground = UI.Brush(TextPrimary), ResizeMode = ResizeMode.NoResize };
-        dialog.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/BrimDeck;component/SettingsResources.xaml", UriKind.Relative) });
-        _palette.Apply(dialog.Resources); Native.SettingsChrome.Apply(dialog);
-        dialog.SourceInitialized += (_, _) => Native.SettingsChrome.SetTheme(dialog, _palette.Dark);
-        TextOptions.SetTextFormattingMode(dialog, TextFormattingMode.Display);
+        var dialog = NewSettingsDialog(title, 400);
         bool confirmed = false;
         dialog.Content = ConfirmFrame(dialog, title, message, action, danger, subject, chosen => { confirmed = chosen; dialog.Close(); }, out var cancel);
         // Cancel has the focus, so Enter alone does not delete.

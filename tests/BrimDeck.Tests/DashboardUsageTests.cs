@@ -29,7 +29,7 @@ internal static class DashboardUsageTests
         // Mixed/duplicate columns, display names, RequiredProviders/StatisticsProviders, Copy ID repair, and visibility gating.
         var mixed = new AppEntry { QuotaSource = ProviderId.Claude, UsageSource = ProviderId.Codex };
         var duplicate = mixed.Copy(); duplicate.InstanceId = Guid.NewGuid(); duplicate.DisplayName = "工作用量"; duplicate.ThemeColor = "#FF0000";
-        var settings = new DeckSettings { Apps = [mixed, duplicate] }; settings.Normalize();
+        var settings = new DeckSettings { Style = CompactStyle.Notch, Apps = [mixed, duplicate] }; settings.Normalize();
         mixed.QuotaSource = ProviderId.Antigravity; duplicate.QuotaSource = ProviderId.Antigravity;
         bool namesHandled = mixed.Name == "Antigravity" && duplicate.Name == "工作用量" && duplicate.Theme == "#FF0000";
         mixed.QuotaSource = duplicate.QuotaSource = ProviderId.Claude;

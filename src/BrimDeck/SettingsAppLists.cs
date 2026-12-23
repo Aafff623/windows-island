@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using BrimDeck.Core;
@@ -45,7 +45,7 @@ public partial class SettingsWindow
         add.IsEnabled = enabled;
         var controls = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         controls.Children.Add(count); controls.Children.Add(add);
-        var header = new Grid { MinHeight = 44, Background = Brushes.Transparent };
+        var header = new Grid { MinHeight = 52, Background = Brushes.Transparent };
         header.ColumnDefinitions.Add(new ColumnDefinition()); header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.Children.Add(heading); Grid.SetColumn(controls, 1); header.Children.Add(controls);
         header.MouseLeftButtonDown += (_, e) => { if (arrow is not null) Flip(); e.Handled = true; };

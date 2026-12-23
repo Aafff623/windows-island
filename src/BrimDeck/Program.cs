@@ -33,8 +33,42 @@ internal static class Program
         if (args is [Native.DropHelper.Switch, var dropPipe, var dropParent]) { Environment.ExitCode = Native.DropHelper.Run(dropPipe, dropParent); return; }
         // The child App starts to find out which GPU will draw and whether it shares memory with the processor (RenderAdapterProbe).
         if (args is [Native.RenderAdapterProbe.Switch]) { Environment.ExitCode = Native.RenderAdapterProbe.Run(); return; }
+        // H12: Local MCP stdio bridge forwarding JSON lines to the running Windows Island loopback endpoint.
+        if (args is ["--mcp"])
+        {
+            Environment.ExitCode = RunMcpBridge();
+            return;
+        }
         var app = new App();
         app.InitializeComponent();
         app.Run();
+    }
+
+    private static int RunMcpBridge()
+    {
+        var epPath = System.IO.Path.Combine(Core.DataHome.Default, "mcp-endpoint.json");
+        if (!System.IO.File.Exists(epPath)) { Console.Error.WriteLine("mcp-endpoint.json not found. Start Windows Island first."); return 1; }
+        using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(epPath));
+        string url = doc.RootElement.GetProperty("url").GetString() ?? "";
+        string token = doc.RootElement.GetProperty("token").GetString() ?? "";
+        using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        http.DefaultRequestHeaders.Add("X-BrimDeck-Token", token);
+        string? line;
+        while ((line = Console.ReadLine()) is not null)
+        {
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            try
+            {
+                using var resp = http.PostAsync(url, new System.Net.Http.StringContent(line, System.Text.Encoding.UTF8, "application/json")).GetAwaiter().GetResult();
+                Console.WriteLine(resp.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+                Console.Out.Flush();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { ok = false, error = ex.Message }));
+                Console.Out.Flush();
+            }
+        }
+        return 0;
     }
 }

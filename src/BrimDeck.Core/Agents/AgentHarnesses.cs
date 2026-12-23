@@ -282,7 +282,7 @@ public static class AgentHarnesses
             p => [Path.Combine(p.Under("CODEX_HOME", ".codex"), "config.toml"), Path.Combine(p.Under("CODEX_HOME", ".codex"), "sessions")],
             // Codex runs a hook's command through PowerShell (seen in its CLI and app, 2026-11-28): a quoted path alone is a string.
             HookFileShape.Nested, HookCommandStyle.PowerShell, CodexHooks, Approvals: true, Questions: false,
-            AfterInstall: [() => Loc.T("在 Codex 中输入 /hooks（桌面版在“设置 › 钩子”），审阅并信任 BrimDeck 的 Hooks。", "In Codex, enter /hooks (desktop app: Settings › Hooks), then review and trust BrimDeck’s hooks.")],
+            AfterInstall: [() => Loc.T("在 Codex 中输入 /hooks（桌面版在“设置 › 钩子”），审阅并信任 Windows Island 的 Hooks。", "In Codex, enter /hooks (desktop app: Settings › Hooks), then review and trust Windows Island's hooks.")],
             // Its question (request_user_input, in plan mode) only reaches a hook that cannot answer it.
             Forms: [new(null, AgentAnswer.Choice, AgentAnswer.Notice, () => Loc.T("计划模式下提问时岛上显示提醒，需在 Codex 中回答", "The island tells you when it asks in plan mode; answer in Codex"))]),
         new("antigravity", "Antigravity", AgentHookFormats.Antigravity, () => Loc.T("桌面版、IDE、命令行", "Desktop app, IDE, CLI"),
@@ -818,9 +818,9 @@ public static class AgentHookFiles
             if (text is null && missingIsDone) return null;
             // The settings page shows the file's path beside the reason.
             if (change(text) is not { } changed)
-                return plugin ? Loc.T("同名文件不是 BrimDeck 写入的，BrimDeck 没有修改它。", "A file of the same name that BrimDeck did not write was left as it is.")
-                    : emptyGoes ? Loc.T("设置文件的格式无法识别，BrimDeck 没有修改它。", "The settings file is in a form BrimDeck does not know, so BrimDeck left it as it is.")
-                    : Loc.T("设置文件不是有效的 JSON，BrimDeck 没有修改它。", "The settings file is not valid JSON, so BrimDeck left it as it is.");
+                return plugin ? Loc.T("同名文件不是 Windows Island 写入的，Windows Island 没有修改它。", "A file of the same name that Windows Island did not write was left as it is.")
+                    : emptyGoes ? Loc.T("设置文件的格式无法识别，Windows Island 没有修改它。", "The settings file is in a form Windows Island does not know, so Windows Island left it as it is.")
+                    : Loc.T("设置文件不是有效的 JSON，Windows Island 没有修改它。", "The settings file is not valid JSON, so Windows Island left it as it is.");
             if (changed == text) return null;
             if ((plugin || emptyGoes) && changed.Length == 0) { if (text is not null) File.Delete(file); return null; }
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);

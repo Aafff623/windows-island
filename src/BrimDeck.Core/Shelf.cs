@@ -54,6 +54,8 @@ public sealed class ShelfCategory
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
+    // The folder above this one. Null is a top-level folder; children may nest to any depth.
+    public Guid? ParentId { get; set; }
     // "#RRGGBB", taken from the theme's swatches when the category is made.
     public string Color { get; set; } = "#9CB9FF";
     // Clipboard only: whether its entries are kept until deleted, or go with the history (at exit, or after the time it is kept
@@ -136,6 +138,7 @@ public sealed class ShelfData
     {
         Id = category.Id,
         Name = category.Name,
+        ParentId = category.ParentId,
         Color = category.Color,
         KeepChosen = category.KeepChosen,
         Rule = category.Rule is { } rule
@@ -159,6 +162,8 @@ public sealed class ShelfData
         data.Files = [.. (data.Files ?? []).Where(file => file is not null && file.Path.Length > 0)];
         data.ClipCategories = [.. (data.ClipCategories ?? []).Where(category => category is not null)];
         data.FileCategories = [.. (data.FileCategories ?? []).Where(category => category is not null && category.Id != Favorites)];
+        NormalizeParents(data.ClipCategories, Favorites);
+        NormalizeParents(data.FileCategories, Favorites);
         data.RecentEmoji = [.. (data.RecentEmoji ?? []).Where(text => !string.IsNullOrEmpty(text)).Distinct().Take(PickerCatalog.RecentKept)];
         data.RecentSymbols = [.. (data.RecentSymbols ?? []).Where(text => !string.IsNullOrEmpty(text)).Distinct().Take(PickerCatalog.RecentKept)];
         foreach (var category in data.ClipCategories.Concat(data.FileCategories))
@@ -173,6 +178,24 @@ public sealed class ShelfData
         var files = data.FileCategories.Select(category => category.Id).ToHashSet();
         foreach (var file in data.Files) file.Categories = [.. (file.Categories ?? []).Where(files.Contains).Distinct()];
         return data;
+    }
+
+    // Drops parents that are gone or create a loop, and leaves every valid parent alone.
+    private static void NormalizeParents(List<ShelfCategory> categories, Guid favorites)
+    {
+        var byId = categories.ToDictionary(category => category.Id);
+        foreach (var category in categories)
+        {
+            if (category.ParentId is not { } parentId || parentId == category.Id) { category.ParentId = null; continue; }
+            if (!byId.ContainsKey(parentId)) { category.ParentId = null; continue; }
+            var seen = new HashSet<Guid> { category.Id };
+            Guid? walk = parentId;
+            while (walk is { } id && byId.TryGetValue(id, out var parent))
+            {
+                if (!seen.Add(id)) { category.ParentId = null; break; }
+                walk = parent.ParentId;
+            }
+        }
     }
 }
 
@@ -489,11 +512,12 @@ public static class Shelf
     public static string CategoryName(ShelfCategory category) => category.Id == ShelfData.Favorites ? Loc.T("常用", "Favorites") : category.Name;
 
     // A category the user makes goes last, in the next of the colors given (the panel theme's swatches).
-    public static ShelfCategory AddCategory(ShelfData data, ShelfSide side, string name, IReadOnlyList<string> colors)
+    public static ShelfCategory AddCategory(ShelfData data, ShelfSide side, string name, IReadOnlyList<string> colors, Guid? parentId = null)
     {
         var categories = data.Categories(side);
         int own = data.OwnCategories(side).Count();
-        var category = new ShelfCategory { Name = name, Color = colors.Count > 0 ? colors[own % colors.Count] : "#9CB9FF", Keep = false };
+        if (parentId is { } parent && (parent == ShelfData.Favorites || categories.All(category => category.Id != parent))) parentId = null;
+        var category = new ShelfCategory { Name = name, ParentId = parentId, Color = colors.Count > 0 ? colors[own % colors.Count] : "#9CB9FF", Keep = false };
         categories.Add(category);
         return category;
     }
@@ -511,9 +535,10 @@ public static class Shelf
     }
 
     // A phrase the user writes goes to the top of "常用".
-    public static ClipEntry AddPhrase(ShelfData data, string text, DateTimeOffset now)
+    public static ClipEntry AddPhrase(ShelfData data, string text, DateTimeOffset now, Guid? category = null)
     {
         var phrase = new ClipEntry { Kind = Classify(text), Text = text, Manual = true, Copied = now, Categories = [ShelfData.Favorites] };
+        if (category is { } id && id != ShelfData.Favorites && data.ClipCategories.Any(item => item.Id == id) && !phrase.Categories.Contains(id)) phrase.Categories.Add(id);
         data.Clips.Insert(0, phrase);
         return phrase;
     }
@@ -521,9 +546,52 @@ public static class Shelf
     public static void DeleteCategory(ShelfData data, ShelfSide side, Guid id)
     {
         if (id == ShelfData.Favorites) return;
-        data.Categories(side).RemoveAll(category => category.Id == id);
+        var categories = data.Categories(side);
+        var removed = categories.FirstOrDefault(category => category.Id == id);
+        if (removed is null) return;
+        foreach (var child in categories.Where(category => category.ParentId == id)) child.ParentId = removed.ParentId;
+        categories.RemoveAll(category => category.Id == id);
         if (side == ShelfSide.Clipboard) foreach (var clip in data.Clips) clip.Categories.Remove(id);
         else foreach (var file in data.Files) file.Categories.Remove(id);
+    }
+
+    // The user's categories in tree order, with each category's depth below its top-level folder.
+    public static IEnumerable<(ShelfCategory Category, int Depth)> Tree(IEnumerable<ShelfCategory> categories)
+    {
+        var list = categories.ToList();
+        var ids = list.Select(category => category.Id).ToHashSet();
+        var children = list.Where(category => category.ParentId is { } parent && ids.Contains(parent))
+            .GroupBy(category => category.ParentId!.Value).ToDictionary(group => group.Key, group => group.ToList());
+        var roots = list.Where(category => category.ParentId is not { } parent || !ids.Contains(parent)).ToList();
+        var seen = new HashSet<Guid>();
+        var stack = new Stack<(ShelfCategory Category, int Depth)>();
+        for (int i = roots.Count - 1; i >= 0; i--) stack.Push((roots[i], 0));
+        while (stack.Count > 0)
+        {
+            var (category, depth) = stack.Pop();
+            if (!seen.Add(category.Id)) continue;
+            yield return (category, depth);
+            if (!children.TryGetValue(category.Id, out var below)) continue;
+            for (int i = below.Count - 1; i >= 0; i--) stack.Push((below[i], depth + 1));
+        }
+    }
+
+    // Whether an entry belongs to a category directly or through one of its descendant folders.
+    public static bool InCategory(ShelfData data, ShelfSide side, Guid category, IReadOnlyList<Guid> entryCategories)
+    {
+        if (entryCategories.Contains(category)) return true;
+        var byId = data.Categories(side).ToDictionary(item => item.Id);
+        foreach (var id in entryCategories)
+        {
+            var seen = new HashSet<Guid>();
+            Guid? walk = id;
+            while (walk is { } current && seen.Add(current) && byId.TryGetValue(current, out var item))
+            {
+                if (item.ParentId == category) return true;
+                walk = item.ParentId;
+            }
+        }
+        return false;
     }
 
     // A search matches the text of an entry, or a file's name, ignoring case; pictures match nothing.
@@ -645,7 +713,7 @@ public sealed record ShelfLayout(ShelfTier Tier, double Side, double Gap, double
     public static int BlockColumns(double width, double least, double gap) => Math.Max(1, (int)Math.Floor((width + gap) / (least + gap)));
 
     // The file transfer's share of the width side by side, in percent: the default and the range the divider and the setting keep to.
-    public const double DefaultShare = 40, MinShare = 20, MaxShare = 80;
+    public const double DefaultShare = 50.6, MinShare = 20, MaxShare = 80;
     // The narrowest the columns are made side by side.
     public const double MinFile = 170, MinClip = 180;
     // In one column (FileView.Column) the file transfer may be a narrow strip, which is what that way of showing files is for:

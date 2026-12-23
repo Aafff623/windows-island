@@ -25,6 +25,7 @@ internal static class WeatherNotices
         public Dictionary<string, WarningTone> WarningTones { get; set; } = new(StringComparer.Ordinal);
         public HashSet<string> Places { get; set; } = new(StringComparer.Ordinal);
         public HashSet<string> Rain { get; set; } = new(StringComparer.Ordinal);
+        public Dictionary<string, DateTimeOffset> RainAlertTimes { get; set; } = new(StringComparer.Ordinal);
     }
     private static readonly object RecordLock = new();
     private static readonly object WriteLock = new();
@@ -47,6 +48,7 @@ internal static class WeatherNotices
         _record.WarningTones ??= new(StringComparer.Ordinal);
         _record.Places ??= new(StringComparer.Ordinal);
         _record.Rain ??= new(StringComparer.Ordinal);
+        _record.RainAlertTimes ??= new(StringComparer.Ordinal);
         return _record;
     }
 
@@ -175,6 +177,15 @@ internal static class WeatherNotices
         string path = RecordPath;
         bool shouldPost = false;
 
+        var weather = app.Settings.Weather;
+        int? maxProb = snapshot.Hours
+            .Where(h => WeatherText.Local(h.Time) is { } t && t >= now.DateTime.AddMinutes(-15) && t <= now.DateTime.AddMinutes(weather.RainLeadMinutes))
+            .Select(h => h.RainProb)
+            .DefaultIfEmpty()
+            .Max();
+        if (snapshot.Hours.Length == 0) maxProb = null;
+        var utcNow = DateTimeOffset.Now;
+
         lock (RecordLock)
         {
             var record = AlertedLocked();
@@ -182,17 +193,24 @@ internal static class WeatherNotices
             {
                 // Dry for the two hours the minutes cover, every bar with data: the spell is over.
                 if (rain.Bars.All(bar => !double.IsNaN(bar)) && record.Rain.Remove(place))
-                    jsonToWrite = SnapshotJsonLocked(record, DateTimeOffset.Now);
+                    jsonToWrite = SnapshotJsonLocked(record, utcNow);
             }
             else if (rain.Raining)
             {
                 if (record.Rain.Add(place))
-                    jsonToWrite = SnapshotJsonLocked(record, DateTimeOffset.Now);
+                    jsonToWrite = SnapshotJsonLocked(record, utcNow);
             }
-            else if (record.Rain.Add(place))
+            else
             {
-                jsonToWrite = SnapshotJsonLocked(record, DateTimeOffset.Now);
-                shouldPost = app.Settings.NoticesEnabled && app.Settings.Weather.RainAlerts;
+                DateTimeOffset? lastAt = record.RainAlertTimes.TryGetValue(place, out var ts) ? ts : null;
+                if (WeatherRainPolicy.ShouldAlert(app.Settings.NoticesEnabled && weather.RainAlerts, rain, maxProb, utcNow, lastAt,
+                    weather.RainLeadMinutes, weather.RainMinProbability, weather.RainCooldownMinutes)
+                    && record.Rain.Add(place))
+                {
+                    record.RainAlertTimes[place] = utcNow;
+                    jsonToWrite = SnapshotJsonLocked(record, utcNow);
+                    shouldPost = true;
+                }
             }
         }
 

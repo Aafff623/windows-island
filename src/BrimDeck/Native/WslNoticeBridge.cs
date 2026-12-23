@@ -542,7 +542,7 @@ internal sealed class WslNoticeAgent(string distribution, Task? previous = null)
     internal static string InstallFailure(int? code) => code switch
     {
         3 => Loc.T("无法安装：~/.local/share/brimdeck 是链接、不属于该用户，或其他用户可写入", "cannot install: ~/.local/share/brimdeck is a link, not the user's own, or writable by others"),
-        4 => Loc.T("无法安装：复制后的代理与 BrimDeck 读到的不一致", "cannot install: the copied agent differs from the one BrimDeck read"),
+        4 => Loc.T("无法安装：复制后的代理与 Windows Island 读到的不一致", "cannot install: the copied agent differs from the one Windows Island read"),
         5 => Loc.T("无法安装：发行版中没有 sha256sum、busybox、openssl 或 python3", "cannot install: the distribution has no sha256sum, busybox, openssl or python3"),
         6 => Loc.T("无法安装：发行版中无法访问 Windows 磁盘（可能关闭了 automount）", "cannot install: the distribution cannot reach Windows' drives (automount may be off)"),
         null => Loc.T("安装超时或无法运行 wsl.exe", "install timed out, or wsl.exe could not run"),

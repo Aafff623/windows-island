@@ -62,10 +62,10 @@ internal static class ClipboardNoticeTests
 
     private static void SettingsAndProfiles(Action<string, bool> check)
     {
-        check("copy notice defaults enabled", new DeckSettings().ClipboardCopyNotice);
-        var disabled = JsonSerializer.Deserialize<DeckSettings>(JsonSerializer.Serialize(new DeckSettings { ClipboardCopyNotice = false }))!;
-        check("copy notice persists opt out", !disabled.ClipboardCopyNotice);
-        check("copy notice missing in old settings defaults enabled", JsonSerializer.Deserialize<DeckSettings>("{}")!.ClipboardCopyNotice);
+        check("copy notice defaults disabled", !new DeckSettings().ClipboardCopyNotice);
+        var enabled = JsonSerializer.Deserialize<DeckSettings>(JsonSerializer.Serialize(new DeckSettings { ClipboardCopyNotice = true }))!;
+        check("copy notice persists opt in", enabled.ClipboardCopyNotice);
+        check("copy notice missing in old settings defaults disabled", !JsonSerializer.Deserialize<DeckSettings>("{}")!.ClipboardCopyNotice);
         check("copy notice is shared across profiles", Profiles.GlobalKeys.Contains(nameof(DeckSettings.ClipboardCopyNotice)));
         check("copy notice source has no apps settings page", NoticeSourceRules.PageOf(new DeckSettings(), ClipboardNotice.AppKey, false) == NoticeSourcePage.None);
     }

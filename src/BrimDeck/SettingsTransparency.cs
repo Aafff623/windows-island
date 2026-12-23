@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -50,12 +50,15 @@ public sealed partial class SettingsWindow
         int? Shared() { var values = parts.Select(part => part.Get(S)).Distinct().ToList(); return values.Count == 1 ? values[0] : null; }
         var partSliders = new Slider[parts.Length];
 
-        var head = new Grid { Height = 44 };
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(174) });
+        double labelColumnWidth = Loc.IsEnglish ? 228 : 192;
+        var head = new Grid { MinHeight = RowMinHeight };
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(labelColumnWidth) });
         head.ColumnDefinitions.Add(new ColumnDefinition());
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(SeeThroughArrow) });
-        head.Children.Add(SettingLabel(title, help));
+        var headLabel = SettingLabel(title, help);
+        headLabel.Margin = new Thickness(0, 0, 12, 0);
+        head.Children.Add(headLabel);
         var (slider, number) = NumericControls(title, Shared() ?? parts.Max(part => part.Get(S)), 0, max, 5, "%", value =>
         {
             if (syncing) return;
@@ -84,12 +87,14 @@ public sealed partial class SettingsWindow
         for (int i = 0; i < parts.Length; i++)
         {
             var part = parts[i];
-            var row = new Grid { Height = 40 };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(174 - SeeThroughIndent) });
+            var row = new Grid { Height = 42 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(labelColumnWidth - SeeThroughIndent) });
             row.ColumnDefinitions.Add(new ColumnDefinition());
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(SeeThroughArrow) });
-            row.Children.Add(SettingLabel(part.Title));
+            var partLabel = SettingLabel(part.Title);
+            partLabel.Margin = new Thickness(0, 0, 12, 0);
+            row.Children.Add(partLabel);
             var controls = NumericControls(part.Title, part.Get(S), 0, max, 5, "%", value =>
             {
                 if (syncing) return;

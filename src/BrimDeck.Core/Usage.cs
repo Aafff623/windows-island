@@ -79,6 +79,8 @@ public sealed class ProviderSnapshot(ProviderId id)
     public TokenPrices? WeeklyPrices { get; set; }
     // The prices the application itself lists for its models, by model name (CommandCodeUsage.ReadPrices); null when it lists none.
     public IReadOnlyDictionary<string, ModelPrice>? ListedPrices { get; set; }
+    // Pane's full read of its loopback API and local spend ledger (UsageService.Pane.cs); null for every other source.
+    public PaneData? Pane { get; set; }
     // A shallow copy: setting a property of the copy leaves this snapshot as it was, but the two share their lists.
     public ProviderSnapshot Copy() => (ProviderSnapshot)MemberwiseClone();
 }

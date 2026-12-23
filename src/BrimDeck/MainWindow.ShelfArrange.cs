@@ -222,7 +222,7 @@ public partial class MainWindow
         {
             bool filesFront = ShelfFront == ShelfSide.Files;
             ShelfPageIcon.Data = filesFront ? TrayPageIcon : ClipboardPageIcon;
-            string label = filesFront ? Loc.T("切换到剪贴板", "Switch to clipboard") : Loc.T("切换到文件中转", "Switch to file transfer");
+            string label = filesFront ? Loc.T("切换到常用语", "Switch to phrases") : Loc.T("切换到文件中转", "Switch to file transfer");
             AutomationProperties.SetName(ShelfPageButton, label);
             ShelfPageButton.ToolTip = label;
             return;
@@ -231,18 +231,18 @@ public partial class MainWindow
         ShelfPageIcon.Data = Settings.ShelfShown == ShelfShown.Files ? TrayPageIcon : ClipboardPageIcon;
         AutomationProperties.SetName(ShelfPageButton, Settings.ShelfShown switch
         {
-            ShelfShown.Clipboard => Loc.T("剪贴板", "Clipboard"),
+            ShelfShown.Clipboard => Loc.T("常用语", "Phrases"),
             ShelfShown.Files => Loc.T("文件中转", "File transfer"),
-            _ => Loc.T("剪贴板与文件中转", "Clipboard and file transfer")
+            _ => Loc.T("常用语与文件中转", "Phrases and file transfer")
         });
         ShelfPageButton.ToolTip = null;
     }
 
     private string ShelfSearchName => Settings.ShelfShown switch
     {
-        ShelfShown.Clipboard => Loc.T("搜索剪贴板", "Search the clipboard"),
+        ShelfShown.Clipboard => Loc.T("搜索常用语", "Search phrases"),
         ShelfShown.Files => Loc.T("搜索文件中转", "Search the file transfer"),
-        _ => Loc.T("搜索剪贴板与文件中转", "Search the clipboard and file transfer")
+        _ => Loc.T("搜索常用语与文件中转", "Search phrases and file transfer")
     };
 
     private bool CanQuickSwitchShelf => _expanded && !_preview && IsShelfPage && Settings.ShelfStacked()
@@ -314,8 +314,8 @@ public partial class MainWindow
     private DeckSide DeckSideFor(ShelfSide side, FrameworkElement? column, Func<FrameworkElement>? buildBody, int count, ShelfLayout layout, Color restFill, Color ink, Color faint)
     {
         bool left = side == ShelfSide.Clipboard, compact = layout.Tier == ShelfTier.Compact;
-        string name = left ? Loc.T("剪贴板", "Clipboard") : Loc.T("文件中转", "Files");
-        string full = left ? Loc.T("剪贴板", "Clipboard") : Loc.T("文件中转", "File transfer");
+        string name = left ? Loc.T("常用语", "Phrases") : Loc.T("文件中转", "Files");
+        string full = left ? Loc.T("常用语", "Phrases") : Loc.T("文件中转", "File transfer");
         double iconSize = compact ? 15 : 16, nameSize = layout.Tier switch { ShelfTier.Compact => 11.5, ShelfTier.Standard => 12, _ => 12.5 };
         double countSize = layout.Aux, gap = compact ? 2 : 4, bottomPad = compact ? 4 : 6;
         var fillBrush = new SolidColorBrush(restFill);
@@ -431,7 +431,7 @@ public partial class MainWindow
     // The title of the active column, stacked: a click on it brings the other column forward. Nothing about it is drawn differently.
     private void SwitchTitle(TextBlock title, ShelfSide side)
     {
-        string other = side == ShelfSide.Clipboard ? Loc.T("文件中转", "File transfer") : Loc.T("剪贴板", "Clipboard");
+        string other = side == ShelfSide.Clipboard ? Loc.T("文件中转", "File transfer") : Loc.T("常用语", "Phrases");
         title.Cursor = Cursors.Hand;
         AutomationProperties.SetName(title, Loc.T($"切换到{other}", $"Switch to {other}"));
         title.MouseLeftButtonDown += (_, e) => e.Handled = true;

@@ -170,6 +170,36 @@ public partial class App
         _trim.Start();
     }
 
+    private bool _idlePagesPrewarmed;
+    private void ScheduleIdlePagePrewarm()
+    {
+        if (Exiting || _idlePagesPrewarmed) return;
+        _idlePagesPrewarmed = true;
+        // Wait briefly so startup, boot animation, and RestoreLastSeen finish completely before prewarming hidden pages in slices.
+        var timer = new DispatcherTimer(DispatcherPriority.ApplicationIdle, Dispatcher) { Interval = TimeSpan.FromMilliseconds(900) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (Exiting || _unseen || !MemoryPlan.WarmAtStart || Deck is not { } deck) return;
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+            {
+                if (Exiting || _unseen || !MemoryPlan.WarmAtStart || deck.IsExpanded) return;
+                deck.WarmMonitorDrawCaches();
+                Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+                {
+                    if (Exiting || _unseen || !MemoryPlan.WarmAtStart || deck.IsExpanded) return;
+                    deck.PrewarmUsagePage();
+                    Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+                    {
+                        if (Exiting || _unseen || !MemoryPlan.WarmAtStart || deck.IsExpanded) return;
+                        deck.PrewarmMonitorPage();
+                    });
+                });
+            });
+        };
+        timer.Start();
+    }
+
     private bool _powerWarmed;
 
     internal void WarmPowerIfNeeded()
@@ -571,8 +601,16 @@ public partial class App
         Devices?.UsePlan(plan);
         if (Media is not null) UseMediaPlan(Media, plan);
         if (plan.WarmAtStart) { WarmMonitor(); WarmPowerIfNeeded(); PageWarm.Start(Dispatcher, Settings); }
+        // Decode enabled provider brand PNGs on a background thread in every memory mode so Usage never decodes on the UI thread.
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+        {
+            if (Exiting) return;
+            var ids = Settings.EnabledApps.Select(a => a.QuotaSource).Append(ProviderId.Pane);
+            ProviderBrandIcons.Preload(ids);
+        });
         // Once the start (or the settings) has settled, so the panels' settings are their own.
         if (plan.KeepReading) Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, StartKeptReadings);
+        if (plan.WarmAtStart) ScheduleIdlePagePrewarm();
         RequestTrim();
         ScheduleTidy();
     }

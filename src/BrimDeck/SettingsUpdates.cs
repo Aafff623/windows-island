@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -10,20 +10,20 @@ public sealed partial class SettingsWindow
 {
     private Border? _updateBadge;
     private UpdateView? _aboutUpdateView;
-    private Window? _updateDialog;
     private int _updateOpenGeneration;
 
     internal async Task CheckUpdatesOnOpenAsync()
     {
+        // No modal update dialog when the settings open: the header pill and the About page carry the notice instead.
         int generation = ++_updateOpenGeneration;
         await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
         if (!IsLoaded || !IsVisible) return;
         await _app.Updates.CheckAsync(false, _app.Lifetime.Token);
-        if (generation != _updateOpenGeneration || _app.Exiting || _updateDialog is not null) return;
-        if (_app.Updates.ShouldPrompt(IsLoaded && IsVisible && WindowState != WindowState.Minimized, IsActive)) ShowUpdateDialog();
+        if (generation != _updateOpenGeneration || _app.Exiting) return;
+        RefreshUpdatePill();
     }
 
-    // The panel's update dot opens the About page and shows the update dialog, fetching the release details first if needed.
+    // The panel's update dot opens the About page, where the update view is shown inline; no modal dialog is raised.
     internal async Task ShowUpdateNoticeAsync()
     {
         const int aboutPage = 7;
@@ -32,8 +32,8 @@ public sealed partial class SettingsWindow
         await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
         if (!IsLoaded || !IsVisible) return;
         if (!_app.Updates.HasUpdate) await _app.Updates.CheckAsync(true, _app.Lifetime.Token);
-        if (generation != _updateOpenGeneration || _app.Exiting || _updateDialog is not null) return;
-        ShowUpdateDialog();
+        if (generation != _updateOpenGeneration || _app.Exiting) return;
+        RefreshUpdatePill();
     }
 
     private void UpdatesChanged()
@@ -42,6 +42,7 @@ public sealed partial class SettingsWindow
         if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(UpdatesChanged); return; }
         if (_updateBadge is not null) _updateBadge.Visibility = _app.Updates.HasUpdate ? Visibility.Visible : Visibility.Collapsed;
         _aboutUpdateView?.Refresh();
+        RefreshUpdatePill();
     }
 
     private Border UpdateBadge()
@@ -50,34 +51,6 @@ public sealed partial class SettingsWindow
             Background = UI.Brush(Inset), VerticalAlignment = VerticalAlignment.Center, Visibility = _app.Updates.HasUpdate ? Visibility.Visible : Visibility.Collapsed,
             Child = TextLine(Loc.T("新版本", "New"), 9, _palette.Accent, FontWeights.Medium) };
         AutomationProperties.SetName(badge, Loc.T("有新版本可用", "A new version is available")); return badge;
-    }
-
-    internal void ShowUpdateDialog()
-    {
-        if (_updateDialog is not null || !_app.Updates.HasUpdate || !IsVisible) return;
-        var dialog = new Window { Title = Loc.T("BrimDeck 更新", "BrimDeck Update"), Owner = this, Width = 510, SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, FontFamily = SettingsFont(UiFontRole.Panel),
-            Background = UI.Brush(Surface), Foreground = UI.Brush(TextPrimary) };
-        dialog.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/BrimDeck;component/SettingsResources.xaml", UriKind.Relative) });
-        _palette.Apply(dialog.Resources); Native.SettingsChrome.Apply(dialog); dialog.ResizeMode = ResizeMode.NoResize;
-        dialog.SourceInitialized += (_, _) => Native.SettingsChrome.SetTheme(dialog, _palette.Dark);
-        var panel = new StackPanel { Margin = new Thickness(26, 22, 26, 24) };
-        var title = TextLine(Loc.T("软件更新", "Software update"), 21, TextPrimary, FontWeights.SemiBold); title.Margin = new Thickness(0, 0, 0, 22); panel.Children.Add(title);
-        var view = CreateUpdateView(false); panel.Children.Add(view.Root);
-        var close = ActionButton(Loc.T("稍后", "Later"), dialog.Close); close.HorizontalAlignment = HorizontalAlignment.Right;
-        close.Margin = new Thickness(0, 18, 0, 0); close.IsCancel = true; panel.Children.Add(close);
-        void Refresh() { if (!dialog.Dispatcher.HasShutdownStarted) dialog.Dispatcher.InvokeAsync(view.Refresh); }
-        void Theme()
-        {
-            _palette.Apply(dialog.Resources); dialog.Background = UI.Brush(Surface); dialog.Foreground = UI.Brush(TextPrimary);
-            Native.SettingsChrome.SetTheme(dialog, _palette.Dark);
-        }
-        _app.Updates.Changed += Refresh; PaletteChanged += Theme;
-        dialog.Closed += (_, _) => { _app.Updates.Changed -= Refresh; PaletteChanged -= Theme; _updateDialog = null; };
-        var frame = new Border { BorderThickness = new Thickness(1), Child = panel };
-        frame.SetResourceReference(Border.BorderBrushProperty, "SettingsBorder");
-        frame.SetResourceReference(Border.BackgroundProperty, "SettingsSurface"); dialog.Content = frame;
-        _updateDialog = dialog; _app.Updates.MarkPromptShown(); dialog.ShowModal();
     }
 
     private sealed record UpdateView(FrameworkElement Root, Action Refresh);
@@ -90,7 +63,8 @@ public sealed partial class SettingsWindow
         AutomationProperties.SetLiveSetting(title, AutomationLiveSetting.Polite);
         var detail = TextLine("", 12, TextSecondary); detail.TextWrapping = TextWrapping.Wrap; detail.Margin = new Thickness(0, inline ? 3 : 7, 0, 0);
         var notes = new StackPanel { Margin = new Thickness(0, 0, 10, 0) }; string? notesText = null;
-        var noteScroll = new ScrollViewer { Content = notes, MaxHeight = 170, Margin = inline ? new Thickness(0, 2, 0, 16) : new Thickness(0, 16, 0, 0), Style = (Style)FindResource("SettingsScrollViewer") };
+        var noteScroll = new ScrollViewer { Content = notes, MaxHeight = inline ? double.PositiveInfinity : 170, VerticalScrollBarVisibility = inline ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto, Margin = inline ? new Thickness(0, 2, 0, 16) : new Thickness(0, 16, 0, 0), Style = (Style)FindResource("SettingsScrollViewer") };
+        bool notesExpanded = false; Button? notesToggle = null;
         var progress = new ProgressBar { Minimum = 0, Maximum = 100, Height = 5, Margin = inline ? new Thickness(0, 2, 0, 16) : new Thickness(0, 18, 0, 0), Style = (Style)FindResource("SettingsUpdateProgress") };
         AutomationProperties.SetName(progress, Loc.T("更新下载进度", "Update download progress"));
         var error = TextLine("", 12, _palette.Dark ? "#F0A6AA" : "#B12E3A"); error.Margin = inline ? new Thickness(0, 0, 0, 14) : new Thickness(0, 12, 0, 0); error.TextWrapping = TextWrapping.Wrap;
@@ -110,14 +84,16 @@ public sealed partial class SettingsWindow
         FrameworkElement root;
         if (inline)
         {
-            var header = new Grid { MinHeight = 44 };
+            var header = new Grid { MinHeight = 52 };
             header.ColumnDefinitions.Add(new ColumnDefinition()); header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var labels = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 10, 16, 10) };
             labels.Children.Add(title); labels.Children.Add(detail); header.Children.Add(labels);
             // The primary action keeps the right edge; its gap is collapsed together with it.
             primary.Margin = new Thickness(8, 0, 0, 0); skip.Margin = new Thickness(0, 0, 8, 0); actions.Children.Add(skip); actions.Children.Add(check); actions.Children.Add(cancel); actions.Children.Add(primary);
             actions.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(actions, 1); header.Children.Add(actions);
-            var panel = new StackPanel(); panel.Children.Add(header); panel.Children.Add(progress); panel.Children.Add(error); panel.Children.Add(noteScroll);
+            notesToggle = ActionButton(Loc.T("查看更新内容", "Show what's new"), () => { notesExpanded = !notesExpanded; Refresh(); });
+            notesToggle.Style = (Style)FindResource("SettingsOutlineButton"); notesToggle.Padding = new Thickness(12, 5, 12, 5); notesToggle.FontSize = 12; notesToggle.HorizontalAlignment = HorizontalAlignment.Left; notesToggle.Margin = new Thickness(0, 10, 0, 10);
+            var panel = new StackPanel(); panel.Children.Add(header); panel.Children.Add(progress); panel.Children.Add(error); panel.Children.Add(notesToggle); panel.Children.Add(noteScroll);
             panel.Children.Add(new Border { Height = 1, Background = UI.Brush(_palette.RowDivider) });
             panel.Children.Add(Toggle(Loc.T("自动检查更新", "Check for updates automatically"), updates.AutoCheck, value => updates.AutoCheck = value));
             panel.Children.Add(Toggle(Loc.T("接收测试版更新", "Receive beta updates"), updates.Beta, value =>
@@ -147,26 +123,28 @@ public sealed partial class SettingsWindow
                 AppUpdateStage.Checking => Loc.T("正在检查更新…", "Checking for updates…"), AppUpdateStage.Downloading => Loc.T($"正在下载 {release?.Version}", $"Downloading {release?.Version}"),
                 AppUpdateStage.Ready => Loc.T("更新已准备就绪", "The update is ready"), AppUpdateStage.Installing => Loc.T("正在安装更新…", "Installing the update…"),
                 _ when release is not null => Loc.T($"发现新版本 {release.Version}", $"Version {release.Version} is available"),
-                _ when updates.LastChecked is not null && updates.Error is null && updates.NoticeVersion is null => Loc.T("已是最新版本", "BrimDeck is up to date"), _ => Loc.T("保持 BrimDeck 为最新版本", "Keep BrimDeck up to date")
+                _ when updates.LastChecked is not null && updates.Error is null && updates.NoticeVersion is null => Loc.T("已是最新版本", "Windows Island is up to date"), _ => Loc.T("保持 Windows Island 为最新版本", "Keep Windows Island up to date")
             };
             detail.Text = stage switch
             {
-                AppUpdateStage.Downloading => Loc.T($"{updates.Progress}% · 下载完成后可安装并重启。", $"{updates.Progress}% · When the download finishes, BrimDeck can install it and restart."),
+                AppUpdateStage.Downloading => Loc.T($"{updates.Progress}% · 下载完成后可安装并重启。", $"{updates.Progress}% · When the download finishes, Windows Island can install it and restart."),
                 AppUpdateStage.Ready => Loc.T($"{updates.CurrentVersion} → {release?.Version} · 重启后生效，现有设置将保留。", $"{updates.CurrentVersion} → {release?.Version} · Takes effect after a restart. Your settings are kept."),
-                AppUpdateStage.Installing => Loc.T("正在退出 BrimDeck，完成后将重新打开。", "BrimDeck is closing and will open again when the update is done."),
+                AppUpdateStage.Installing => Loc.T("正在退出 Windows Island，完成后将重新打开。", "Windows Island is closing and will open again when the update is done."),
                 _ when release is not null && updates.IsSkipped(release.Version) => Loc.T("已跳过此版本，不再提示；仍可手动下载。", "This version is skipped and will not be announced again. You can still download it."),
                 _ when release is not null && !updates.CanInstall => Loc.T("当前程序不是通过安装包或免安装压缩包获得的，无法在应用内更新。请前往下载页面下载新版本。",
                     "This copy did not come from the installer or the portable package and cannot update itself. Download the new version from the download page."),
                 _ when release is not null => Loc.T($"{updates.CurrentVersion} → {release.Version} · 约 {release.Size / 1048576d:0.#} MB", $"{updates.CurrentVersion} → {release.Version} · About {release.Size / 1048576d:0.#} MB"),
                 _ when updates.LastChecked is { } time => Loc.T("上次检查 ", "Last checked ") + time.ToLocalTime().ToString("MM-dd HH:mm"),
-                _ => updates.AutoCheck ? Loc.T("BrimDeck 会在启动后和每 6 小时于后台检查一次新版本，打开设置时也会检查；也可以随时手动检查。", "BrimDeck checks for a new version in the background after startup and every 6 hours, and when settings open. You can also check at any time.")
+                _ => updates.AutoCheck ? Loc.T("Windows Island 会在启动后和每 6 小时于后台检查一次新版本，打开设置时也会检查；也可以随时手动检查。", "Windows Island checks for a new version in the background after startup and every 6 hours, and when settings open. You can also check at any time.")
                     : Loc.T("自动检查更新已关闭，可以随时手动检查。", "Automatic update checks are off. You can check at any time.")
             };
             // Release notes laid out as in the What's new window (FillNotes), only as text: remote release content cannot run
             // HTML or scripts. Rebuilt only when the notes change, not on every download progress report.
             var text = release?.Notes.For(Loc.Language) ?? "";
             if (text != notesText) { notesText = text; FillNotes(notes, text); }
-            noteScroll.Visibility = text.Length > 0 && stage is not AppUpdateStage.Checking ? Visibility.Visible : Visibility.Collapsed;
+            bool hasNotes = text.Length > 0 && stage is not AppUpdateStage.Checking;
+            if (notesToggle is not null) { notesToggle.Visibility = hasNotes ? Visibility.Visible : Visibility.Collapsed; notesToggle.Content = notesExpanded ? Loc.T("收起更新内容", "Hide what's new") : Loc.T("查看更新内容", "Show what's new"); }
+            noteScroll.Visibility = hasNotes && notesExpanded ? Visibility.Visible : Visibility.Collapsed;
             progress.Value = updates.Progress; progress.Visibility = stage == AppUpdateStage.Downloading ? Visibility.Visible : Visibility.Collapsed;
             error.Text = updates.Error ?? ""; error.Visibility = updates.Error is null ? Visibility.Collapsed : Visibility.Visible;
             primary.Content = stage == AppUpdateStage.Ready ? Loc.T("安装并重启", "Install and restart") : updates.CanInstall ? Loc.T("下载更新", "Download update") : Loc.T("前往下载页面", "Open download page");

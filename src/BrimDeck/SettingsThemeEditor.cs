@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -151,7 +151,7 @@ public sealed partial class SettingsWindow
         var (min, max, _) = PanelThemes.EffectRange(key);
         double value = PanelThemes.Effect(palette.Effects, key);
         bool changed = draft?.Effects.ContainsKey(key) == true;
-        var row = new Grid { Height = 44 };
+        var row = new Grid { MinHeight = RowMinHeight };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(174) }); row.ColumnDefinitions.Add(new ColumnDefinition());
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.Children.Add(SettingLabel(title));

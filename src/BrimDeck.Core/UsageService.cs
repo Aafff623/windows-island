@@ -426,6 +426,9 @@ public sealed partial class UsageService(IDesktopSources desktop, DataLocations?
         {
             switch (id)
             {
+                case ProviderId.Pane:
+                    await ReadPaneAsync(snapshot, now, ct);
+                    break;
                 case ProviderId.CodeAgent:
                     await ReadCodeAgentAsync(snapshot, now, ct);
                     break;
@@ -1437,7 +1440,7 @@ public sealed partial class UsageService(IDesktopSources desktop, DataLocations?
         if (desktop.AntigravityUnreadable)
         {
             var label = Loc.T("无法读取", "Cannot read");
-            var reason = Loc.T("Antigravity 以管理员身份运行，BrimDeck 无法读取。请以普通权限启动 Antigravity", "Antigravity runs as administrator, so BrimDeck cannot read it. Start Antigravity without administrator rights.");
+            var reason = Loc.T("Antigravity 以管理员身份运行，Windows Island 无法读取。请以普通权限启动 Antigravity", "Antigravity runs as administrator, so Windows Island cannot read it. Start Antigravity without administrator rights.");
             if (!TryShowRetainedAntigravity(snapshot, now, label, reason))
             { snapshot.StatusLabel = label; snapshot.Status = reason; }
             return;

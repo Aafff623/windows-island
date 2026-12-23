@@ -40,7 +40,8 @@ public sealed partial class SettingsWindow
                 dots.Children.Add(new Ellipse { Width = 7, Height = 7, Fill = UI.Brush(color), Margin = new Thickness(0, 0, 3, 0) });
             var content = new MarkedLine(dots, new BrowserLabel { Text = MonitorColors.Name(palette) }, 3);
             string help = palette == MonitorPalette.Theme
-                ? Loc.T("使用当前面板主题的颜色，切换主题时随之改变。", "Takes the colors of the panel theme in use, and changes with it.")
+                ? Loc.T("使用 Windows Island 默认语义配色（暖橙 CPU / 蓝 GPU / 绿 RAM / 灰蓝网络 / 金黄磁盘），自动适配深浅主题对比度。",
+                    "Uses the Windows Island default semantic palette (orange CPU, blue GPU, green RAM, slate-blue network, gold disk), adapted for dark and light themes.")
                 : Loc.T($"将各项颜色设为“{MonitorColors.Name(palette)}”配色。", $"Sets every color to the {MonitorColors.Name(palette)} scheme.");
             var choice = new RadioButton { Style = (Style)FindResource("SettingsSegment"), Content = content, GroupName = "MonitorPalette" };
             AutomationProperties.SetName(choice, Loc.T("颜色预设 ", "Color preset ") + MonitorColors.Name(palette)); AutomationProperties.SetHelpText(choice, help);
@@ -98,6 +99,56 @@ public sealed partial class SettingsWindow
             [(GpuUsageSource.Driver, Loc.T("显卡驱动", "GPU driver")), (GpuUsageSource.Windows, "Windows")], v => Change(s => s.MonitorGpuUsage = v),
             help: Loc.T("显卡驱动：与 nvidia-smi、HWiNFO 一致；驱动没有读数时使用 Windows。Windows：与任务管理器一致，驱动读数不正确时选择。",
                 "GPU driver: matches nvidia-smi and HWiNFO; Windows is used where the driver gives no reading. Windows: matches Task Manager; choose it when the driver's reading is wrong.")));
+        ScreenTimeSection();
+    }
+
+    // DotIsle-inspired local active screen time card (data stored solely in local screen-time.json, never uploaded).
+    private void ScreenTimeSection()
+    {
+        SectionTitle(Loc.T("用机时长与休息提醒", "Screen time & break reminder"),
+            help: () => Loc.T("仅在本机记录活跃时长（无操作超过 5 分钟自动暂停计时，绝不上传）。", "Tracked locally only; pauses automatically after 5 minutes of inactivity and is never uploaded."));
+        var (todayMs, yesterdayMs, weekMs, _) = _app.ScreenTime.Snapshot();
+        var summaryHost = new StackPanel { Margin = new Thickness(0, 4, 0, 4) };
+        var topLine = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var todayText = TextLine(ScreenTimeLedger.FormatDuration(todayMs), 22, TextPrimary, FontWeights.SemiBold);
+        var yesterdayText = TextLine(Loc.T($"昨日 {ScreenTimeLedger.FormatDuration(yesterdayMs)}", $"Yesterday {ScreenTimeLedger.FormatDuration(yesterdayMs)}"), UiPrefs.CaptionSize, TextTertiary);
+        yesterdayText.VerticalAlignment = VerticalAlignment.Bottom;
+        yesterdayText.Margin = new Thickness(12, 0, 0, 3);
+        topLine.Children.Add(todayText);
+        topLine.Children.Add(yesterdayText);
+        summaryHost.Children.Add(topLine);
+
+        // Compact 7-day bar strip
+        var bars = new UniformGrid { Columns = 7, Height = 34, Width = 210, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
+        long maxMs = Math.Max(60_000L, weekMs.Max());
+        for (int i = 0; i < 7; i++)
+        {
+            double frac = Math.Clamp((double)weekMs[i] / maxMs, 0.08, 1.0);
+            bool isToday = i == 6;
+            var bar = new Border
+            {
+                Height = Math.Max(3, 28 * frac),
+                Width = 18,
+                CornerRadius = new CornerRadius(3),
+                VerticalAlignment = VerticalAlignment.Bottom,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Background = UI.Brush(isToday ? _palette.AccentFill : _palette.ControlOff),
+                Opacity = isToday ? 1.0 : 0.45,
+                ToolTip = ScreenTimeLedger.FormatDuration(weekMs[i]),
+            };
+            bars.Children.Add(bar);
+        }
+        summaryHost.Children.Add(bars);
+
+        Group(
+            Row(Loc.T("今日活跃用机", "Active today"), summaryHost),
+            Toggle(Loc.T("统计今日用机时长", "Track daily screen time"), S.ScreenTimeEnabled,
+                value => Change(s => s.ScreenTimeEnabled = value, DeckRefresh.None)),
+            Toggle(Loc.T("连续用机休息提醒", "Break reminder"), S.BreakReminderEnabled,
+                value => Change(s => s.BreakReminderEnabled = value, DeckRefresh.None),
+                help: Loc.T("达到连续活跃时长后在岛上发送温和休息提示。", "Sends a gentle stretch reminder on the island after continuous active time.")),
+            SliderRow(Loc.T("休息提醒间隔", "Break interval"), S.BreakReminderMinutes, ScreenTimeLedger.MinBreakMinutes, ScreenTimeLedger.MaxBreakMinutes, 15, Loc.T(" 分钟", " min"),
+                value => Change(s => s.BreakReminderMinutes = (int)Math.Round(value), DeckRefresh.None)));
     }
 
     // Under the last row of "展开时": a line in amber for every reading stopped because its driver did not answer (SensorGuard),
@@ -117,7 +168,7 @@ public sealed partial class SettingsWindow
                 var notice = TextLine(SensorStops.Notice(stop), 12.5, CautionColor);
                 notice.TextWrapping = TextWrapping.Wrap; notice.VerticalAlignment = VerticalAlignment.Center; notice.Margin = new Thickness(0, 0, 12, 0);
                 var resume = ActionButton(Loc.T("重新开启", "Turn on again"), () => Native.SensorGuard.Resume(stop));
-                resume.ToolTip = Loc.T("重新开启后如果电脑再次卡住，BrimDeck 会再次自动停止读取。", "Should the PC freeze again, BrimDeck stops the reading again by itself.");
+                resume.ToolTip = Loc.T("重新开启后如果电脑再次卡住，Windows Island 会再次自动停止读取。", "Should the PC freeze again, Windows Island stops the reading again by itself.");
                 AutomationProperties.SetName(resume, Loc.T("重新开启：", "Turn on again: ") + SensorStops.Notice(stop));
                 resume.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(resume, 1);
                 line.Children.Add(notice); line.Children.Add(resume);
@@ -298,12 +349,7 @@ public sealed partial class SettingsWindow
         MonitorRole.Power => PowerStyle.For(colors).Draw, MonitorRole.Battery => PowerStyle.For(colors).Normal, _ => colors[role]
     };
 
-    private static string RoleName(MonitorRole role) => role switch
-    {
-        MonitorRole.Efficiency => Loc.T("能效核", "Efficiency cores"), MonitorRole.Memory => Loc.T("内存", "Memory"), MonitorRole.Gpu => "GPU",
-        MonitorRole.Download => Loc.T("下载", "Download"), MonitorRole.Upload => Loc.T("上传", "Upload"), MonitorRole.Storage => Loc.T("硬盘", "Drives"),
-        MonitorRole.Power => Loc.T("整机功耗", "System power"), MonitorRole.Battery => Loc.T("本机电池", "Battery"), MonitorRole.Frames => Loc.T("帧率", "Frame rate"), _ => "CPU"
-    };
+    private static string RoleName(MonitorRole role) => MonitorLabels.ForRole(role);
     private static string LevelName(MemoryLevel level) => level == MemoryLevel.Critical ? Loc.T("告警", "Critical") : Loc.T("预警", "Warning");
 
     // Only CPU and the efficiency cores say where they show, as both color the core columns; the others' names say it.
@@ -328,7 +374,19 @@ public sealed partial class SettingsWindow
         void Refresh() { syncing = true; try { foreach (var update in refresh) update(); } finally { syncing = false; } }
         _refreshReadings = Refresh;
         void Edit(Action<DeckSettings> edit) { if (syncing) return; Change(edit); Refresh(); }
-        SectionTitle(Loc.T("收起时", "When collapsed"));
+        SectionTitle(Loc.T("收起时（二级指标）", "When collapsed (secondary items)"), help: () => Loc.T(
+            "默认采用“两行标签”样式，明确显示 CPU / RAM / GPU / ↓ / ↑ / 磁盘读 / 磁盘写；每一行右侧的“显示”开关控制二级指标，拖动可调整顺序。",
+            "Uses two-line explicit labels (CPU / RAM / GPU / ↓ / ↑ / RD / WR) by default. The Show switch at the right of each row toggles each metric; drag rows to reorder."));
+
+        var styleRow = MusicChoice(Loc.T("显示样式", "Display style"), S.UseStackedMonitorLabels,
+            [(true, Loc.T("两行标签（默认）", "Two-line labels")), (false, Loc.T("经典表盘", "Classic dials"))],
+            v =>
+            {
+                Change(s => s.UseStackedMonitorLabels = v);
+                foreach (var deck in _app.Decks) deck.RefreshCompactMonitorStyle();
+            },
+            help: Loc.T("两行标签会清晰标出 CPU、RAM、GPU、↓、↑、磁盘读/写，且宽度不足时自动合并/换行，不截断半个字。",
+                "Two-line labels explicitly name CPU, RAM, GPU, ↓, ↑, RD/WR and auto-pair instead of clipping partial characters."));
 
         var rows = new StackPanel();
         foreach (var reading in S.CompactReadings) rows.Children.Add(ReadingRow(reading.Item, rows, refresh, Edit));
@@ -371,7 +429,7 @@ public sealed partial class SettingsWindow
             "Used by the collapsed readings; on the expanded page only temperatures and the cores of the dot matrix change color, other usage does not."));
         // How the dials and the core columns move to a new reading follows the memory mode (MemoryPlan.Smoothing).
         Refresh();
-        Group(WithFrameAccess(table, () => Reading(S, CompactMonitorItems.Frames).Visible), quick, status);
+        Group(styleRow, WithFrameAccess(table, () => Reading(S, CompactMonitorItems.Frames).Visible), quick, status);
     }
 
     private static Grid ReadingColumns()
@@ -400,15 +458,7 @@ public sealed partial class SettingsWindow
 
     private const double ReadingDot = 10;
 
-    private static string ReadingName(CompactMonitorItems item) => item switch
-    {
-        CompactMonitorItems.Columns => Loc.T("核心柱", "Core columns"), CompactMonitorItems.Memory => Loc.T("内存", "Memory"), CompactMonitorItems.Gpu => "GPU",
-        CompactMonitorItems.Download => Loc.T("下载", "Download"), CompactMonitorItems.Upload => Loc.T("上传", "Upload"),
-        CompactMonitorItems.DownloadTotal => Loc.T("累计下载", "Downloaded"), CompactMonitorItems.UploadTotal => Loc.T("累计上传", "Uploaded"),
-        CompactMonitorItems.Storage => Loc.T("硬盘", "Drives"), CompactMonitorItems.Power => Loc.T("整机功耗", "System power"),
-        CompactMonitorItems.Charge => Loc.T("本机电池", "This PC's battery"), CompactMonitorItems.Frames => Loc.T("帧率", "Frame rate"),
-        CompactMonitorItems.Battery => Loc.T("设备电量", "Device batteries"), _ => "CPU"
-    };
+    private static string ReadingName(CompactMonitorItems item) => MonitorLabels.ForSettingRow(item);
     private static CompactReading Reading(DeckSettings settings, CompactMonitorItems item) => settings.CompactReadings.First(reading => reading.Item == item);
 
     // One row of the readings' table; its switches follow the settings when a preset changes them (refresh).

@@ -58,7 +58,7 @@ public sealed partial class SettingsWindow
         var top = new StackPanel();
         if (!brim)
         {
-            var missing = TextLine(Loc.T("BrimDeck 目录中没有 brim.exe，无法开启。请重新安装 BrimDeck。", "brim.exe is missing from BrimDeck’s folder, so hooks cannot be installed. Reinstall BrimDeck."), 12, _palette.Negative);
+            var missing = TextLine(Loc.T("Windows Island 目录中没有 brim.exe，无法开启。请重新安装 Windows Island。", "brim.exe is missing from Windows Island's folder, so hooks cannot be installed. Reinstall Windows Island."), 12, _palette.Negative);
             missing.TextWrapping = TextWrapping.Wrap;
             top.Children.Add(new Border { Child = missing, Padding = new Thickness(0, 13, 0, 13) });
         }
@@ -91,7 +91,7 @@ public sealed partial class SettingsWindow
             foreach (var target in tools) rows.Add(AgentToolRow(target, states[target.Key], brim, showWslUser));
             if (tools.Count > 0 || looking) continue;
             rows.Add(AgentPlaceLine(noticesOn ? Loc.T("未找到支持的工具", "No supported tool was found")
-                : Loc.T("开启后，BrimDeck 在该发行版中部署 brim，并查找其中的工具。", "Once on, BrimDeck sets brim up in the distribution and looks for the tools in it.")));
+                : Loc.T("开启后，Windows Island 在该发行版中部署 brim，并查找其中的工具。", "Once on, Windows Island sets brim up in the distribution and looks for the tools in it.")));
         }
         Group([.. rows]);
         // An open card hangs over the sections below the table.
@@ -146,7 +146,7 @@ public sealed partial class SettingsWindow
     private Border AgentPlaceLine(string words)
     {
         var text = TextLine(words, 12, TextSecondary); text.TextWrapping = TextWrapping.Wrap;
-        return new Border { Child = text, MinHeight = 44, Padding = new Thickness(0, 13, 0, 13) };
+        return new Border { Child = text, MinHeight = 52, Padding = new Thickness(0, 13, 0, 13) };
     }
 
     // A WSL distribution's title. Its notices off: the tools are not looked for in it (reading it starts it, and without its notices
@@ -406,12 +406,12 @@ public sealed partial class SettingsWindow
         {
             case HookState.Unreadable:
                 return StatusWithCard(harness, Loc.T("无法读取设置", "Settings unreadable"), true, Loc.T("设置文件无法读取", "The settings file cannot be read"),
-                    [Paragraph(Loc.T("BrimDeck 没有修改这个文件。请检查文件内容后重新开启。", "BrimDeck left the file as it is. Check its contents, then install again.")), PathLine(file)]);
+                    [Paragraph(Loc.T("Windows Island 没有修改这个文件。请检查文件内容后重新开启。", "Windows Island left the file as it is. Check its contents, then install again.")), PathLine(file)]);
             case HookState.Outdated:
                 var update = ActionButton(Loc.T("更新 Hooks", "Update the hooks"), () => TurnAgents([target], on: true), primary: true);
                 update.Padding = new Thickness(14, 6, 14, 6); update.HorizontalAlignment = HorizontalAlignment.Left; update.Margin = new Thickness(0, 2, 0, 0);
                 return StatusWithCard(harness, Loc.T("需要更新", "Needs update"), true, Loc.T("Hooks 需要更新", "The hooks need an update"),
-                    [Paragraph(Loc.T("BrimDeck 的位置或 Hooks 的内容已变化，原有的 Hooks 已失效。", "BrimDeck moved or the hooks changed, so the old hooks no longer run.")), update]);
+                    [Paragraph(Loc.T("Windows Island 的位置或 Hooks 的内容已变化，原有的 Hooks 已失效。", "Windows Island moved or the hooks changed, so the old hooks no longer run.")), update]);
             // A distribution whose notices are off says so on its title; its tools have nothing more to say.
             case HookState.Installed when target.NeedsWslNotices(S):
                 return (null, null);

@@ -29,7 +29,7 @@ public sealed class TrayIcon : IDisposable
         var hwnd = new WindowInteropHelper(owner).Handle;
         _source = HwndSource.FromHwnd(hwnd); _source.AddHook(Hook);
         _data = new NOTIFYICONDATA { Size = Marshal.SizeOf<NOTIFYICONDATA>(), Window = hwnd, Id = 1, Flags = 1 | 2 | 4, CallbackMessage = Callback,
-            Icon = LoadTrayIcon(out _ownsIcon), Tip = "BrimDeck", Info = "", InfoTitle = "" };
+            Icon = LoadTrayIcon(out _ownsIcon), Tip = "Windows Island", Info = "", InfoTitle = "" };
         _retry.Tick += (_, _) => Add();
         Add();
     }
@@ -153,7 +153,7 @@ public sealed class TrayIcon : IDisposable
         }
         var open = new MenuItem { Header = Loc.T("设置", "Settings") }; open.Click += (_, _) => settings(); menu.Items.Add(open);
         menu.Items.Add(new Separator());
-        var quit = new MenuItem { Header = Loc.T("退出", "Exit") }; quit.Click += (_, _) => exit(); menu.Items.Add(quit);
+        var quit = new MenuItem { Header = Loc.T("退出 Windows Island", "Exit Windows Island") }; quit.Click += (_, _) => exit(); menu.Items.Add(quit);
         return menu;
     }
     public void Dispose() { _disposed = true; _retry.Stop(); Shell_NotifyIcon(2, ref _data); _source.RemoveHook(Hook); if (_ownsIcon) DestroyIcon(_data.Icon); }

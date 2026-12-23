@@ -67,6 +67,7 @@ public static class Profiles
         nameof(DeckSettings.Page7Hotkey), nameof(DeckSettings.Page8Hotkey), nameof(DeckSettings.Page9Hotkey), nameof(DeckSettings.Page10Hotkey),
         nameof(DeckSettings.RefreshHotkey), nameof(DeckSettings.CycleStyleHotkey), nameof(DeckSettings.LineStyleHotkey), nameof(DeckSettings.NextProfileHotkey), nameof(DeckSettings.HoldClickThroughHotkey), nameof(DeckSettings.ReleaseMemoryHotkey),
         nameof(DeckSettings.ClickThrough), nameof(DeckSettings.ClickThroughByRule), nameof(DeckSettings.ClickThroughPanel), nameof(DeckSettings.ClickThroughKeyboard),
+        nameof(DeckSettings.DefaultHotkeysApplied), nameof(DeckSettings.HoverExpandDefaultsApplied), nameof(DeckSettings.MouseWheelDefaultApplied), nameof(DeckSettings.StackedMonitorLabelsDefaultApplied),
         nameof(DeckSettings.NeteaseAutoFullControl), nameof(DeckSettings.NeteaseFullControl),
         nameof(DeckSettings.KugouFullControl), nameof(DeckSettings.AppleMusicFullControl), nameof(DeckSettings.CloudyFullControl), nameof(DeckSettings.IgnoredMediaApps),
         nameof(DeckSettings.Display), nameof(DeckSettings.DisplayMonitors),
@@ -84,6 +85,7 @@ public static class Profiles
         nameof(DeckSettings.NoticeHistory), nameof(DeckSettings.NoticeHistoryHours), nameof(DeckSettings.NoticeHotkey),
         nameof(DeckSettings.NoticeApps), nameof(DeckSettings.NoticeAppsListed), nameof(DeckSettings.NoticeClockUnlisted), nameof(DeckSettings.AgentHarnessesFound), nameof(DeckSettings.AgentWslFound), nameof(DeckSettings.AgentApprovalsHeld), nameof(DeckSettings.AgentQuestionsHeld), nameof(DeckSettings.AgentHarnessesSeen), nameof(DeckSettings.AgentStyles), nameof(DeckSettings.AgentStyleOf), nameof(DeckSettings.MailAccounts),
         nameof(DeckSettings.AgendaStripMode), nameof(DeckSettings.AgendaStripEvents), nameof(DeckSettings.AgendaStripTodos), nameof(DeckSettings.AgendaStripNote), nameof(DeckSettings.AgendaStripEventForm), nameof(DeckSettings.AgendaStripTodoForm),
+        nameof(DeckSettings.AgendaAddAtTop),
         nameof(DeckSettings.AgendaWeekStart), nameof(DeckSettings.AgendaEventMinutes), nameof(DeckSettings.AgendaRemindTimed), nameof(DeckSettings.AgendaRemindAllDay), nameof(DeckSettings.AgendaSnoozeMinutes),
         nameof(DeckSettings.AgendaLeftTodos), nameof(DeckSettings.AgendaDoneTodos), nameof(DeckSettings.AgendaFromNotices), nameof(DeckSettings.AgendaRemindOthers)
     };

@@ -14,7 +14,7 @@ namespace BrimDeck;
 // drawn without the file or the PC it describes.
 public sealed partial class SettingsWindow
 {
-    private static string BackupFilter => Loc.T("BrimDeck 配置 (*.brimbackup)|*.brimbackup", "BrimDeck settings (*.brimbackup)|*.brimbackup");
+    private static string BackupFilter => Loc.T("Windows Island 配置 (*.brimbackup)|*.brimbackup", "Windows Island settings (*.brimbackup)|*.brimbackup");
 
     private void BackupSettings()
     {
@@ -152,8 +152,8 @@ public sealed partial class SettingsWindow
         var manifest = package.Manifest;
         string time = manifest.Exported.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         string origin = manifest.BeforeImport ? Loc.T($"导入前自动备份 · {time}", $"Saved automatically before an import · {time}")
-            : manifest.Computer.Length > 0 ? Loc.T($"{manifest.Computer} 导出 · {time} · BrimDeck {manifest.Version}", $"Exported on {manifest.Computer} · {time} · BrimDeck {manifest.Version}")
-            : Loc.T($"导出于 {time} · BrimDeck {manifest.Version}", $"Exported {time} · BrimDeck {manifest.Version}");
+            : manifest.Computer.Length > 0 ? Loc.T($"{manifest.Computer} 导出 · {time} · Windows Island {manifest.Version}", $"Exported on {manifest.Computer} · {time} · Windows Island {manifest.Version}")
+            : Loc.T($"导出于 {time} · Windows Island {manifest.Version}", $"Exported {time} · Windows Island {manifest.Version}");
         var from = TextLine(origin, 11.5, TextTertiary); from.Margin = new Thickness(0, 3, 0, 0); from.TextTrimming = TextTrimming.CharacterEllipsis;
         root.Children.Add(from);
 
@@ -280,9 +280,9 @@ public sealed partial class SettingsWindow
     private static string BackupProblemText(Exception problem) => problem switch
     {
         BackupException { Problem: BackupProblem.Newer } newer => Loc.T(
-            $"这个文件由 BrimDeck {newer.Version} 导出，比这台电脑上的 {ApplicationVersion.Parse(ApplicationVersion.Current).ToString(3)} 新。请先把 BrimDeck 更新到 {newer.Version} 或更高版本，再导入。",
-            $"This file was exported by BrimDeck {newer.Version}, newer than {ApplicationVersion.Parse(ApplicationVersion.Current).ToString(3)} on this PC. Update BrimDeck to {newer.Version} or later, then import it."),
-        BackupException => Loc.T("这个文件不是 BrimDeck 的配置文件，或者已经损坏。", "This is not a BrimDeck settings file, or it is damaged."),
+            $"这个文件由 Windows Island {newer.Version} 导出，比这台电脑上的 {ApplicationVersion.Parse(ApplicationVersion.Current).ToString(3)} 新。请先把 Windows Island 更新到 {newer.Version} 或更高版本，再导入。",
+            $"This file was exported by Windows Island {newer.Version}, newer than {ApplicationVersion.Parse(ApplicationVersion.Current).ToString(3)} on this PC. Update Windows Island to {newer.Version} or later, then import it."),
+        BackupException => Loc.T("这个文件不是 Windows Island 的配置文件，或者已经损坏。", "This is not a Windows Island settings file, or it is damaged."),
         _ => Loc.T("无法读取这个文件。请确认它没有被其他程序占用，再试一次。", "The file could not be read. Make sure no other program is using it, then try again.")
     };
 

@@ -47,6 +47,9 @@ public partial class MainWindow
 
     internal void OpenModelDetails(ProviderId provider, int days)
     {
+        // Pane's token statistics come from its own ledger with cost+tokens per model, not BrimDeck's per-token records, so its
+        // detail link opens the Pane page on the Token statistics tab instead of the model table.
+        if (provider == ProviderId.Pane) { OpenPaneView(PaneTab.Tokens, days); return; }
         if (!IsUsagePage && Settings.UsagePage) SelectPage(DeckPage.Usage, remember: false);
         _modelApps.Clear(); _modelApps.Add(provider);
         _knownModelApps.Clear(); _knownModelApps.UnionWith(Settings.StatisticsProviders);

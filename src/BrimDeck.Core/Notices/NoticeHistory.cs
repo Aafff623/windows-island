@@ -254,11 +254,11 @@ public sealed class NoticeHistory(string directory, INoticeProtector protector)
     {
         NoticeHistoryState.Unreadable => Loc.T("已保存的通知无法读取，可以清空后重新开始。", "The saved notices could not be read. Clear them to start again."),
         NoticeHistoryState.Unavailable => Loc.T("暂时无法访问保存的通知（文件被占用，或文件夹所在的盘、网络位置不可用），稍后会自动重试；在此之前不会写入。",
-            "The saved notices cannot be reached right now (the file is in use, or the folder's drive or network location is not available). BrimDeck tries again later and writes nothing until then."),
-        NoticeHistoryState.Denied => Loc.T("当前账户没有读取已保存通知的权限（可能是以管理员身份运行的 BrimDeck 创建的）。可以重试，或清空后重新开始。",
-            "This account may not read the saved notices (BrimDeck running as administrator may have made the file). Try again, or clear them to start again."),
-        NoticeHistoryState.Refused => Loc.T("该文件夹或其中的通知文件是链接，或文件夹属于其他账户，BrimDeck 不会在其中读写。请选择自己的文件夹。",
-            "This folder, or the notices file in it, is a link, or the folder belongs to another account, so BrimDeck neither reads nor writes there. Choose a folder of your own."),
+            "The saved notices cannot be reached right now (the file is in use, or the folder's drive or network location is not available). Windows Island tries again later and writes nothing until then."),
+        NoticeHistoryState.Denied => Loc.T("当前账户没有读取已保存通知的权限（可能是以管理员身份运行的 Windows Island 创建的）。可以重试，或清空后重新开始。",
+            "This account may not read the saved notices (Windows Island running as administrator may have made the file). Try again, or clear them to start again."),
+        NoticeHistoryState.Refused => Loc.T("该文件夹或其中的通知文件是链接，或文件夹属于其他账户，Windows Island 不会在其中读写。请选择自己的文件夹。",
+            "This folder, or the notices file in it, is a link, or the folder belongs to another account, so Windows Island neither reads nor writes there. Choose a folder of your own."),
         _ => ""
     };
 }

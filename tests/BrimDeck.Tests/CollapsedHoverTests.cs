@@ -23,9 +23,9 @@ internal static class CollapsedHoverTests
         DipRect Default(CompactStyle style, DipRect work) { var shape = CollapsedGeometry.Resolve(new DeckSettings(), style, monitor, work); return CollapsedHover.Zone(shape.Style, shape.Surface, work.Y); }
         check("Default shapes sense expected boxes and below a top taskbar the capsule bridges to the work area while notch stays at y=0",
             Default(CompactStyle.Notch, bottomTaskbar) == new DipRect(841, 0, 238, 32)
-            && Default(CompactStyle.Capsule, bottomTaskbar) == new DipRect(862, 0, 196, 37)
+            && Default(CompactStyle.Capsule, bottomTaskbar) == new DipRect(645, 0, 630, 37)
             && Default(CompactStyle.Line, bottomTaskbar) == new DipRect(924, 0, 72, 10)
-            && Default(CompactStyle.Capsule, topTaskbar) == new DipRect(862, 48, 196, 37) && Default(CompactStyle.Notch, topTaskbar).Y == 0);
+            && Default(CompactStyle.Capsule, topTaskbar) == new DipRect(645, 48, 630, 37) && Default(CompactStyle.Notch, topTaskbar).Y == 0);
 
         check("Capsule bridge threshold is measured from work area top; lowered capsules sense only themselves",
             CollapsedHover.HasBridge(CompactStyle.Capsule, new DipRect(0, 58, 196, 32), 48)

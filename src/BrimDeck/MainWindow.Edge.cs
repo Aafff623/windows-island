@@ -50,9 +50,10 @@ public partial class MainWindow
         // On the top and bottom edges the open page follows the island's width (InitializeScale). On a side edge it keeps the page's
         // size (SetExpanded), centred along the edge, so the header and the page stay together while the island changes its length.
         // It hangs from the edge, so it is anchored there and is not scaled as the panel opens or closes (it only fades).
-        if (_frame.Across) BindingOperations.ClearBinding(ExpandedContent, WidthProperty);
-        else if (BindingOperations.GetBindingExpression(ExpandedContent, WidthProperty) is null)
-            ExpandedContent.SetBinding(WidthProperty, new Binding(nameof(ActualWidth)) { Source = Island, Converter = _unscaled });
+        // Keep ExpandedContent pinned to its target unscaled width across all edges so island animations never re-layout
+        // the active page on every frame.
+        BindingOperations.ClearBinding(ExpandedContent, WidthProperty);
+        UpdateExpandedContentWidth();
         (ExpandedContent.HorizontalAlignment, ExpandedContent.VerticalAlignment) = edge switch
         {
             ScreenEdge.Bottom => (HorizontalAlignment.Center, VerticalAlignment.Bottom),

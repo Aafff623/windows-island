@@ -16,8 +16,15 @@ public partial class MainWindow
 
     private void InitializeScale()
     {
-        // The content is as wide as the island before the scale, so drawn at the scale it fills the island as the island moves.
-        ExpandedContent.SetBinding(WidthProperty, new Binding(nameof(ActualWidth)) { Source = Island, Converter = _unscaled });
+        // ExpandedContent keeps its target unscaled _pageWidth during expand/collapse/reshape instead of binding to
+        // Island.ActualWidth, preventing full-page Measure/Arrange passes on every animation frame.
+        UpdateExpandedContentWidth();
+    }
+
+    private void UpdateExpandedContentWidth()
+    {
+        if (_pageWidth > 0 && double.IsFinite(_pageWidth) && ExpandedContent.Width != _pageWidth)
+            ExpandedContent.Width = _pageWidth;
     }
 
     // Takes the scale from the settings; ApplySettings calls it before it sizes the window.
@@ -27,8 +34,7 @@ public partial class MainWindow
         if (scale == _scale) return;
         _scale = scale; _unscaled.Scale = scale;
         UI.Scale(ExpandedContent, scale);
-        // On a side edge the width is set by SetExpanded instead (MainWindow.Edge.cs).
-        BindingOperations.GetBindingExpression(ExpandedContent, WidthProperty)?.UpdateTarget();
+        UpdateExpandedContentWidth();
     }
 
     internal double Scale => _scale;

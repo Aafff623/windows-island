@@ -242,7 +242,7 @@ public sealed partial record Lyrics(IReadOnlyList<LyricLine> Lines, bool Synced,
         var result = new List<LyricLine>();
         double offset = 0;
         var offsetMatch = OffsetRegex().Match(lrc ?? "");
-        if (offsetMatch.Success && double.TryParse(offsetMatch.Groups[1].Value, CultureInfo.InvariantCulture, out var ms)) offset = ms / 1000;
+        if (offsetMatch.Success && double.TryParse(offsetMatch.Groups[1].Value, CultureInfo.InvariantCulture, out var ms)) offset = Math.Clamp(ms / 1000, -5.0, 5.0);
         foreach (var row in (lrc ?? "").Split('\n'))
         {
             if (ParseCredit(row, offset) is { } credit) { result.Add(credit); continue; }
@@ -358,7 +358,7 @@ public sealed partial record Lyrics(IReadOnlyList<LyricLine> Lines, bool Synced,
         if (string.IsNullOrWhiteSpace(yrc)) return new([], true, source, instrumental);
         double offset = 0;
         var offsetMatch = OffsetRegex().Match(yrc);
-        if (offsetMatch.Success && double.TryParse(offsetMatch.Groups[1].Value, CultureInfo.InvariantCulture, out var ms)) offset = ms / 1000;
+        if (offsetMatch.Success && double.TryParse(offsetMatch.Groups[1].Value, CultureInfo.InvariantCulture, out var ms)) offset = Math.Clamp(ms / 1000, -5.0, 5.0);
         static bool Milliseconds(string value, out double seconds)
         {
             seconds = 0;
@@ -471,6 +471,9 @@ public sealed partial class LyricsService : IDisposable
     // The requests of the lookup under way (FindAsync holds _gate) that got an answer, and those that got none (Offline). The
     // providers are asked at once (FindAll), so they are counted with Interlocked.
     private int _answered, _unanswered;
+    // G10: Active-track generation guard preventing stale slow lyric replies from writing over a newer song.
+    private long _lookupGeneration;
+    public long ActiveLookupGeneration => Interlocked.Read(ref _lookupGeneration);
     // A lyric reply is a few kilobytes; a larger one is given up rather than read into memory.
     public const int MaxResponseBytes = 2 * 1024 * 1024;
     private const int MaxRedirects = 2;
@@ -492,6 +495,7 @@ public sealed partial class LyricsService : IDisposable
     public async Task<Lyrics> FindAsync(MediaTrack track, bool enabled, CancellationToken token)
     {
         if (!enabled) return Lyrics.Empty;
+        Interlocked.Increment(ref _lookupGeneration);
         // An exact NetEase ID also works while the player is still filling in the metadata used for searching.
         bool canSearch = !string.IsNullOrWhiteSpace(track.Title) && (!string.IsNullOrWhiteSpace(track.Artist) || track.Duration > TimeSpan.Zero);
         if (!canSearch && NeteaseSongId(track.SongId) == 0) return Lyrics.Empty;
@@ -589,32 +593,26 @@ public sealed partial class LyricsService : IDisposable
         }
         if (asked.Count == 0) return (Lyrics.Empty, false);
         static bool Taken(Lyrics lyrics, bool own) => Timed(lyrics) || own && lyrics.QqPreview;
-        // The untimed lyrics of those that have answered, the player's own first.
-        Lyrics Untimed() => asked.Where(task => task.IsCompleted).Select(task => task.Result).FirstOrDefault(lyrics => lyrics.Lines.Count > 0) ?? Lyrics.Empty;
-        var limit = Task.Delay(LookupLimit, stop.Token);
-        Task? patience = null;
-        try
+        // G10: Tiered hedged lookup using LyricHedger (40ms stagger, max 4 in flight, strict priority cancellation).
+        // Retains BrimDeck's exact untimed fallback and Offline/Expired semantics.
+        var tiers = asked.Select((task, idx) => new Func<CancellationToken, Task<Lyrics?>>(async ct =>
         {
-            while (true)
-            {
-                token.ThrowIfCancellationRequested();
-                int found = -1;
-                bool earlierPending = false;
-                for (int i = 0; i < asked.Count && found < 0; i++)
-                {
-                    if (!asked[i].IsCompleted) earlierPending = true;
-                    else if (Taken(asked[i].Result, asked[i] == preferred)) found = i;
-                }
-                if (found >= 0 && (!earlierPending || patience?.IsCompleted == true || limit.IsCompleted)) return (asked[found].Result, false);
-                var pending = asked.Where(task => !task.IsCompleted).ToList<Task>();
-                if (pending.Count == 0) return (Untimed(), false);
-                if (limit.IsCompleted) return (Untimed(), true);
-                if (found >= 0) pending.Add(patience ??= Task.Delay(PreferredWait, stop.Token));
-                pending.Add(limit);
-                await Task.WhenAny(pending);
-            }
+            ct.ThrowIfCancellationRequested();
+            var result = await task.ConfigureAwait(false);
+            return Taken(result, asked[idx] == preferred) ? result : null;
+        })).ToList();
+        using var hedgeLimit = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
+        hedgeLimit.CancelAfter(LookupLimit);
+        var hedged = await LyricHedger.RunHedgedTiersAsync(tiers, hedgeLimit.Token, maxInFlight: LyricHedger.DefaultMaxInFlight, hedgeDelay: LyricHedger.DefaultHedgeDelay);
+        if (hedged is not null)
+        {
+            stop.Cancel();
+            return (hedged, false);
         }
-        finally { stop.Cancel(); }
+        bool expired = hedgeLimit.IsCancellationRequested && !token.IsCancellationRequested;
+        // Fallback to any completed untimed lyrics (the player's own first).
+        var untimed = asked.Where(task => task.IsCompletedSuccessfully).Select(task => task.Result).FirstOrDefault(lyrics => lyrics.Lines.Count > 0) ?? Lyrics.Empty;
+        return (untimed, expired);
     }
     private void Remember(string cacheKey, Lyrics lyrics)
     {

@@ -1,7 +1,8 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using System.Windows.Media;
 using BrimDeck.Core;
 
@@ -29,6 +30,17 @@ internal abstract class ControlDialog : Window
         Native.SettingsChrome.Apply(this); ResizeMode = ResizeMode.NoResize;
         SourceInitialized += (_, _) => Native.SettingsChrome.SetTheme(this, Palette.Dark);
         KeyboardNavigation.SetTabNavigation(Body, KeyboardNavigationMode.Cycle);
+        // Same keyboard contract as the settings dialogs: Esc closes, Tab stays inside, focus returns to the owner when the dialog ends.
+        var returnFocus = Keyboard.FocusedElement as IInputElement;
+        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Close(); } };
+        Closed += (_, _) =>
+        {
+            if (Owner is Window owner && owner.IsVisible)
+            {
+                owner.Activate();
+                if (returnFocus is not null) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => { if (owner.IsActive && !owner.IsKeyboardFocusWithin) returnFocus.Focus(); });
+            }
+        };
         Body.Children.Add(Text(Title, 20, Palette.Primary, true, 28));
     }
 

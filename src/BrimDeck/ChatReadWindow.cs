@@ -31,7 +31,7 @@ internal sealed class ChatReadWindow : ControlDialog
         window.Add(Loc.T("开启后，岛上会显示微信消息的会话名和内容，可以在通知页回复。",
             "When on, the island shows WeChat messages with the chat's name, and you can reply on the notices page."), 10);
         window.Add(Loc.T("•  会修改运行中微信的一处内存数据，不修改微信的文件", "•  One value in WeChat's memory is changed, not its files"), 10, color: window.Palette.Primary);
-        window.Add(Loc.T("•  改回“任务栏闪烁”或退出 BrimDeck 时恢复原样", "•  Going back to Taskbar flash or exiting BrimDeck puts it back"), 4, color: window.Palette.Primary);
+        window.Add(Loc.T("•  改回“任务栏闪烁”或退出 Windows Island 时恢复原样", "•  Going back to Taskbar flash or exiting Windows Island puts it back"), 4, color: window.Palette.Primary);
         var notice = window.AddNotice(Loc.T("开启前请了解", "Before turning it on"), warning: true);
         window.Add(Loc.T("可能使微信不稳定，更新后可能失效。",
             "It may make WeChat unstable or stop working after a WeChat update."), 6, into: notice);

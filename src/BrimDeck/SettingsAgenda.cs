@@ -22,14 +22,19 @@ public sealed partial class SettingsWindow
     internal const int AgendaSettingsPage = 23;
     // What the last export or import did, shown under the row's title until another page is opened. Problem: it failed.
     private (string Text, bool Problem)? _agendaResult;
+    private static readonly QuickReminderParser QuickReminderEngine = new();
+    private string _quickReminderDraftText = "";
+    private QuickReminderPreview? _quickReminderPreview;
+    private string _quickReminderStatus = "";
 
     private void AgendaSettings()
     {
         var intro = TextLine(Loc.T("计划页中的月历、日程、待办和每天的便签，以及收起时显示其中的哪一种。计划页的开关和面板大小在“展开外观”中设置。",
             "The planner page's month, events, to-dos and daily notes, and which of them shows on the collapsed island. Whether the planner page shows and its size are set under Expanded view."), 12.5, TextSecondary);
-        intro.TextWrapping = TextWrapping.Wrap; intro.Margin = new Thickness(0, 0, 0, 24);
+        intro.TextWrapping = TextWrapping.Wrap; intro.Margin = new Thickness(0, 0, 0, 14);
         _content.Children.Add(intro);
 
+        QuickReminderSection();
         AgendaStripSection();
 
         SectionTitle(Loc.T("月历", "Month"));
@@ -39,7 +44,12 @@ public sealed partial class SettingsWindow
 
         SectionTitle(Loc.T("日程", "Events"));
         var lengths = AgendaCalendar.EventLengths;
-        Group(Row(Loc.T("新日程的默认时长", "A new event lasts"), ProfileCombo(Loc.T("新日程的默认时长", "A new event lasts"), [.. lengths.Select(AgendaText.Length)],
+        Group(MusicChoice(Loc.T("添加按钮位置", "Add controls"), S.AgendaAddAtTop,
+                [(false, Loc.T("列表下方", "Below the list")), (true, Loc.T("列表上方", "Above the list"))],
+                value => Change(s => s.AgendaAddAtTop = value), width: 260,
+                help: Loc.T("“添加日程”和“添加待办”的输入栏放在列表上方或下方；两种视图一起移动。",
+                    "Places the Add event bar and the Add to-do field above or below the list; both views move together.")),
+            Row(Loc.T("新日程的默认时长", "A new event lasts"), ProfileCombo(Loc.T("新日程的默认时长", "A new event lasts"), [.. lengths.Select(AgendaText.Length)],
             Math.Max(0, lengths.ToList().IndexOf(S.AgendaEventMinutes)), index => Change(s => s.AgendaEventMinutes = lengths[index]), 150)));
 
         SectionTitle(Loc.T("提醒", "Reminders"));
@@ -50,8 +60,8 @@ public sealed partial class SettingsWindow
                     Math.Max(0, AgendaReminders.SnoozeChoices.ToList().IndexOf(S.AgendaSnoozeMinutes)), index => Change(s => s.AgendaSnoozeMinutes = AgendaReminders.SnoozeChoices[index]), 150),
                 help: () => Loc.T("岛上“稍后提醒”按钮使用的时长。", "How long the island's \"Remind later\" button puts a reminder off.")),
             Toggle(Loc.T("提醒其他日历的日程", "Remind of other calendars' events"), S.AgendaRemindOthers, value => Change(s => s.AgendaRemindOthers = value),
-                help: Loc.T("同步工具放进计划文件夹的其他日历中的日程也发出提醒。关闭时只提醒在 BrimDeck 中添加的日程。",
-                    "Events of the other calendars a sync tool keeps in the planner's folder remind too. Off, only events added in BrimDeck remind.")));
+                help: Loc.T("同步工具放进计划文件夹的其他日历中的日程也发出提醒。关闭时只提醒在 Windows Island 中添加的日程。",
+                    "Events of the other calendars a sync tool keeps in the planner's folder remind too. Off, only events added in Windows Island remind.")));
 
         SectionTitle(Loc.T("待办", "To-dos"));
         Group(MusicChoice(Loc.T("以前未完成的待办", "Unfinished to-dos of earlier days"), S.AgendaLeftTodos,
@@ -68,6 +78,138 @@ public sealed partial class SettingsWindow
                 "A notice whose time is recognized offers an \"Add to events\" button; nothing is added until it is clicked. Off, no times are looked for, and an event can still be filled in by hand and added.")));
 
         AgendaDataSection();
+    }
+
+    // G09: Two-phase Chinese natural-language quick reminder (120s expiring previewToken + idempotent clientRequestId commit).
+    private void QuickReminderSection()
+    {
+        SectionTitle(Loc.T("快速提醒", "Quick reminder"),
+            help: () => Loc.T("支持“30分钟后关火”“2小时后开会”“今天 18:30 买菜”“明天 09:00 晨会”“2026-12-31 23:59 跨年”。先解析预览（120 秒有效），确认后才写入日程。",
+                "Supports Chinese natural-language expressions with a 120-second preview token and idempotent commit before adding to the planner."));
+
+        var inputBox = new TextBox
+        {
+            Text = _quickReminderDraftText,
+            Width = 260,
+            Height = 32,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Padding = new Thickness(10, 0, 10, 0),
+            Background = UI.Brush(_palette.Input),
+            Foreground = UI.Brush(TextPrimary),
+            BorderBrush = UI.Brush(_palette.InputBorder),
+            BorderThickness = new Thickness(1),
+            CaretBrush = UI.Brush(_palette.Accent),
+            FontSize = UiPrefs.CaptionSize,
+        };
+        AutomationProperties.SetName(inputBox, Loc.T("快速提醒输入框", "Quick reminder input"));
+        inputBox.TextChanged += (_, _) => _quickReminderDraftText = inputBox.Text;
+
+        var previewHost = new Border
+        {
+            CornerRadius = new CornerRadius(8),
+            Background = UI.Brush(_palette.AccentSoft),
+            BorderBrush = UI.Brush(_palette.AccentFill),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(12, 8, 12, 8),
+            Margin = new Thickness(0, 8, 0, 6),
+            Visibility = Visibility.Collapsed,
+        };
+        var previewLabel = TextLine("", UiPrefs.CaptionSize, TextPrimary);
+        previewLabel.VerticalAlignment = VerticalAlignment.Center;
+        previewLabel.TextWrapping = TextWrapping.Wrap;
+
+        var statusLabel = TextLine(_quickReminderStatus, UiPrefs.CaptionSize, TextSecondary);
+        statusLabel.Margin = new Thickness(0, 4, 0, 2);
+        statusLabel.Visibility = string.IsNullOrEmpty(_quickReminderStatus) ? Visibility.Collapsed : Visibility.Visible;
+
+        var commitBtn = ActionButton(Loc.T("确认添加", "Confirm & add"), () =>
+        {
+            if (_quickReminderPreview is null) return;
+            var res = QuickReminderEngine.Commit(_quickReminderPreview.PreviewToken, Guid.NewGuid().ToString("N"), DateTime.Now);
+            if (res.Ok)
+            {
+                if (!res.Duplicate)
+                {
+                    _app.Agenda.Book.AddEvent(res.Title, res.RemindAt, res.RemindAt.AddMinutes(15), false, DateTime.Now);
+                }
+                _quickReminderPreview = null;
+                _quickReminderDraftText = "";
+                inputBox.Text = "";
+                previewHost.Visibility = Visibility.Collapsed;
+                _quickReminderStatus = Loc.T($"已添加提醒：{res.RemindAt:yyyy-MM-dd HH:mm} · {res.Title}", $"Added: {res.RemindAt:yyyy-MM-dd HH:mm} · {res.Title}");
+                statusLabel.Text = _quickReminderStatus;
+                statusLabel.Foreground = UI.Brush(_palette.Positive);
+                statusLabel.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                _quickReminderStatus = res.Message;
+                statusLabel.Text = res.Message;
+                statusLabel.Foreground = UI.Brush(_palette.Negative);
+                statusLabel.Visibility = Visibility.Visible;
+            }
+        });
+        commitBtn.Style = (Style)FindResource("SettingsPrimaryButton");
+        commitBtn.Padding = new Thickness(12, 5, 12, 5);
+        commitBtn.Margin = new Thickness(10, 0, 0, 0);
+
+        var previewGrid = new Grid();
+        previewGrid.ColumnDefinitions.Add(new ColumnDefinition());
+        previewGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        previewGrid.Children.Add(previewLabel);
+        Grid.SetColumn(commitBtn, 1);
+        previewGrid.Children.Add(commitBtn);
+        previewHost.Child = previewGrid;
+
+        void ShowCurrentPreview()
+        {
+            if (_quickReminderPreview is { } p)
+            {
+                previewLabel.Text = Loc.T($"预览：{p.RemindAt:yyyy-MM-dd HH:mm} · {p.Title}（120 秒内有效）",
+                    $"Preview: {p.RemindAt:yyyy-MM-dd HH:mm} · {p.Title} (valid 120s)");
+                previewHost.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                previewHost.Visibility = Visibility.Collapsed;
+            }
+        }
+        ShowCurrentPreview();
+
+        var parseBtn = ActionButton(Loc.T("解析预览", "Parse preview"), () =>
+        {
+            var result = QuickReminderEngine.Parse(inputBox.Text, DateTime.Now);
+            if (result.Ok && result.Preview is { } preview)
+            {
+                _quickReminderPreview = preview;
+                _quickReminderStatus = "";
+                statusLabel.Visibility = Visibility.Collapsed;
+                ShowCurrentPreview();
+            }
+            else
+            {
+                _quickReminderPreview = null;
+                previewHost.Visibility = Visibility.Collapsed;
+                _quickReminderStatus = result.ErrorMessage;
+                statusLabel.Text = result.ErrorMessage;
+                statusLabel.Foreground = UI.Brush(_palette.Negative);
+                statusLabel.Visibility = Visibility.Visible;
+            }
+        });
+        parseBtn.Style = (Style)FindResource("SettingsOutlineButton");
+        parseBtn.Padding = new Thickness(11, 5, 11, 5);
+        parseBtn.Margin = new Thickness(8, 0, 0, 0);
+
+        var inputBar = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        inputBar.Children.Add(inputBox);
+        inputBar.Children.Add(parseBtn);
+
+        var contentStack = new StackPanel();
+        contentStack.Children.Add(Row(Loc.T("自然语言输入", "Natural language"), inputBar,
+            TextLine(Loc.T("例如：30分钟后关火 / 明天 09:00 晨会", "e.g. 30分钟后关火 / 明天 09:00 晨会"), UiPrefs.CaptionSize, TextTertiary)));
+        contentStack.Children.Add(previewHost);
+        contentStack.Children.Add(statusLabel);
+        Group(contentStack);
     }
 
     // The collapsed planner part: one kind at a time or all, and which kinds, each in its form. A kind's form is turned off while

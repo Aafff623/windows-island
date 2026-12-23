@@ -78,14 +78,15 @@ internal sealed partial class WeatherView
             Grid.SetColumn(above, 2); words.Children.Add(above);
         }
         row.Children.Add(words);
-        if (key.Length > 0 && state.TrySnapshot(key, out var cached) && cached.Temperature is { } temperature && DateTimeOffset.Now - cached.FetchedAt < TimeSpan.FromHours(2))
+        if (key.Length > 0 && state.TrySnapshot(key, out var cached) && cached.Temperature is { } temperature && DateTimeOffset.Now - cached.FetchedAt < TimeSpan.FromHours(24))
         {
+            bool stale = DateTimeOffset.Now - cached.FetchedAt >= TimeSpan.FromHours(2);
             if (cached.WeatherCode is { } code)
             {
-                var icon = new WeatherIcon(WeatherIcons.For(code, cached.IsDay), Inks, 16) { Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                var icon = new WeatherIcon(WeatherIcons.For(code, cached.IsDay), Inks, 16) { Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Opacity = stale ? 0.55 : 1.0 };
                 Grid.SetColumn(icon, 2); row.Children.Add(icon);
             }
-            var figure = Text(Degree(temperature), 12.5, Look.Primary);
+            var figure = Text(Degree(temperature), 12.5, stale ? Look.Secondary : Look.Primary);
             figure.MinWidth = 28; figure.Text.TextAlignment = TextAlignment.Right; figure.Margin = new Thickness(6, 0, 0, 0);
             Grid.SetColumn(figure, 3); row.Children.Add(figure);
         }

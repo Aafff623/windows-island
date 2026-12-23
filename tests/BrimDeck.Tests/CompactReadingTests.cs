@@ -39,10 +39,10 @@ internal static class CompactReadingTests
         var empty = Read("""{"AppVersion":"0.1.0","CompactMonitor":2,"CompactMonitorItems":0}""");
         var unknownMode = Read("""{"AppVersion":"0.1.0","CompactMonitor":9}""");
         var defaults = new DeckSettings(); defaults.Normalize();
-        check("Compact readings: empty Custom falls back to CPU, unknown mode to old Full, and defaults show All with ring figures",
+        check("Compact readings: empty Custom falls back to CPU, unknown mode to old Full, and defaults show the tuned readings with ring figures",
             CompactMonitor.Visible(empty.CompactReadings) == Cpu && empty.CompactMonitorItems == Cpu
             && CompactMonitor.Visible(unknownMode.CompactReadings) == All
-            && CompactMonitor.Visible(defaults.CompactReadings) == All && CompactMonitor.Values(defaults.CompactReadings) == CompactMonitor.Rings
+            && CompactMonitor.Visible(defaults.CompactReadings) == (Cpu | Memory | Gpu | Download | Upload) && CompactMonitor.Values(defaults.CompactReadings) == CompactMonitor.Rings
             && Same(defaults.CompactReadings, [.. CompactMonitor.Order]));
 
         var odd = Read("""{"AppVersion":"0.1.0","CompactMonitor":0,"CompactReadings":[{"Item":65536,"Visible":true},null,{"Item":16,"Visible":true,"ShowValue":false,"Color":"#12ab3c"},{"Item":2,"Visible":false,"Color":"red"},{"Item":16,"Visible":false}]}""");
@@ -215,11 +215,15 @@ internal static class CompactReadingTests
     {
         CompactPart[] standard = [CompactPart.Rings, CompactPart.Music, CompactPart.Monitor, CompactPart.Transfer, CompactPart.Devices, CompactPart.Notices, CompactPart.Agenda, CompactPart.Weather, CompactPart.Equalizer, CompactPart.Clock];
         var fresh = new DeckSettings();
-        check("Compact parts: default order and default visibility for notch and capsule",
+        check("Compact parts: default order and tuned visibilities for notch and capsule",
             fresh.NotchOrder.SequenceEqual(standard) && fresh.CapsuleOrder.SequenceEqual(standard) && CompactParts.Default.SequenceEqual(standard)
-            && new[] { CompactStyle.Notch, CompactStyle.Capsule }.All(style => (fresh.NotchSummary, fresh.CapsuleSummary, fresh.NotchMusic, fresh.CapsuleMusic) == (true, true, true, true)
-                && fresh.ShowsWeather(style) && fresh.ShowsEqualizer(style) && fresh.ShowsClock(style) && !fresh.ShowsMonitor(style) && !fresh.ShowsDevices(style)
-                && (style == CompactStyle.Notch ? (fresh.NotchTransfer, fresh.NotchNotices, fresh.NotchAgenda) : (fresh.CapsuleTransfer, fresh.CapsuleNotices, fresh.CapsuleAgenda)) == (false, false, false)));
+            && (fresh.NotchSummary, fresh.CapsuleSummary, fresh.NotchMusic, fresh.CapsuleMusic) == (true, true, true, true)
+            && fresh.ShowsWeather(CompactStyle.Notch) && fresh.ShowsEqualizer(CompactStyle.Notch) && fresh.ShowsClock(CompactStyle.Notch)
+            && !fresh.ShowsMonitor(CompactStyle.Notch) && !fresh.ShowsDevices(CompactStyle.Notch)
+            && (fresh.NotchTransfer, fresh.NotchNotices, fresh.NotchAgenda) == (false, false, false)
+            && !fresh.ShowsWeather(CompactStyle.Capsule) && !fresh.ShowsEqualizer(CompactStyle.Capsule) && fresh.ShowsClock(CompactStyle.Capsule)
+            && fresh.ShowsMonitor(CompactStyle.Capsule) && fresh.ShowsDevices(CompactStyle.Capsule)
+            && (fresh.CapsuleTransfer, fresh.CapsuleNotices, fresh.CapsuleAgenda) == (false, true, false));
 
         var odd = Read("""{"AppVersion":"0.1.0","NotchOrder":[2,99,2,0]}""");
         var older = Read("""{"AppVersion":"1.2.2","NotchOrder":[1,2,0]}""");
@@ -239,10 +243,10 @@ internal static class CompactReadingTests
         check("Compact equalizer: migrates color from MusicCoverColor and keeps MediaWanted rules",
             Upgraded("""{"AppVersion":"1.2.2","MusicCoverColor":false}""").EqualizerColor == ClockColor.White
             && Upgraded("""{"AppVersion":"1.2.2","MusicCoverColor":true}""").EqualizerColor == ClockColor.Cover
-            && Upgraded("""{"AppVersion":"1.2.2"}""").EqualizerColor == ClockColor.Cover && new DeckSettings().EqualizerColor == ClockColor.Cover
+            && Upgraded("""{"AppVersion":"1.2.2"}""").EqualizerColor == ClockColor.Cover && new DeckSettings().EqualizerColor == ClockColor.Lime
             && Upgraded("""{"AppVersion":"1.2.3","EqualizerColor":2}""").EqualizerColor == ClockColor.Cyan
-            && new DeckSettings { MusicPage = false, NotchMusic = false, MusicIndicatorProgress = false }.MediaWanted
-            && !new DeckSettings { MusicPage = false, NotchMusic = false, NotchEqualizer = false, MusicIndicatorProgress = false }.MediaWanted
+            && new DeckSettings { Style = CompactStyle.Notch, MusicPage = false, NotchMusic = false, MusicIndicatorProgress = false }.MediaWanted
+            && !new DeckSettings { Style = CompactStyle.Notch, MusicPage = false, NotchMusic = false, NotchEqualizer = false, MusicIndicatorProgress = false }.MediaWanted
             && !new DeckSettings().ShowsEqualizer(CompactStyle.Line));
 
         var settings = new DeckSettings();

@@ -27,12 +27,12 @@ internal sealed class DataMoveWindow : ControlDialog, IDataMoveView
         var list = new StackPanel { Margin = new Thickness(0, 18, 0, 0) };
         foreach (var (step, text) in new[]
         {
-            (DataMoveStep.Closing, Loc.T("关闭 BrimDeck", "Close BrimDeck")),
+            (DataMoveStep.Closing, Loc.T("关闭 Windows Island", "Close Windows Island")),
             (DataMoveStep.Copying, Loc.T("复制文件", "Copy the files")),
             (DataMoveStep.Checking, Loc.T("逐个核对文件", "Check every file")),
             (DataMoveStep.Switching, Loc.T("切换到新位置", "Switch to the new place")),
             (DataMoveStep.Deleting, Loc.T("删除原位置的文件", "Delete the files from the old place")),
-            (DataMoveStep.Opening, Loc.T("重新打开 BrimDeck", "Open BrimDeck again")),
+            (DataMoveStep.Opening, Loc.T("重新打开 Windows Island", "Open Windows Island again")),
         })
         {
             var row = new DockPanel { Margin = new Thickness(0, list.Children.Count == 0 ? 0 : 10, 0, 0) };
@@ -56,8 +56,8 @@ internal sealed class DataMoveWindow : ControlDialog, IDataMoveView
         list.Children.Insert(2, _count);
         AutomationProperties.SetLiveSetting(_count, AutomationLiveSetting.Polite);
         Body.Children.Add(list);
-        Add(Loc.T("迁移期间 BrimDeck 处于关闭状态，剪贴板记录、通知和日程不会保存。请不要拔出目标磁盘。取消后，数据保留在原位置，已复制的文件会删除。",
-            "BrimDeck stays closed while the data moves, so the clipboard history, notices and planner are not saved. Keep the target drive plugged in. If you cancel, the data stays where it was and the copied files are deleted."), 18, 12);
+        Add(Loc.T("迁移期间 Windows Island 处于关闭状态，剪贴板记录、通知和日程不会保存。请不要拔出目标磁盘。取消后，数据保留在原位置，已复制的文件会删除。",
+            "Windows Island stays closed while the data moves, so the clipboard history, notices and planner are not saved. Keep the target drive plugged in. If you cancel, the data stays where it was and the copied files are deleted."), 18, 12);
         _cancel = new Button { Content = Loc.T("取消", "Cancel"), Style = (Style)FindResource("ControlDialogButton"), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 20, 0, 0) };
         _cancel.Click += (_, _) => RequestCancel();
         Body.Children.Add(_cancel);

@@ -57,9 +57,7 @@ internal static class MonitorThemeColors
         {
             var theme = Look.Current;
             result = palette == MonitorPalette.Theme
-                ? MonitorColors.FromTheme(Shown(theme["accent"].ToString()),
-                    [.. new[] { ClockColor.Cyan, ClockColor.Pink, ClockColor.Lime, ClockColor.Amber }.Select(color => Shown(theme.ClockPreset(color).ToString()))],
-                    Shown(Look.WarningDefault), Shown(Look.CriticalDefault))
+                ? (MonitorColors.Island(theme.IsDark) with { Warning = Look.WarningDefault, Critical = Look.CriticalDefault }).Map(Shown)
                 : MonitorColors.For(palette, theme.IsDark).Map(Shown);
         }
         return BaseCache[key] = result;
@@ -463,8 +461,14 @@ internal sealed partial class MonitorView : Grid
     }
     private void PlaceFoot(double now) => _readings.Margin = new Thickness(0, 0, 0, Math.Round(_foot.At(now)));
 
+    private MonitorSnapshot? _lastSnapshot;
+    private bool _lastMotion;
+
     public void Update(MonitorSnapshot snapshot, bool motion)
     {
+        if (ReferenceEquals(snapshot, _lastSnapshot) && motion == _lastMotion) return;
+        _lastSnapshot = snapshot;
+        _lastMotion = motion;
         _motion = motion;
         _cores = Math.Max(1, snapshot.LogicalProcessors);
         bool cpuMain = _main == MonitorMain.Cpu;

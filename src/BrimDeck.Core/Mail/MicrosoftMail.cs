@@ -150,15 +150,15 @@ public static class MicrosoftMail
     public static string Page(bool done)
     {
         string title = done ? Loc.T("登录完成", "Signed in") : Loc.T("登录没有完成", "The sign-in was not completed");
-        string text = done ? Loc.T("BrimDeck 正在连接邮箱，可以关闭这个页面。", "BrimDeck is connecting the mailbox. You can close this page.")
-            : Loc.T("回到 BrimDeck 重试。", "Go back to BrimDeck and try again.");
+        string text = done ? Loc.T("Windows Island 正在连接邮箱，可以关闭这个页面。", "Windows Island is connecting the mailbox. You can close this page.")
+            : Loc.T("回到 Windows Island 重试。", "Go back to Windows Island and try again.");
         string mark = done ? "<path d=\"m9 12 2 2 4-4\"/>" : "<path d=\"m15 9-6 6\"/><path d=\"m9 9 6 6\"/>";
         return $$$"""
             <!doctype html>
             <html lang="{{{Loc.T("zh-CN", "en")}}}">
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width,initial-scale=1">
-            <title>{{{title}}} · BrimDeck</title>
+            <title>{{{title}}} · Windows Island</title>
             <style>
             :root{color-scheme:light dark;--bg:#f4f4f6;--card:#fff;--text:#1d1d1f;--sub:#6e6e73;--line:#e3e3e8;--mark:{{{(done ? "#1f9d55" : "#d93025")}}}}
             @media (prefers-color-scheme:dark){:root{--bg:#161618;--card:#202023;--text:#f2f2f4;--sub:#9a9aa1;--line:#2e2e33;--mark:{{{(done ? "#3ccf7a" : "#ff6b5f")}}}}}
@@ -174,7 +174,7 @@ public static class MicrosoftMail
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/>{{{mark}}}</svg>
             <h1>{{{title}}}</h1>
             <p>{{{text}}}</p>
-            <footer>BrimDeck</footer>
+            <footer>Windows Island</footer>
             </main>
             <script>history.replaceState(null, "", "/")</script>
             </html>

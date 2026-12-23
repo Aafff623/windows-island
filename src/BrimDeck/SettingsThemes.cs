@@ -40,6 +40,7 @@ public sealed partial class SettingsWindow
         _themesFresh = false;
         var chosen = PanelThemes.NormalizeId(S.PanelTheme);
         var users = PanelTheme.UserThemes;
+        DynamicColorSection();
         ThemeSection(Loc.T("基础", "Basics"));
         ThemeCards([(PanelThemes.SystemId, Loc.T("跟随系统", "System"), PanelTheme.Find(PanelThemes.SystemId)),
             .. PanelThemes.BuiltIns.Where(t => t.Kind == PanelThemeKind.Basic).Select(Card)], chosen);
@@ -471,5 +472,100 @@ public sealed partial class SettingsWindow
             _themeWatcher = watcher;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { _themeWatcher = null; }
+    }
+
+    // DotIsle-inspired dynamic accent color extraction card (defaults to Fixed so existing CC Switch warm-orange
+    // settings UI and selected panel theme stay untouched until explicitly enabled).
+    private void DynamicColorSection()
+    {
+        ThemeSection(Loc.T("动态取色", "Dynamic color"));
+        var modes = new StackPanel { Orientation = Orientation.Horizontal };
+        var swatchDot = new Border
+        {
+            Width = 18,
+            Height = 18,
+            CornerRadius = new CornerRadius(9),
+            BorderBrush = UI.Brush(_palette.CardBorder),
+            BorderThickness = new Thickness(1),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 8, 0),
+        };
+        var hexLabel = TextLine("", UiPrefs.CaptionSize, TextSecondary, FontWeights.Medium);
+        hexLabel.VerticalAlignment = VerticalAlignment.Center;
+        var contrastBadge = TextLine("", 11.5, TextTertiary);
+        contrastBadge.VerticalAlignment = VerticalAlignment.Center;
+        contrastBadge.Margin = new Thickness(8, 0, 12, 0);
+
+        void ShowSwatch()
+        {
+            string bgHex = _palette.Dark ? "#1C1C1E" : "#FFFFFF";
+            string defaultHex = _palette.Dark ? DynamicColor.DefaultDarkAccent : DynamicColor.DefaultLightAccent;
+            string hex = S.DynamicColorSource == DynamicColorSource.Fixed
+                ? defaultHex
+                : (S.DynamicColorSeed.Length > 0 ? DynamicColor.ClampContrast(S.DynamicColorSeed, bgHex, 4.5) : defaultHex);
+            swatchDot.Background = UI.Brush(hex);
+            hexLabel.Text = hex;
+            double ratio = DynamicColor.ContrastRatio(hex, bgHex);
+            contrastBadge.Text = $"WCAG {ratio:0.0}:1";
+        }
+        ShowSwatch();
+
+        async void RefreshSeed(DynamicColorSource source)
+        {
+            if (source == DynamicColorSource.Fixed)
+            {
+                ShowSwatch();
+                return;
+            }
+            hexLabel.Text = Loc.T("提取中…", "Sampling…");
+            string extracted = await WallpaperColor.ExtractFromWallpaperAsync(_palette.Dark);
+            _ = Dispatcher.BeginInvoke(() =>
+            {
+                Change(s => s.DynamicColorSeed = extracted, DeckRefresh.None);
+                ShowSwatch();
+            });
+        }
+
+        foreach (var (val, label) in new[]
+        {
+            (DynamicColorSource.Fixed, Loc.T("固定主题色", "Fixed theme")),
+            (DynamicColorSource.Wallpaper, Loc.T("随桌面壁纸", "Desktop wallpaper")),
+            (DynamicColorSource.Cover, Loc.T("随播放封面", "Album cover")),
+        })
+        {
+            bool active = S.DynamicColorSource == val;
+            var choice = new RadioButton
+            {
+                Style = (Style)FindResource("SettingsSegment"),
+                Content = label,
+                Padding = new Thickness(11, 5, 11, 5),
+                FontSize = UiPrefs.CaptionSize,
+                IsChecked = active,
+                GroupName = "DynamicColorSource",
+            };
+            AutomationProperties.SetName(choice, label);
+            choice.Checked += (_, _) =>
+            {
+                Change(s => s.DynamicColorSource = val, DeckRefresh.None);
+                RefreshSeed(val);
+            };
+            modes.Children.Add(choice);
+        }
+
+        var resample = ActionButton(Loc.T("重新取色", "Sample now"), () => RefreshSeed(S.DynamicColorSource == DynamicColorSource.Fixed ? DynamicColorSource.Wallpaper : S.DynamicColorSource));
+        resample.Style = (Style)FindResource("SettingsOutlineButton");
+        resample.Padding = new Thickness(10, 4, 10, 4);
+
+        var previewRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        previewRow.Children.Add(swatchDot);
+        previewRow.Children.Add(hexLabel);
+        previewRow.Children.Add(contrastBadge);
+        previewRow.Children.Add(resample);
+
+        Group(
+            Row(Loc.T("取色来源", "Color source"), SegmentBorder(modes),
+                TextLine(Loc.T("默认保持当前主题与暖橙强调色不变；开启后自动按对比度保底计算强调色。",
+                    "Keeps your chosen theme and warm orange accent by default; dynamic mode applies WCAG contrast clamping."), UiPrefs.CaptionSize, TextTertiary)),
+            Row(Loc.T("强调色预览", "Accent preview"), previewRow));
     }
 }

@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -61,6 +61,8 @@ public sealed partial class SettingsWindow
     // The hide, expand and page shortcuts need none: their names say it.
     private static string? HotkeyHelp(HotkeyKind kind) => kind switch
     {
+        HotkeyKind.Expand => Loc.T("展开或收起面板，默认 Ctrl+Alt+Space；鼠标穿透模式下用它展开面板。",
+            "Expands or collapses the panel, by default Ctrl+Alt+Space; under mouse pass-through it is how the panel opens."),
         HotkeyKind.Resize => Loc.T("展开时调整当前页面的宽度和高度，收起时调整刘海、胶囊或指示条的长度。",
             "When expanded, changes the current page's width and height; when collapsed, the length of the notch, capsule or indicator bar."),
         HotkeyKind.Move => Loc.T("刘海和指示条沿屏幕边缘移动，胶囊可以上下左右移动。", "The notch and the bar move along their screen edge, the capsule in any direction."),
@@ -278,7 +280,7 @@ public sealed partial class SettingsWindow
             control = parts;
         }
         // Like Row, but the message takes the middle column, so a narrow window shrinks the message instead of pushing into the label.
-        var row = new Grid { MinHeight = 44 };
+        var row = new Grid { MinHeight = RowMinHeight };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); row.ColumnDefinitions.Add(new ColumnDefinition()); row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var label = SettingLabel(title, help); label.Margin = new Thickness(0, 0, 12, 0); row.Children.Add(label);
         Grid.SetColumn(note, 1); row.Children.Add(note);
@@ -287,6 +289,7 @@ public sealed partial class SettingsWindow
         row.Loaded += (_, _) => { if (_hotkeyRows.Add(refresh) && _hotkeyRows.Count == 1) WatchAppHotkeys(true); Show(); };
         row.Unloaded += (_, _) => { stop(); if (_hotkeyRows.Remove(refresh) && _hotkeyRows.Count == 0) WatchAppHotkeys(false); };
         Show();
+        RegisterSettingRow(title, HotkeyHelp(kind), row);
         return row;
     }
 

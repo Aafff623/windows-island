@@ -7,7 +7,7 @@ namespace BrimDeck.Core.Notices;
 // into (the user's call, 2026-11-28).
 public enum NoticeSoundKind { Short, Loop }
 
-public sealed record NoticeSoundInfo(string Id, NoticeSoundKind Kind, string Chinese, string English)
+public sealed record NoticeSoundInfo(string Id, NoticeSoundKind Kind, string Chinese, string English, string? AssetFile = null)
 {
     public string Name => Loc.T(Chinese, English);
 }
@@ -46,6 +46,19 @@ public static class NoticeSounds
         new("finish", NoticeSoundKind.Short, "完成", "Finished"),
         new("request", NoticeSoundKind.Short, "请求", "Request"),
         new("query", NoticeSoundKind.Short, "提问", "Query"),
+        // 12 original physical-modal-synthesized optical cues from DotIsle (MIT License, Copyright (c) 2026 Heiamer).
+        new("di_soft", NoticeSoundKind.Short, "柔点 · DotIsle", "Soft · DotIsle", "notification-soft.wav"),
+        new("di_glass", NoticeSoundKind.Short, "澄光 · DotIsle", "Glass · DotIsle", "notification-glass.wav"),
+        new("di_bell", NoticeSoundKind.Short, "轻铃 · DotIsle", "Bell · DotIsle", "todo-bell.wav"),
+        new("di_connect", NoticeSoundKind.Short, "相遇 · DotIsle", "Connect · DotIsle", "device-connect.wav"),
+        new("di_bubble", NoticeSoundKind.Short, "气泡 · DotIsle", "Bubble · DotIsle", "bubble.wav"),
+        new("di_bloom", NoticeSoundKind.Short, "花开 · DotIsle", "Bloom · DotIsle", "bloom.wav"),
+        new("di_ripple", NoticeSoundKind.Short, "涟漪 · DotIsle", "Ripple · DotIsle", "ripple.wav"),
+        new("di_breeze", NoticeSoundKind.Short, "微风 · DotIsle", "Breeze · DotIsle", "breeze.wav"),
+        new("di_wood", NoticeSoundKind.Short, "木语 · DotIsle", "Wood · DotIsle", "wood.wav"),
+        new("di_rise", NoticeSoundKind.Short, "上扬 · DotIsle", "Rise · DotIsle", "rise.wav"),
+        new("di_drop", NoticeSoundKind.Short, "落点 · DotIsle", "Drop · DotIsle", "drop.wav"),
+        new("di_finish", NoticeSoundKind.Short, "和鸣 · DotIsle", "Finish · DotIsle", "finish.wav"),
         new("marimba", NoticeSoundKind.Loop, "木琴", "Marimba"),
         new("chimes", NoticeSoundKind.Loop, "钟琴", "Chimes"),
         new("morning", NoticeSoundKind.Loop, "晨曲", "Morning"),
@@ -67,6 +80,9 @@ public static class NoticeSounds
     };
 
     public static string Default(NoticeSoundKind kind) => kind == NoticeSoundKind.Loop ? DefaultLoop : DefaultShort;
+
+    public static string? AssetFileOf(string id)
+        => BuiltIn.FirstOrDefault(sound => string.Equals(sound.Id, id, StringComparison.OrdinalIgnoreCase))?.AssetFile;
 
     // The folder, inside Folder, that a kind of sound's imported files are kept in: "flash" for 闪动 (played once), "stay" for 常驻.
     public static string Group(NoticeSoundKind kind) => kind == NoticeSoundKind.Loop ? "stay" : "flash";

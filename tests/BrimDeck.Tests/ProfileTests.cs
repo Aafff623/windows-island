@@ -33,6 +33,8 @@ internal static class ProfileTests
         finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
 
         var settings = new DeckSettings();
+        settings.Style = CompactStyle.Notch;
+        settings.PanelTheme = PanelThemes.Dark;
         settings.Normalize();
         var values = Profiles.Values(settings);
         check("Default settings create Profile 1 holding panel-scoped keys and excluding shared keys",
@@ -187,7 +189,7 @@ internal static class ProfileTests
         var keepRule = new ProfileRule { Name = "Editor" };
         var savedRule = JsonSerializer.Deserialize<DeckSettings>(JsonSerializer.Serialize(new DeckSettings { ProfileRules = [throughRule] }))!;
         savedRule.Normalize();
-        var throughOff = new DeckSettings();
+        var throughOff = new DeckSettings { ClickThrough = false };
         var during = Profiles.RuleClickThrough(throughOff, null, throughRule);
         var after = Profiles.RuleClickThrough(during!, null, null);
         var userThrough = during!.Copy(); userThrough.ClickThroughByRule = false;

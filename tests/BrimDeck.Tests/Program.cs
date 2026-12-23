@@ -1,4 +1,4 @@
-var passed = 0;
+﻿var passed = 0;
 void Check(string name, bool condition)
 {
     if (!condition) throw new InvalidOperationException("FAIL: " + name);
@@ -8,13 +8,27 @@ var root = Path.Combine(Path.GetTempPath(), "BrimDeck-Tests-" + Guid.NewGuid().T
 Directory.CreateDirectory(root);
 try
 {
+    if (args.Contains("--daozai-only"))
+    {
+        DaozaiB1Tests.Run(Check);
+        await DaozaiB2B3Tests.Run(root, Check);
+        Console.WriteLine($"Daozai tests passed: {passed}");
+        return;
+    }
+    DaozaiB1Tests.Run(Check);
+    await DaozaiB2B3Tests.Run(root, Check);
     ClipboardSyncTests.Run(Check);
+    SettingsResetTests.Run(Check);
+    DotIslePortTests.Run(Check);
+    await Gems6Tests.Run(root, Check);
+    ReleaseNotesCatalogTests.Run(Check);
     LocalCopiesTests.Run(Check);
     await WeatherCacheTests.Run(Check);
     WeatherPageTests.Run(Check);
     WeatherDotSkyTests.Run(Check);
     await PlaceSearchTests.Run(Check);
     await PiUsageTests.Run(root, Check);
+    await PaneTests.Run(root, Check);
     await HermesUsageTests.Run(root, Check);
     await CodeAgentUsageTests.Run(root, Check);
     await CommandCodeUsageTests.Run(root, Check);

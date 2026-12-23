@@ -171,7 +171,7 @@ internal sealed class FigureGauge : RasterTextElement
         () => Clicked?.Invoke(), () => _button, () => _hasShare ? _share.Target : null);
     private string Spoken()
     {
-        string name = _letter switch { "C" => "CPU", "G" => "GPU", _ => _letter };
+        string name = _letter switch { "C" => MonitorLabels.Cpu, "G" => MonitorLabels.Gpu, "M" => MonitorLabels.Ram, _ => _letter };
         string reading = _hasShare ? Loc.T($"{name} 占用 {_number}{_unit}", $"{name} usage {_number}{_unit}") : name + " · " + DrawnPeer.FirstLine(ToolTip);
         return reading + (_detail.Length > 0 ? " · " + _detail : "") + (_memory.Length > 0 ? " · " + _memory : "") + (_button && !string.IsNullOrEmpty(_buttonName) ? Loc.T("，", ", ") + _buttonName : "");
     }
@@ -203,7 +203,11 @@ internal sealed class FigureGauge : RasterTextElement
         double ppd = MonitorDraw.PixelsPerDip(this), h = ActualHeight, w = ActualWidth, now = Eased.Now;
         using var pixels = MonitorDraw.On(this, ppd);
         drawing.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h));
-        double badge = Math.Round(_figure + 3), gap = Math.Round(_figure * .4);
+        string tag = _letter switch { "C" => MonitorLabels.Cpu, "G" => MonitorLabels.Gpu, "M" => MonitorLabels.Ram, _ => _letter };
+        double tagSize = Math.Max(8.5, Math.Min(11.5, _figure * 0.52));
+        var tagText = MonitorDraw.Text(tag, tagSize, _color, ppd, strong: true);
+        double badge = Math.Max(Math.Round(_figure + 3), Math.Ceiling(tagText.WidthIncludingTrailingWhitespace + 10));
+        double gap = Math.Round(_figure * .4);
         string tertiary = Look.Tertiary;
         var textKey = (_number, _unit, _detail, _detailColor, _memory, _memoryColor, tertiary, w, h, ppd);
         Drawing textDrawing;
@@ -246,15 +250,20 @@ internal sealed class FigureGauge : RasterTextElement
             textDrawing = _text.Get(textKey, static _ => { });
         }
         var (lx, _, lend, _, _, _, _) = _layoutCache;
-        var center = new Point(lx + badge / 2, h / 2);
+        double pillH = Math.Min(h - 4, Math.Max(16, Math.Round(tagSize * 1.75)));
+        var pillRect = new Rect(lx, Math.Round((h - pillH) / 2), badge, pillH);
         double hover = _button ? PressFeedback.FillShown(Math.Clamp(_hover.At(now), 0, 1), _pressed) : 0;
-        if (hover > .01)
+        drawing.DrawRoundedRectangle(UI.Brush(MonitorDraw.Faint(_color, hover > .01 ? 0.24 : 0.14)), null, pillRect, 5, 5);
+        if (_hasShare)
         {
-            drawing.PushOpacity(hover);
-            drawing.DrawEllipse(UI.Brush(_pressed ? Look.Hex("pressed") : Look.Hex("hover")), null, center, badge / 2 + 2, badge / 2 + 2);
-            drawing.Pop();
+            double frac = Math.Clamp(_share.At(now), 0, 1);
+            double barW = Math.Max(0, (badge - 6) * frac);
+            double barY = pillRect.Bottom - 2.5;
+            drawing.DrawRoundedRectangle(UI.Brush(Look.Hex("ringTrack")), null, new Rect(lx + 3, barY, Math.Max(0, badge - 6), 1.8), 1, 1);
+            if (barW > 0.5) drawing.DrawRoundedRectangle(UI.Brush(_color), null, new Rect(lx + 3, barY, barW, 1.8), 1, 1);
         }
-        MonitorDraw.Dial(drawing, center, badge, DialRing(badge), DialLetter(badge), _hasShare ? _share.At(now) : null, _color, _letter, ppd, look: Look);
+        MonitorDraw.BaselineKept(drawing, tagText, lx + (badge - tagText.WidthIncludingTrailingWhitespace) / 2,
+            pillRect.Top + (pillH - 2.5) / 2 + tagText.Baseline - tagText.Height / 2);
         if (_history.Count >= 3 && !_right)
         {
             var area = new Rect(lend, Math.Round(h * .2), Math.Max(0, w - lend - 6), Math.Round(h * .6));
@@ -692,11 +701,18 @@ internal sealed class MemoryBlock : RasterTextElement
 
     protected override void OnRender(DrawingContext drawing)
     {
-        double w = ActualWidth, ppd = MonitorDraw.PixelsPerDip(this), now = Eased.Now, line = ExpandedCards.LineHeight(_body), badge = Math.Round(_body + 5);
+        double w = ActualWidth, ppd = MonitorDraw.PixelsPerDip(this), now = Eased.Now, line = ExpandedCards.LineHeight(_body);
         using var pixels = MonitorDraw.On(this, ppd);
         drawing.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, ActualHeight));
         string color = _memory is null ? Look.Tertiary : _colors.Memory;
-        MonitorDraw.Dial(drawing, new Point(badge / 2, line / 2), badge, FigureGauge.DialRing(badge), FigureGauge.DialLetter(badge), _memory is null ? null : Shown(_used.At(now)), color, "M", ppd, look: Look);
+        double tagSize = Math.Max(8.5, Math.Min(10.5, _body * 0.78));
+        var tagText = MonitorDraw.Text(MonitorLabels.Ram, tagSize, color, ppd, strong: true);
+        double badge = Math.Max(Math.Round(_body + 5), Math.Ceiling(tagText.WidthIncludingTrailingWhitespace + 10));
+        double pillH = Math.Min(line - 2, Math.Max(15, Math.Round(tagSize * 1.7)));
+        var pillRect = new Rect(0, Math.Round((line - pillH) / 2), badge, pillH);
+        drawing.DrawRoundedRectangle(UI.Brush(MonitorDraw.Faint(color, 0.14)), null, pillRect, 4, 4);
+        MonitorDraw.BaselineKept(drawing, tagText, (badge - tagText.WidthIncludingTrailingWhitespace) / 2,
+            pillRect.Top + pillH / 2 + tagText.Baseline - tagText.Height / 2);
         double x = badge + Math.Round(_body * .5), baseline = Math.Round(line / 2 + _body * .38);
         var key = (_figureText, _unitText, line, ppd, Look.Primary, Look.Tertiary);
         Drawing textDrawing;
@@ -1090,8 +1106,8 @@ internal sealed class StorageBlock : RasterTextElement
             double read = left + rates, write = read + Slot(shown) + Between(shown);
             if (shown.Rates)
             {
-                Rate(drawing, read, middle, baseline, MonitorGlyph.DriveRead, _colors.Upload, row.Activity?.ReadBytesPerSecond, shown, badge, arrow, after, ppd);
-                Rate(drawing, write, middle, baseline, MonitorGlyph.DriveWrite, _colors.Download, row.Activity?.WriteBytesPerSecond, shown, badge, arrow, after, ppd);
+                Rate(drawing, read, middle, baseline, MonitorGlyph.DriveRead, _colors.Storage, row.Activity?.ReadBytesPerSecond, shown, badge, arrow, after, ppd);
+                Rate(drawing, write, middle, baseline, MonitorGlyph.DriveWrite, _colors.Storage, row.Activity?.WriteBytesPerSecond, shown, badge, arrow, after, ppd);
             }
             double end = left + cell;
             if (shown.Heat)

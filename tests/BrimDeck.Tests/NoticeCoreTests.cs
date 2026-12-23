@@ -176,7 +176,7 @@ internal static class NoticeCoreTests
     private static void Switches(Action<string, bool> check)
     {
         var current = Guid.NewGuid();
-        var shared = new DeckSettings { NoticesPage = false, CurrentProfile = current,
+        var shared = new DeckSettings { NoticesPage = false, CapsuleNotices = false, NotchNotices = false, CurrentProfile = current,
             Profiles = [new() { Id = current, Name = "A" }, new() { Name = "B", Values = new JsonObject { ["NoticesPage"] = true } }] };
         bool inactiveEnables = shared.NoticesEnabled && !shared.NoticesPage;
         shared.Profiles[1].Values = new JsonObject { ["NoticesPage"] = false };
@@ -196,7 +196,7 @@ internal static class NoticeCoreTests
         part.LineOpens = IndicatorOpens.Panel;
         bool panelIndicatorOff = !part.NoticesOn && !part.NoticesEnabled;
         var settingsJson = JsonSerializer.SerializeToNode(new DeckSettings { NoticesPage = false, Style = CompactStyle.Capsule, CapsuleNotices = true })!.AsObject();
-        var viaProfile = new DeckSettings { NoticesPage = false, CurrentProfile = current,
+        var viaProfile = new DeckSettings { NoticesPage = false, Style = CompactStyle.Notch, NotchNotices = false, CapsuleNotices = false, CurrentProfile = current,
             Profiles = [new() { Id = current, Name = "A" }, new() { Name = "B", Values = settingsJson }] };
         bool profilePart = viaProfile.NoticesEnabled;
         settingsJson["CapsuleNotices"] = false; settingsJson["NotchNotices"] = true;

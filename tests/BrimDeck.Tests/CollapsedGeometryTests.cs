@@ -130,7 +130,7 @@ internal static class CollapsedGeometryTests
         Directory.CreateDirectory(store.DirectoryPath);
         File.WriteAllText(store.FilePath, """{"AppVersion":"1.0.4","Style":1,"Width":600}""");
         var old = store.Load();
-        bool legacyDefaults = old.Style == CompactStyle.Capsule && old.NotchWidth == 238 && old.NotchHeight == 32 && old.NotchOffsetX == 0 && old.CapsuleWidth == 196
+        bool legacyDefaults = old.Style == CompactStyle.Capsule && old.NotchWidth == 238 && old.NotchHeight == 32 && old.NotchOffsetX == 0 && old.CapsuleWidth == 630
             && old.CapsuleHeight == 32 && old.CapsuleOffsetX == 0 && old.CapsuleTop == 5 && old.LineLength == 56 && old.LineThickness == 4
             && old.LineTop == 4 && old.LineOffsetX == 0;
         old.CapsuleWidth = 420; old.LineThickness = 5.5; old.NotchOffsetX = -120;

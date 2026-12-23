@@ -303,15 +303,19 @@ static class SystemMonitorTests
 
         var wheelOff = JsonSerializer.Deserialize<DeckSettings>("""{"MouseWheelPages":false}""")!; wheelOff.Normalize();
         var wheelOn = JsonSerializer.Deserialize<DeckSettings>("""{"MouseWheelPages":true}""")!; wheelOn.Normalize();
+        var wheelInvalid = JsonSerializer.Deserialize<DeckSettings>("""{"MouseWheel":99}""")!; wheelInvalid.Normalize();
         check("Pages: legacy MouseWheelPages switch migrates to MouseWheel and is not re-serialized",
             wheelOff.MouseWheel == MouseWheelAction.None && wheelOn.MouseWheel == MouseWheelAction.Pages
             && !JsonSerializer.Serialize(wheelOff).Contains("MouseWheelPages"));
+        check("Pages: the wheel is off by default, unknown values fall back to off, and the sensor area action is appended",
+            new DeckSettings().MouseWheel == MouseWheelAction.None && wheelInvalid.MouseWheel == MouseWheelAction.None
+            && (int)MouseWheelAction.PagesInSensorArea == 3);
         check("Saved enum numbers stay as before: wheel actions, pages and opening choices",
             (int)MouseWheelAction.None == 0 && (int)MouseWheelAction.Pages == 1 && (int)MouseWheelAction.Volume == 2
             && (int)DeckPage.Usage == 0 && (int)DeckPage.Music == 1 && (int)DeckPage.Monitor == 2
             && (int)DefaultDeckPage.Monitor == 3 && (int)DefaultDeckPage.Hover == 6);
 
-        var sizes = new DeckSettings { Width = 500, Height = 150, MusicWidth = 700, MusicHeight = 180, MonitorWidth = 600, MonitorHeight = 300, ClipboardWidth = 480, ClipboardHeight = 160, AgendaWidth = 640, AgendaHeight = 260, WeatherPage = false };
+        var sizes = new DeckSettings { Width = 500, Height = 150, MusicWidth = 700, MusicHeight = 180, MonitorWidth = 600, MonitorHeight = 300, ClipboardWidth = 480, ClipboardHeight = 160, AgendaWidth = 640, AgendaHeight = 260, NoticesWidth = 460, NoticesHeight = 280, WeatherPage = false };
         bool largestAll = DeckPages.Largest(sizes) == (700, 300);
         sizes.MusicPage = sizes.MonitorPage = sizes.ClipboardPage = sizes.DevicesPage = sizes.NoticesPage = sizes.AgendaPage = sizes.WeatherPage = false;
         check("Pages: Largest considers only visible pages and Opening maps defaults",

@@ -41,6 +41,29 @@ public partial class App : Application
     public AppUpdates Updates { get; internal set; } = null!;
     // Dynamic notices (NoticeCenter): created before the panels, which take their turns on the island through it.
     internal NoticeCenter Notices { get; private set; } = null!;
+    internal ScreenTimeTracker ScreenTime { get; private set; } = null!;
+    internal DaozaiServices? Daozai { get; private set; }
+    private IslandHubWindow? _hubWindow;
+    private ShelfBatchWindow? _shelfBatchWindow;
+
+    internal void OpenIslandHub()
+    {
+        if (Daozai is null) return;
+        if (_hubWindow is { IsLoaded: true }) { _hubWindow.Activate(); return; }
+        _hubWindow = new IslandHubWindow(this, Daozai);
+        _hubWindow.Closed += (_, _) => _hubWindow = null;
+        _hubWindow.Show();
+    }
+
+    internal void OpenShelfBatchTools()
+    {
+        if (Daozai is null) return;
+        if (_shelfBatchWindow is { IsLoaded: true }) { _shelfBatchWindow.Activate(); return; }
+        _shelfBatchWindow = new ShelfBatchWindow(Daozai);
+        _shelfBatchWindow.Closed += (_, _) => _shelfBatchWindow = null;
+        _shelfBatchWindow.Show();
+    }
+    internal RenderCircuitBreaker RenderBreaker { get; } = new();
     internal AgentCenter Agents { get; private set; } = null!;
     // The connected mailboxes, whose new mail comes as notices (MailCenter).
     internal MailCenter Mail { get; private set; } = null!;
@@ -115,7 +138,8 @@ public partial class App : Application
         EventManager.RegisterClassHandler(typeof(System.Windows.Controls.ContextMenu), System.Windows.Controls.ContextMenu.OpenedEvent,
             new RoutedEventHandler((sender, _) => PanelTheme.Text((System.Windows.Controls.ContextMenu)sender, ((System.Windows.Controls.ContextMenu)sender).PlacementTarget)));
         Resources[SystemParameters.VerticalScrollBarWidthKey] = 7.0;
-        var suffix = Environment.UserName;
+        var isolation = Environment.GetEnvironmentVariable("BRIMDECK_INSTANCE")?.Trim();
+        var suffix = Environment.UserName + (string.IsNullOrEmpty(isolation) ? "" : "." + isolation);
         var eventName = "Local\\BrimDeck.Settings." + suffix;
         _mutex = new Mutex(true, "Local\\BrimDeck.Instance." + suffix, out var first);
         if (DataMover.StartupBlocked(out var error))
@@ -124,11 +148,11 @@ public partial class App : Application
             _mutex.Dispose(); _mutex = null;
             Loc.Use(Loc.SystemLanguage());
             string message = error is null
-                ? Loc.T("BrimDeck 正在迁移数据，完成后会自动打开。请查看迁移窗口中的进度。",
-                    "BrimDeck is moving your data and will reopen when finished. See the move window for progress.")
-                : Loc.T($"无法检查数据迁移状态，BrimDeck 暂时无法启动。\n\n{error.Message}",
-                    $"BrimDeck cannot start because it could not check the data move status.\n\n{error.Message}");
-            MessageBox.Show(message, "BrimDeck", MessageBoxButton.OK, error is null ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                ? Loc.T("Windows Island 正在迁移数据，完成后会自动打开。请查看迁移窗口中的进度。",
+                    "Windows Island is moving your data and will reopen when finished. See the move window for progress.")
+                : Loc.T($"无法检查数据迁移状态，Windows Island 暂时无法启动。\n\n{error.Message}",
+                    $"Windows Island cannot start because it could not check the data move status.\n\n{error.Message}");
+            MessageBox.Show(message, "Windows Island", MessageBoxButton.OK, error is null ? MessageBoxImage.Information : MessageBoxImage.Warning);
             Shutdown(); return;
         }
         if (!first)
@@ -183,7 +207,11 @@ public partial class App : Application
         Lyrics = new LyricsService(appleLyricsFile: Path.Combine(folder, "apple-music-lyrics.json"), kugouLyricFolder: LyricsService.KugouLyricFolder);
         Usage = new UsageService(new DesktopSources(MiMo, DoubaoQuota), secrets: Secrets, quotaCache: Path.Combine(folder, ClaudeQuotaCache.FileName),
             kimiQuotaCache: Path.Combine(folder, KimiQuotaCache.FileName), cursorPriceCache: Path.Combine(folder, CursorPrices.FileName));
+        UpdateResilienceRunner.CheckStartupHealth(folder);
         Notices = new NoticeCenter(this);
+        ScreenTime = new ScreenTimeTracker(this);
+        Daozai = new DaozaiServices(this, folder);
+        _ = Task.Delay(TimeSpan.FromSeconds(2)).ContinueWith(_ => UpdateResilienceRunner.MarkHealthy(folder));
         Agents = new AgentCenter(Notices);
         Mail = new MailCenter(this);
         Agenda = new AgendaCenter(DataHome.Folder(DataPart.Agenda), Dispatcher, DataHome.KeptApart(DataPart.Agenda));
@@ -212,7 +240,9 @@ public partial class App : Application
         // From here each step is on its own (Step): the app keeps running after an error at the start, and one step failing
         // used to skip every later one, which left a panel with no tray icon, no saving and no answer to a second start.
         Step(Deck.Show);
+        Step(() => Daozai?.StartBackgroundServices());
         Step(Notices.ApplySettings);
+        Step(ScreenTime.Start);
         // The planner's reminders are notices: given once the notices take them in.
         Step(() => Agenda.Notices = Notices);
         Step(Mail.ApplySettings);
@@ -253,7 +283,27 @@ public partial class App : Application
         // After a data move (DataMover) the About page says how it went; files an earlier move could not delete are tried again.
         Dispatcher.BeginInvoke(() => Step(AfterDataMove), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         _ = DataStartup.CheckParts(Lifetime.Token);
-        if (e.Args.Contains("--settings")) OpenSettings();
+        if (e.Args.Contains("--onboarding"))
+        {
+            OpenSettings();
+            _settingsWindow?.ShowOnboarding();
+        }
+        else if (e.Args.Contains("--whatsnew"))
+        {
+            OpenSettings();
+            _settingsWindow?.ShowReleaseNotes();
+        }
+        else if (e.Args.Contains("--settings"))
+        {
+            OpenSettings();
+            var pageArg = e.Args.FirstOrDefault(a => a.StartsWith("--page=", StringComparison.OrdinalIgnoreCase));
+            if (pageArg is not null)
+            {
+                var value = pageArg[7..].Trim();
+                int target = int.TryParse(value, out var idx) ? idx : Array.FindIndex(SettingsRegistry.Pages, p => string.Equals(p.Id, value, StringComparison.OrdinalIgnoreCase));
+                if (target >= 0) _settingsWindow?.ShowPage(target);
+            }
+        }
         // An update that kept this version says why on the About page.
         else if (Updates.RestartFailed) OpenUpdateSettings();
     }
@@ -271,7 +321,7 @@ public partial class App : Application
                     : Loc.T("数据位置已更改，上次迁移请求已取消。", "The data location changed. The previous move was cancelled.");
                 MessageBox.Show(Loc.T($"{reason}\n\n当前使用的位置：{current}\n原位置：{moved.From}\n目标位置：{moved.To}",
                     $"{reason}\n\nCurrent folder: {current}\nOriginal folder: {moved.From}\nDestination: {moved.To}"),
-                    "BrimDeck", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    "Windows Island", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             ShowSettings(false);
@@ -315,7 +365,13 @@ public partial class App : Application
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
         _recordCrash = Write;
-        DispatcherUnhandledException += (_, args) => { Write(args.Exception); args.Handled = !Exiting; };
+        DispatcherUnhandledException += (_, args) =>
+        {
+            Write(args.Exception);
+            DiagnosticsExporter.RecordError("UI渲染", args.Exception);
+            RenderBreaker.RecordFailure(DateTimeOffset.Now, args.Exception.Message);
+            args.Handled = !Exiting;
+        };
         AppDomain.CurrentDomain.UnhandledException += (_, args) => Write(args.ExceptionObject);
         TaskScheduler.UnobservedTaskException += (_, args) => { Write(args.Exception); args.SetObserved(); };
     }
@@ -848,11 +904,11 @@ public partial class App : Application
             {
                 Loc.Use(Loc.SystemLanguage());
                 string text = ex is SettingsKeepException keep
-                    ? Loc.T($"无法读取设置文件：\n{keep.FilePath}\n\n{keep.Reason.Message}\n\n使用默认设置前需要先另存原文件，但另存失败：{keep.Message}\n\n为避免覆盖原有设置，BrimDeck 暂不启动。请检查磁盘空间和文件夹权限后重试。设置没有改动。取消将退出 BrimDeck。",
-                        $"The settings file cannot be read:\n{keep.FilePath}\n\n{keep.Reason.Message}\n\nBefore default settings are used, the original file must be copied aside, and that failed: {keep.Message}\n\nSo that your settings are not overwritten, BrimDeck does not start. Check the free disk space and the folder's permissions, then try again. Your settings have not been changed. Cancel exits BrimDeck.")
-                    : Loc.T($"无法打开设置文件：\n{store.FilePath}\n\n{ex.Message}\n\n文件可能正被其他程序占用，或当前用户没有读取权限。设置没有改动。取消将退出 BrimDeck。",
-                    $"The settings file cannot be opened:\n{store.FilePath}\n\n{ex.Message}\n\nAnother program may be using it, or you may not have permission to read it. Your settings have not been changed. Cancel exits BrimDeck.");
-                if (MessageBox.Show(text, "BrimDeck", MessageBoxButton.RetryCancel, MessageBoxImage.Warning, MessageBoxResult.Retry) != MessageBoxResult.Retry) return false;
+                    ? Loc.T($"无法读取设置文件：\n{keep.FilePath}\n\n{keep.Reason.Message}\n\n使用默认设置前需要先另存原文件，但另存失败：{keep.Message}\n\n为避免覆盖原有设置，Windows Island 暂不启动。请检查磁盘空间和文件夹权限后重试。设置没有改动。取消将退出 Windows Island。",
+                        $"The settings file cannot be read:\n{keep.FilePath}\n\n{keep.Reason.Message}\n\nBefore default settings are used, the original file must be copied aside, and that failed: {keep.Message}\n\nSo that your settings are not overwritten, Windows Island does not start. Check the free disk space and the folder's permissions, then try again. Your settings have not been changed. Cancel exits Windows Island.")
+                    : Loc.T($"无法打开设置文件：\n{store.FilePath}\n\n{ex.Message}\n\n文件可能正被其他程序占用，或当前用户没有读取权限。设置没有改动。取消将退出 Windows Island。",
+                    $"The settings file cannot be opened:\n{store.FilePath}\n\n{ex.Message}\n\nAnother program may be using it, or you may not have permission to read it. Your settings have not been changed. Cancel exits Windows Island.");
+                if (MessageBox.Show(text, "Windows Island", MessageBoxButton.RetryCancel, MessageBoxImage.Warning, MessageBoxResult.Retry) != MessageBoxResult.Retry) return false;
             }
         }
     }
@@ -922,7 +978,7 @@ public partial class App : Application
         if (Shelf is not null) { if (_clipboardNotices is not null) Shelf.CopyCaptured -= _clipboardNotices.Observe; Shelf.Exit(); Shelf.Dispose(); }
         Media?.Dispose(); _restingMedia?.Dispose(); Monitor?.Dispose(); SensorGuard.Finish(); Devices?.Dispose(); DeviceReadStore.Finish();
         DeviceBatteryPaceStore.Finish(DevicePace);
-        Lyrics?.Dispose(); Prices?.Dispose(); _mutex?.Dispose(); base.OnExit(e);
+        ScreenTime?.Dispose(); Daozai?.Dispose(); Lyrics?.Dispose(); Prices?.Dispose(); _mutex?.Dispose(); base.OnExit(e);
     }
     [DllImport("shell32", CharSet = CharSet.Unicode)] private static extern int SetCurrentProcessExplicitAppUserModelID(string id);
 }

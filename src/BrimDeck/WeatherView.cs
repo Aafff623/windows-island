@@ -273,15 +273,15 @@ internal sealed partial class WeatherView : Grid
                 if (isFresh) WeatherData.SaveSnapshot(key, snapshot, AutoSelected ? key : null);
             }
             ok = isFresh;
-            if (!ok) _reason = Offline() ? Loc.T("没有网络连接。连接恢复后会自动重试。", "No network connection. BrimDeck tries again once it is back.")
-                : Loc.T("天气服务没有响应。稍后会自动重试。", "The weather service did not respond. BrimDeck will try again shortly.");
+            if (!ok) _reason = Offline() ? Loc.T("没有网络连接。连接恢复后会自动重试。", "No network connection. Windows Island tries again once it is back.")
+                : Loc.T("天气服务没有响应。稍后会自动重试。", "The weather service did not respond. Windows Island will try again shortly.");
         }
         catch (OperationCanceledException) { return; }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine("[WeatherView] " + ex);
-            _reason = Offline() ? Loc.T("没有网络连接。连接恢复后会自动重试。", "No network connection. BrimDeck tries again once it is back.")
-                : Loc.T("天气服务没有响应。稍后会自动重试。", "The weather service did not respond. BrimDeck will try again shortly.");
+            _reason = Offline() ? Loc.T("没有网络连接。连接恢复后会自动重试。", "No network connection. Windows Island tries again once it is back.")
+                : Loc.T("天气服务没有响应。稍后会自动重试。", "The weather service did not respond. Windows Island will try again shortly.");
         }
         finally
         {
@@ -427,7 +427,7 @@ internal sealed partial class WeatherView : Grid
         }
         stack.Children.Add(StateIcon(CloudOff));
         stack.Children.Add(Centered(Words(Loc.T("无法获取天气", "Weather unavailable"), 15, 22, Look.Primary, FontWeights.SemiBold)));
-        var reason = Words(_reason ?? Loc.T("天气服务没有响应。稍后会自动重试。", "The weather service did not respond. BrimDeck will try again shortly."), 12.5, 19, Look.Secondary, wrap: true);
+        var reason = Words(_reason ?? Loc.T("天气服务没有响应。稍后会自动重试。", "The weather service did not respond. Windows Island will try again shortly."), 12.5, 19, Look.Secondary, wrap: true);
         reason.MaxWidth = 420; reason.TextAlignment = TextAlignment.Center; reason.Margin = new Thickness(0, 6, 0, 0);
         stack.Children.Add(Centered(reason));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 16, 0, 0) };

@@ -86,7 +86,7 @@ internal sealed partial class PlannerPage : Grid
         string look = string.Join('|', Look.Generation, Loc.Language, SystemParameters.HighContrast);
         if (look != _lookKey) { _lookKey = look; Restyle(); }
         // A resize keeps the frame and the contents: the cells' height redraws the month alone, the width only sets the columns.
-        string frame = string.Join('|', _layout, look);
+        string frame = string.Join('|', _layout, look, settings.AgendaAddAtTop);
         // A new frame is empty, so it is filled at once, even while a press holds the contents (a drag of the panel's edge across
         // the width or height where the layout changes is such a press).
         bool rebuilt = frame != _frameKey;
@@ -156,7 +156,7 @@ internal sealed partial class PlannerPage : Grid
         _week = new Grid { Height = AgendaCalendar.WeekHeight, Margin = new Thickness(0, 6, 0, 0) };
         _status = new Border { Visibility = Visibility.Collapsed };
         _body = new Border { ClipToBounds = true };
-        _footer = new Border { Margin = new Thickness(0, 6, 0, 0) };
+        _footer = new Border { Margin = _deck.PanelSettings.AgendaAddAtTop ? new Thickness(0, 0, 0, 6) : new Thickness(0, 6, 0, 0) };
         // The lists are made anew for the new frame; what is being typed is kept (the boxes move into it).
         _eventScroll = null; _todoScroll = null; _blockScroll = null;
         DetachTyping();
@@ -196,15 +196,19 @@ internal sealed partial class PlannerPage : Grid
     private Grid DayStack(FrameworkElement head, FrameworkElement? week, double gap)
     {
         var grid = new Grid();
-        foreach (var height in new[] { GridLength.Auto, GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto })
+        bool addAtTop = _deck.PanelSettings.AgendaAddAtTop;
+        var heights = addAtTop
+            ? new[] { GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star) }
+            : new[] { GridLength.Auto, GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto };
+        foreach (var height in heights)
             grid.RowDefinitions.Add(new RowDefinition { Height = height });
         grid.Children.Add(head);
         if (week is not null) { Grid.SetRow(week, 1); grid.Children.Add(week); }
         _status.Margin = new Thickness(0, gap, 0, 0);
         Grid.SetRow(_status, 2); grid.Children.Add(_status);
         _body.Margin = new Thickness(0, gap, 0, 0);
-        Grid.SetRow(_body, 3); grid.Children.Add(_body);
-        Grid.SetRow(_footer, 4); grid.Children.Add(_footer);
+        Grid.SetRow(_body, addAtTop ? 4 : 3); grid.Children.Add(_body);
+        Grid.SetRow(_footer, addAtTop ? 3 : 4); grid.Children.Add(_footer);
         return grid;
     }
 

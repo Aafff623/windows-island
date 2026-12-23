@@ -292,8 +292,8 @@ public sealed partial class SettingsWindow
     private void NoticeSoundSection(NoticeCenter center)
     {
         SectionTitle(Loc.T("提示音", "Sounds"), ActionButton(Loc.T("打开文件夹", "Open folder"), () => OpenFolder(center.SoundFolder)),
-            () => Loc.T("闪动的提示音播放一次，常驻的提示音循环播放到提示消失。导入的文件按分组保存在这个文件夹的 flash、stay 中，删除文件即可移除。",
-                "Flash's sound plays once; Stay's loops until the notice goes. Imported files are kept in this folder, in flash and stay by group; delete a file there to remove it."));
+            () => Loc.T("包含 12 款源自 DotIsle（MIT）的原创物理建模光学短音与内置合成音。闪动的提示音播放一次，常驻的提示音循环播放到提示消失；导入的文件保存在 flash、stay 子目录中。",
+                "Includes 12 original DotIsle (MIT) optical cues alongside built-in synth tones. Flash's sound plays once; Stay's loops until the notice goes. Imported files live in flash and stay subfolders."));
         // The volume is heard once the slider rests: the sound of level 2, or the default while that level has none.
         void Try()
         {
@@ -308,7 +308,33 @@ public sealed partial class SettingsWindow
             }
             _soundTry.Stop(); _soundTry.Start();
         }
-        Group(SliderRow(Loc.T("音量", "Volume"), S.NoticeSoundVolume, 0, 100, 5, "%", value => { Change(s => s.NoticeSoundVolume = (int)Math.Round(value), DeckRefresh.None); Try(); }));
+        var quickRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var flashCombo = SoundCombo(NoticeLevel.Glow, S.NoticeStyles.Flash, change => Change(s => change(s.NoticeStyles.Flash), DeckRefresh.None),
+            Loc.T("闪动默认提示音", "Default flash sound"), width: 196);
+        var previewContent = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        previewContent.Children.Add(LucideIcons.Draw("volume-2", 14, TextPrimary, 1.75));
+        var previewText = TextLine(Loc.T("试听", "Preview"), UiPrefs.CaptionSize, TextPrimary);
+        previewText.Margin = new Thickness(5, 0, 0, 0);
+        previewContent.Children.Add(previewText);
+        var previewBtn = ActionButton("", () =>
+        {
+            string sound = NoticeSounds.Of(S.NoticeStyles.Flash.Sound, NoticeLevel.Glow);
+            center.Sounds.Once(sound.Length > 0 ? sound : NoticeSounds.DefaultShort);
+        });
+        previewBtn.Content = previewContent;
+        previewBtn.Style = (Style)FindResource("SettingsOutlineButton");
+        previewBtn.Padding = new Thickness(11, 5, 11, 5);
+        previewBtn.Margin = new Thickness(8, 0, 0, 0);
+        AutomationProperties.SetName(previewBtn, Loc.T("试听当前提示音", "Preview current notification sound"));
+        quickRow.Children.Add(flashCombo);
+        quickRow.Children.Add(previewBtn);
+
+        Group(
+            Toggle(Loc.T("启用提示音", "Enable notification sounds"), S.NoticeSoundsEnabled,
+                value => Change(s => s.NoticeSoundsEnabled = value, DeckRefresh.None),
+                help: Loc.T("关闭后所有通知与提醒均保持静音，但不影响本页手动试听。", "Mutes all notifications and reminders while still allowing manual preview here.")),
+            Row(Loc.T("音源与试听", "Sound source & preview"), quickRow),
+            SliderRow(Loc.T("音量", "Volume"), S.NoticeSoundVolume, 0, 100, 5, "%", value => { Change(s => s.NoticeSoundVolume = (int)Math.Round(value), DeckRefresh.None); Try(); }));
     }
 
     // A row of segments, as MusicChoice, whose group is named apart from its title: the same title (Effect) shows in several groups
@@ -415,6 +441,10 @@ public sealed partial class SettingsWindow
         Group(Row(Loc.T("专注与演示时不打扰", "Quiet during focus and presentations"), NoticeToggle(Loc.T("专注与演示时不打扰", "Quiet during focus and presentations"), S.NoticeRespectFocus, value => Change(s => s.NoticeRespectFocus = value)),
                 focusStatus, () => center.FocusSupported ? Loc.T("Windows 专注会话或演示模式期间不在岛上提示，结束后显示一次数量汇总。", "No notices show during a Windows focus session or presentation mode; afterwards one summary says how many arrived.")
                     : Loc.T("此 Windows 版本不提供专注会话接口，只识别演示模式。", "This version of Windows does not report focus sessions; only presentation mode is recognized.")),
+            Toggle(Loc.T("勿扰期静默收录", "Collect silently during quiet times"), S.NoticeCollectDuringDnd,
+                value => Change(s => s.NoticeCollectDuringDnd = value, DeckRefresh.None),
+                help: Loc.T("勿扰/演示期间不弹干扰提示，但继续静默收入通知历史以便补看；满 500 条时优先淘汰最旧已读项以保护未读消息。",
+                    "Suppresses popups during DND/presentations while silently storing notices in history; when full (500 items), evicts oldest read notices first.")),
             Row(Loc.T("暂停提醒", "Pause notices"), pause, pauseStatus));
     }
 
@@ -536,10 +566,10 @@ public sealed partial class SettingsWindow
         var detail = StatusLine(() => problem.Length > 0 ? (problem, true)
             : added ? (Loc.T("重新打开终端后生效", "Open a new terminal to use it"), false)
             : onPath ? ("", false)
-            : (Loc.T("终端、脚本和 AI 工具的钩子找不到 brim，无法通过它向 BrimDeck 发送提示。", "Terminals, scripts and the hooks of AI tools do not find brim, and cannot send notices to BrimDeck through it."), false));
+            : (Loc.T("终端、脚本和 AI 工具的钩子找不到 brim，无法通过它向 Windows Island 发送提示。", "Terminals, scripts and the hooks of AI tools do not find brim, and cannot send notices to Windows Island through it."), false));
         var labels = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 10, 12, 10) };
         labels.Children.Add(heading); labels.Children.Add(detail);
-        var row = new Grid { MinHeight = 44 };
+        var row = new Grid { MinHeight = 52 };
         row.ColumnDefinitions.Add(new ColumnDefinition()); row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         string copyName = Loc.T("复制目录", "Copy folder");
         Button? copy = null;
@@ -588,14 +618,14 @@ public sealed partial class SettingsWindow
         var title = TextLine("", 13, _palette.Negative, FontWeights.SemiBold);
         var detail = StatusLine(() => center.WindowsState switch
         {
-            NoticeSourceState.NeedsAccess => (Loc.T("允许后，BrimDeck 才能收到各个应用的通知。", "Once allowed, BrimDeck can receive apps' notifications."), false),
+            NoticeSourceState.NeedsAccess => (Loc.T("允许后，Windows Island 才能收到各个应用的通知。", "Once allowed, Windows Island can receive apps' notifications."), false),
             NoticeSourceState.Denied => (Loc.T("在“隐私和安全性 › 通知”中允许应用访问通知", "Allow apps to access notifications in Privacy & security › Notifications"), false),
             NoticeSourceState.Failed => (Loc.T("稍后重试。", "Trying again shortly.") + (center.WindowsFailure.Length > 0 ? " " + center.WindowsFailure : ""), false),
             _ => ("", false)
         });
         var labels = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 10, 12, 10) };
         labels.Children.Add(title); labels.Children.Add(detail);
-        var row = new Grid { MinHeight = 44 };
+        var row = new Grid { MinHeight = 52 };
         row.ColumnDefinitions.Add(new ColumnDefinition()); row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.Children.Add(labels); controls.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(controls, 1); row.Children.Add(controls);
         void Update()
@@ -825,8 +855,8 @@ public sealed partial class SettingsWindow
         var actions = new StackPanel { Orientation = Orientation.Horizontal };
         actions.Children.Add(copy); actions.Children.Add(manage);
         SectionTitle(Loc.T("命令行与程序", "Command line and programs"), actions, () => Loc.T(
-            "BrimDeck 自带命令行工具 brim。自己写的脚本或程序可以用它把提示发到岛上，用法见使用说明。\n程序第一次用 brim 发来提示后，才能在“管理来源”中选出它，单独关闭岛上提示或接收；取消选出后恢复默认设置。",
-            "BrimDeck comes with a command line tool, brim. Scripts and programs of your own can use it to show notices on the island; see the documentation for how.\nOnce a program has sent its first notice through brim, it can be chosen in Manage sources and kept off the island or not received; taking it off the list goes back to the default settings."));
+            "Windows Island 自带命令行工具 brim。自己写的脚本或程序可以用它把提示发到岛上，用法见使用说明。\n程序第一次用 brim 发来提示后，才能在“管理来源”中选出它，单独关闭岛上提示或接收；取消选出后恢复默认设置。",
+            "Windows Island comes with a command line tool, brim. Scripts and programs of your own can use it to show notices on the island; see the documentation for how.\nOnce a program has sent its first notice through brim, it can be chosen in Manage sources and kept off the island or not received; taking it off the list goes back to the default settings."));
         var listed = S.NoticeApps.Where(rule => ProgramSource(rule.Key) && !AgentSource(center, rule.Key)).ToList();
         var rows = new List<FrameworkElement>();
         var pipe = StatusLine(() => center.PipeError is { } error ? (Loc.T("本地通道不可用：", "The local channel is unavailable: ") + error, true) : ("", false));
@@ -841,8 +871,8 @@ public sealed partial class SettingsWindow
         if (listed.Count == 0)
         {
             // What brim is first, since most never use it; then why a program shows here only once it has sent.
-            var what = TextLine(Loc.T("BrimDeck 自带命令行工具 brim。自己写的脚本或程序可以用它把提示发到岛上，例如编译完成、备份结束时提醒你。通常无需使用，用法见",
-                "BrimDeck comes with a command line tool, brim. Scripts and programs of your own can use it to show notices on the island, such as when a build or a backup finishes. It is not needed otherwise; see "), 12, TextSecondary);
+            var what = TextLine(Loc.T("Windows Island 自带命令行工具 brim。自己写的脚本或程序可以用它把提示发到岛上，例如编译完成、备份结束时提醒你。通常无需使用，用法见",
+                "Windows Island comes with a command line tool, brim. Scripts and programs of your own can use it to show notices on the island, such as when a build or a backup finishes. It is not needed otherwise; see "), 12, TextSecondary);
             what.TextWrapping = TextWrapping.Wrap; what.LineHeight = 18;
             what.Inlines.Add(InlineLink(Loc.T("使用说明 ↗", "the documentation ↗"), Updates.GitHubUpdates.RepositoryUrl + Loc.T("/blob/main/docs/zh-CN/notices.md#brim-命令", "/blob/main/docs/en-US/notices.md#the-brim-command")));
             what.Inlines.Add(new System.Windows.Documents.Run(Loc.T("。", ".")));
@@ -859,8 +889,8 @@ public sealed partial class SettingsWindow
         }
         // What brim notify list and remove may reach (NoticeEntries): without this, the notices the command line sent only.
         rows.Add(Toggle(Loc.T("允许命令行读取和删除所有通知", "Let the command line list and remove all notices"), S.NoticeCommandAccess, value => Change(s => s.NoticeCommandAccess = value),
-            help: Loc.T("关闭时，命令行只能读取和删除它自己发来的提示。\n开启后，可以读取和删除 BrimDeck 收到的所有通知，包括微信、QQ 等应用的通知；删除 Windows 应用的通知时，Windows 通知中心里的也会删除。本机的任何程序都可以使用命令行。",
-                "When off, the command line lists and removes only the notices it sent.\nWhen on, it lists and removes every notice BrimDeck receives, WeChat's, QQ's and other apps' included; removing a Windows app's notice also removes it from Windows' notification center. Any program on this PC can use the command line.")));
+            help: Loc.T("关闭时，命令行只能读取和删除它自己发来的提示。\n开启后，可以读取和删除 Windows Island 收到的所有通知，包括微信、QQ 等应用的通知；删除 Windows 应用的通知时，Windows 通知中心里的也会删除。本机的任何程序都可以使用命令行。",
+                "When off, the command line lists and removes only the notices it sent.\nWhen on, it lists and removes every notice Windows Island receives, WeChat's, QQ's and other apps' included; removing a Windows app's notice also removes it from Windows' notification center. Any program on this PC can use the command line.")));
         GroupShown([.. rows]);
     }
 
@@ -879,8 +909,8 @@ public sealed partial class SettingsWindow
     // WSL: one switch per distribution; none on by default.
     private void WslSection(NoticeCenter center)
     {
-        SectionTitle("WSL", help: () => Loc.T("开启后，该发行版中的程序可以用命令行工具和 notify-send 在岛上提示。BrimDeck 不会为此启动发行版；发行版中你的程序全部结束 5 分钟后，接收程序自行退出，不妨碍 WSL 停止发行版。",
-            "Once on, programs in the distribution can show notices with the command line tool and notify-send. BrimDeck never starts a distribution for this; 5 minutes after the last of your programs there ended, the receiving agent ends by itself, so WSL can stop the distribution."));
+        SectionTitle("WSL", help: () => Loc.T("开启后，该发行版中的程序可以用命令行工具和 notify-send 在岛上提示。Windows Island 不会为此启动发行版；发行版中你的程序全部结束 5 分钟后，接收程序自行退出，不妨碍 WSL 停止发行版。",
+            "Once on, programs in the distribution can show notices with the command line tool and notify-send. Windows Island never starts a distribution for this; 5 minutes after the last of your programs there ended, the receiving agent ends by itself, so WSL can stop the distribution."));
         var rows = new List<FrameworkElement>();
         foreach (var name in WslLocations.Distributions())
         {
@@ -895,7 +925,7 @@ public sealed partial class SettingsWindow
         if (rows.Count == 0)
         {
             var none = TextLine(Loc.T("未检测到 WSL 发行版", "No WSL distribution was found"), 12, TextSecondary);
-            rows.Add(new Border { Child = none, MinHeight = 44, Padding = new Thickness(0, 13, 0, 13) });
+            rows.Add(new Border { Child = none, MinHeight = 52, Padding = new Thickness(0, 13, 0, 13) });
         }
         Group([.. rows]);
     }

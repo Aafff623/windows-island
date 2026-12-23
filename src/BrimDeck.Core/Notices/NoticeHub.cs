@@ -506,6 +506,16 @@ public sealed class NoticeHub
         // Each dropped notice leaves the index as it goes (review 9: with a full list every notice of a burst re-indexed it all).
         bool Drop(Notice notice) { _byId.Remove(notice.Id); return true; }
         _notices.RemoveAll(n => LastChange(n) < limit && !Pending(n, now) && Drop(n));
+        // G12: Prefer evicting the oldest READ (Viewed) non-pending notice first so unread messages survive longer.
+        for (int i = _notices.Count - 1; i >= 0 && _notices.Count > MaxCount; i--)
+        {
+            var candidate = _notices[i];
+            if (candidate.Viewed && !Pending(candidate, now) && candidate != keep)
+            {
+                Drop(candidate);
+                _notices.RemoveAt(i);
+            }
+        }
         for (int i = _notices.Count - 1; i >= 0 && _notices.Count > MaxCount; i--)
             if (!Pending(_notices[i], now) && _notices[i] != keep) { Drop(_notices[i]); _notices.RemoveAt(i); }
         // The pending ones have their own limit (C-M3).

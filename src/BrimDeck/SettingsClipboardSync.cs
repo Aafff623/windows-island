@@ -40,13 +40,16 @@ public sealed partial class SettingsWindow
         _syncShape = SyncShape();
         RefreshSyncStatus();
         // The names the paired WeType devices show can change on those devices at any time; poll only while this page is shown.
-        if (_syncNameTimer is null)
-            _syncNameTimer = new System.Windows.Threading.DispatcherTimer(TimeSpan.FromSeconds(15), System.Windows.Threading.DispatcherPriority.Background, async (_, _) => await ReadSyncNamesAsync(), Dispatcher);
-        else if (!_syncNameTimer.IsEnabled) _syncNameTimer.Start();
+        if (!_buildingIndex)
+        {
+            if (_syncNameTimer is null)
+                _syncNameTimer = new System.Windows.Threading.DispatcherTimer(TimeSpan.FromSeconds(15), System.Windows.Threading.DispatcherPriority.Background, async (_, _) => await ReadSyncNamesAsync(), Dispatcher);
+            else if (!_syncNameTimer.IsEnabled) _syncNameTimer.Start();
+        }
         var watcher = new Border();
         watcher.Unloaded += (_, _) => _syncNameTimer?.Stop();
         Target.Children.Add(watcher);
-        _ = ReadSyncNamesAsync();
+        if (!_buildingIndex) _ = ReadSyncNamesAsync();
     }
 
     private Grid SyncDeviceName()
@@ -79,7 +82,7 @@ public sealed partial class SettingsWindow
         var (title, connect, disconnect, description, help) = kind switch
         {
             SyncKind.Lan => (Loc.T("局域网", "Local network"), Loc.T("配对", "Pair"), Loc.T("解除配对", "Unpair"),
-                Loc.T("同一网络中两台装有 BrimDeck 的电脑直接同步文字和图片，不经过互联网。", "Two PCs with BrimDeck on the same network sync text and images directly, without the internet."),
+                Loc.T("同一网络中两台装有 Windows Island 的电脑直接同步文字和图片，不经过互联网。", "Two PCs with Windows Island on the same network sync text and images directly, without the internet."),
                 Loc.T("新复制的文字和图片会发送到另一台电脑。两台电脑都要开启。", "Newly copied text and images are sent to the other PC. Turn this on on both PCs.")),
             SyncKind.WeType => (Loc.T("微信输入法", "WeType"), Loc.T("关联设备", "Link a device"), Loc.T("解除关联", "Unlink"),
                 Loc.T("与手机或其他电脑上的微信输入法同步文字和图片。", "Syncs text and images with WeType on your phone or other PCs."),

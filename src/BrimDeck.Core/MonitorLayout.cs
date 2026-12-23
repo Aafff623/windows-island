@@ -19,8 +19,16 @@ public enum MonitorRole { Cpu, Efficiency, Memory, Gpu, Download, Upload, Storag
 // which the app takes from the settings or the panel theme; For gives fixed ones.
 public sealed record MonitorColors(string Performance, string Efficiency, string Memory, string Gpu, string Download, string Upload, string Warning, string Critical)
 {
+    // Windows Island default semantic palette: warm orange accent for CPU family, cool cobalt blue for GPU/FPS,
+    // calm emerald green for RAM, cool slate-blue for Network ↓/↑, and harvest gold for Disk.
+    // All colors clear WCAG AA (>= 4.5:1) on light surfaces and >= 4.9:1 on dark/Dracula surfaces without purple/neon-cyan/pink.
+    public static MonitorColors Island(bool dark = true) => dark
+        ? new("#FF8842", "#FFAD7A", "#43CB7E", "#548BFF", "#96B8D6", "#B8CFE4", "#F2C14E", "#FF6B5E") { Drives = "#E8C55A" }
+        : new("#BF490B", "#A64916", "#137B42", "#1D56CA", "#3E5F7E", "#4B6F8F", "#9E6100", "#C43229") { Drives = "#8A6708" };
+
     public static MonitorColors For(MonitorPalette palette, bool dark = true)
     {
+        if (palette == MonitorPalette.Theme) return Island(dark);
         var (performance, efficiency, gpu) = (palette, dark) switch
         {
             (MonitorPalette.Graphite, true) => ("#F3F4F6", "#9AA1AD", "#C9B98F"),
@@ -86,7 +94,7 @@ public sealed record MonitorColors(string Performance, string Efficiency, string
 
     public static string Name(MonitorPalette palette) => palette switch
     {
-        MonitorPalette.Graphite => Loc.T("石墨", "Graphite"), MonitorPalette.Warm => Loc.T("暖色", "Warm"), MonitorPalette.Theme => Loc.T("跟随主题", "Theme"),
+        MonitorPalette.Graphite => Loc.T("石墨", "Graphite"), MonitorPalette.Warm => Loc.T("暖色", "Warm"), MonitorPalette.Theme => Loc.T("岛屿默认", "Island"),
         MonitorPalette.Custom => Loc.T("自定义", "Custom"), _ => Loc.T("海洋", "Sea")
     };
 }

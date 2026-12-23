@@ -39,7 +39,18 @@ public static class DataHome
     // The request a move is started with and what it came to (DataMover), both kept in the default folder.
     public const string MoveRequestFile = "data-move.json", MoveResultFile = "data-move-result.json";
 
-    public static string Default { get; private set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), FolderName);
+    public static string Default { get; private set; } = ResolveDefault();
+    // An explicit folder for portable/debug runs; release copies without the variable keep LocalAppData.
+    private static string ResolveDefault()
+    {
+        var chosen = Environment.GetEnvironmentVariable("BRIMDECK_DATA_DIR");
+        if (!string.IsNullOrWhiteSpace(chosen) && Path.IsPathFullyQualified(chosen))
+        {
+            try { return Path.GetFullPath(chosen); }
+            catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException or PathTooLongException) { }
+        }
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), FolderName);
+    }
     public static DataPlaces Places { get; private set; } = DataPlaces.Defaults;
     public static string Root => Places.Root ?? Default;
     public static bool Moved => Places.Root is not null;

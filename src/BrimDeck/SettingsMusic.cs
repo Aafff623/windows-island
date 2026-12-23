@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -87,7 +87,7 @@ public sealed partial class SettingsWindow
         Group(rows);
     }
 
-    private const double PartRowHeight = 44, PartHandleWidth = 40;
+    private const double PartRowHeight = 52, PartHandleWidth = 40;
     // The parts whose options are open (the clock, the quota rings), kept while the page is rebuilt or the collapsed style changes.
     private readonly HashSet<CompactPart> _openParts = [];
     private readonly List<(Border Row, Border Options, Button Arrow)> _partOptions = [];
@@ -102,7 +102,7 @@ public sealed partial class SettingsWindow
             CompactPart.Music => (Loc.T("正在播放的音乐", "Music now playing"), S.ShowsMusic(style),
                 Loc.T("拖动只改变歌名或歌词的位置。封面始终在最左侧。", "Dragging moves only the title or lyric. The cover stays at the left.")),
             CompactPart.Transfer => (Loc.T("文件中转", "File transfer"), style == CompactStyle.Notch ? S.NotchTransfer : S.CapsuleTransfer,
-                Loc.T("显示文件中转里的文件数量，没有文件时不显示。单击直接展开到剪贴板与文件中转页。", "Shows how many files the file transfer holds, and nothing while it is empty. Clicking it opens the clipboard and file transfer page.")),
+                Loc.T("显示文件中转里的文件数量，没有文件时不显示。单击直接展开到常用语与文件中转页。", "Shows how many files the file transfer holds, and nothing while it is empty. Clicking it opens the phrases and file transfer page.")),
             CompactPart.Weather => (Loc.T("天气", "Weather"), S.ShowsWeather(style), null),
             CompactPart.Devices => (Loc.T("设备电量", "Device batteries"), S.ShowsDevices(style), null),
             CompactPart.Notices => (Loc.T("通知", "Notices"), style == CompactStyle.Notch ? S.NotchNotices : S.CapsuleNotices,
@@ -325,18 +325,37 @@ public sealed partial class SettingsWindow
                 "Songs carry no reliable instrumental mark, so this is inferred from the lyrics and can be wrong."));
         var lyricWidth = Toggle(Loc.T("歌词区域随歌词长度变化", "Lyric area follows the line length"), S.MusicLyricAutoWidth, v => Change(s => s.MusicLyricAutoWidth = v),
             help: Loc.T("需要为刘海或胶囊开启“自适应宽度”。", "Needs \"Fit width to content\" for the notch or capsule."));
+        var lyricMaxWidth = SliderRow(Loc.T("最大自适应宽度", "Max auto width"), S.MusicLyricMaxAutoWidth, 220, 640, 10, " px",
+            v => Change(s => s.MusicLyricMaxAutoWidth = (int)Math.Round(v), DeckRefresh.None));
+        var fontSizeBtn = ActionButton(Loc.T("应用推荐字号", "Apply recommended (14 px)"), () =>
+        {
+            Change(s => s.MusicLyricFontSize = 14, DeckRefresh.None);
+            SaveStatus(Loc.T("已应用推荐歌词字号 14 px", "Applied recommended lyric font size (14 px)"), false);
+            ShowPage(5);
+        });
+        fontSizeBtn.Style = (Style)FindResource("SettingsOutlineButton");
+        fontSizeBtn.Padding = new Thickness(10, 4, 10, 4);
+        fontSizeBtn.Margin = new Thickness(10, 0, 0, 0);
+        var lyricFontRight = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var fontSizeVal = TextLine($"{S.MusicLyricFontSize} px", UiPrefs.BodySize, TextSecondary);
+        fontSizeVal.VerticalAlignment = VerticalAlignment.Center;
+        lyricFontRight.Children.Add(fontSizeVal);
+        lyricFontRight.Children.Add(fontSizeBtn);
+        var lyricFontRow = Row(Loc.T("歌词字号", "Lyric font size"), lyricFontRight,
+            TextLine(Loc.T("默认推荐 14 px，在 150% DPI 下最清晰均衡。", "Recommended 14 px for crisp balance at 150% DPI."), UiPrefs.CaptionSize, TextTertiary));
         var titleWidth = Toggle(Loc.T("歌名区域随歌名长度变化", "Title area follows the title length"), S.MusicTitleAutoWidth, v => Change(s => s.MusicTitleAutoWidth = v),
             help: Loc.T("需要为刘海或胶囊开启“自适应宽度”。", "Needs \"Fit width to content\" for the notch or capsule."));
         void ShowTextOptions()
         {
             instrumental.Visibility = S.MusicText == CompactMusicText.Lyrics ? Visibility.Visible : Visibility.Collapsed;
-            lyricWidth.Visibility = S.MusicText == CompactMusicText.Lyrics ? Visibility.Visible : Visibility.Collapsed;
+            lyricWidth.Visibility = Visibility.Visible;
+            lyricMaxWidth.Visibility = Visibility.Visible;
             titleWidth.Visibility = S.MusicText == CompactMusicText.Title ? Visibility.Visible : Visibility.Collapsed;
         }
         var place = TrackNoticePlace();
         GroupShown(MusicChoice(Loc.T("中间文字", "Middle text"), S.MusicText, new[] { (CompactMusicText.None, Loc.T("无", "None")), (CompactMusicText.Title, Loc.T("歌名", "Title")), (CompactMusicText.Lyrics, Loc.T("歌词", "Lyrics")) },
             v => { Change(s => s.MusicText = v); ShowTextOptions(); }),
-            instrumental, lyricWidth, titleWidth,
+            instrumental, lyricWidth, lyricMaxWidth, lyricFontRow, titleWidth,
             MusicChoice(Loc.T("暂停时隐藏", "Hide while paused"), S.MusicPausedHide, new[] { (PausedMusicHide.None, Loc.T("不隐藏", "Nothing")), (PausedMusicHide.Text, Loc.T("文字", "Text")),
                 (PausedMusicHide.Cover, Loc.T("封面", "Cover")), (PausedMusicHide.Both, Loc.T("全部", "Both")) }, v => Change(s => s.MusicPausedHide = v),
                 help: Loc.T("音乐暂停时，收起状态下隐藏所选内容，恢复播放后重新显示。“文字”指按“中间文字”显示的歌名或歌词；“全部”指文字和封面，不包括律动条。",
@@ -443,7 +462,7 @@ public sealed partial class SettingsWindow
     // icon · name · full control: the three columns the player rows share.
     private static Grid PlayerGrid()
     {
-        var row = new Grid { MinHeight = 44, Background = Brushes.Transparent };
+        var row = new Grid { MinHeight = 52, Background = Brushes.Transparent };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition());
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(124) });
@@ -452,8 +471,8 @@ public sealed partial class SettingsWindow
     // The heading at the right of the players' section title, over the full control column.
     private FrameworkElement FullControlHeading()
     {
-        var info = HelpIcon(Loc.T("完整控制", "Full control"), () => Loc.T("开启后，BrimDeck 可获取更完整的播放信息，并提供更多播放控制。具体功能因播放器而异。",
-            "When on, BrimDeck gets fuller playback information and offers more playback controls. The exact features vary by player."), 12);
+        var info = HelpIcon(Loc.T("完整控制", "Full control"), () => Loc.T("开启后，Windows Island 可获取更完整的播放信息，并提供更多播放控制。具体功能因播放器而异。",
+            "When on, Windows Island gets fuller playback information and offers more playback controls. The exact features vary by player."), 12);
         info.Margin = new Thickness(0);
         return new HelpHeading(TextLine(Loc.T("完整控制", "Full control"), 11, TextTertiary), info) { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 20, 0) };
     }
@@ -571,7 +590,7 @@ public sealed partial class SettingsWindow
             case MusicPlayerKind.Netease:
                 Add(PlayerDetailToggle(Loc.T("启动后自动启用完整控制", "Enable full control when it starts"),
                     S.NeteaseAutoFullControl, NeteaseAutoFullControl,
-                    Loc.T("网易云音乐以普通方式启动后，BrimDeck 会自动将它重启一次，改为完整控制，通常需要几秒钟。", "When NetEase Cloud Music is started the normal way, BrimDeck restarts it once with full control, which usually takes a few seconds.")));
+                    Loc.T("网易云音乐以普通方式启动后，Windows Island 会自动将它重启一次，改为完整控制，通常需要几秒钟。", "When NetEase Cloud Music is started the normal way, Windows Island restarts it once with full control, which usually takes a few seconds.")));
                 break;
             case MusicPlayerKind.Kugou:
                 Add(PlayerNoteLine(Loc.T("在酷狗“设置 › 常规设置 › 播放”中勾选“支持系统播放控件，如锁屏界面”，即可显示曲目并控制播放。启用完整控制还会显示实际播放进度和更清晰的封面，歌词随进度滚动，但需要修改酷狗的 libcef.dll，之后每次启动都是完整控制模式。",

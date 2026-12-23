@@ -38,8 +38,13 @@ internal static class HotkeyTests
 
         var all = new DeckSettings();
         foreach (var kind in Enum.GetValues<HotkeyKind>()) all.SetHotkey(kind, kind.ToString());
-        check("Every hotkey setting defaults to unset, stores independently, and Line style restores last ShapeStyle",
-            Enum.GetValues<HotkeyKind>().All(kind => all.Hotkey(kind) == kind.ToString() && new DeckSettings().Hotkey(kind) == "")
+        var defaultSettings = new DeckSettings();
+        check("Only the expand hotkey starts set and valid, every hotkey stores independently, and Line style restores last ShapeStyle",
+            defaultSettings.ExpandHotkey == "Ctrl+Alt+Space" && HotkeyText.TryParse(defaultSettings.ExpandHotkey, out var defaultModifiers, out var defaultKey)
+            && defaultModifiers == (HotkeyModifiers.Ctrl | HotkeyModifiers.Alt) && defaultKey == "Space"
+            && Enum.GetValues<HotkeyKind>().All(kind => all.Hotkey(kind) == kind.ToString())
+            && Enum.GetValues<HotkeyKind>().All(kind => kind == HotkeyKind.Expand || new DeckSettings().Hotkey(kind) == "")
+            && !new DeckSettings().ClickThrough && new DeckSettings().ClickThroughPanel && new DeckSettings().ClickThroughKeyboard
             && Normalized(new DeckSettings { Page10Hotkey = null!, MoveHotkey = null!, ResizeHotkey = null! }) is { Page10Hotkey: "", MoveHotkey: "", ResizeHotkey: "" }
             && Normalized(new DeckSettings { Style = CompactStyle.Capsule }).ShapeStyle == CompactStyle.Capsule
             && Normalized(new DeckSettings { Style = CompactStyle.Line, ShapeStyle = CompactStyle.Capsule }).ShapeStyle == CompactStyle.Capsule

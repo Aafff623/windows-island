@@ -113,9 +113,9 @@ internal static class DataMover
         {
             mutex.ReleaseMutex(); mutex.Dispose();
             if (result?.Reason == "busy")
-                MessageBox.Show(Loc.T("BrimDeck 在 60 秒内未能退出，迁移已停止。数据仍在原位置。请等待原进程退出后重新打开 BrimDeck。",
-                    "BrimDeck did not exit within 60 seconds. The move stopped and your data is still in its original folder. Reopen BrimDeck after the previous process exits."),
-                    "BrimDeck", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Loc.T("Windows Island 在 60 秒内未能退出，迁移已停止。数据仍在原位置。请等待原进程退出后重新打开 Windows Island。",
+                    "Windows Island did not exit within 60 seconds. The move stopped and your data is still in its original folder. Reopen Windows Island after the previous process exits."),
+                    "Windows Island", MessageBoxButton.OK, MessageBoxImage.Warning);
             else Reopen();
         }
     }

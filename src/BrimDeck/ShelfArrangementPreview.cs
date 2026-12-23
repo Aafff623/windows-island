@@ -63,7 +63,7 @@ internal static class ShelfArrangementPreview
     // transfer is "Files" here: the full name would not fit a narrow block. A block too narrow for its name shows the icon alone.
     private static Border Block(bool clips, double width, double height, string fill, string? edge, Tones tones)
     {
-        string name = clips ? Loc.T("剪贴板", "Clipboard") : Loc.T("文件中转", "Files");
+        string name = clips ? Loc.T("常用语", "Phrases") : Loc.T("文件中转", "Files");
         var stack = new StackPanel();
         var head = new StackPanel { Orientation = Orientation.Horizontal };
         head.Children.Add(Icon(clips, clips ? tones.Clip : tones.File, 13));

@@ -15,19 +15,19 @@ internal static class FontTests
         var store = new SettingsStore(Path.Combine(root, "font-setting"), "0.1.0");
         Directory.CreateDirectory(store.DirectoryPath);
         File.WriteAllText(store.FilePath, """{"AppVersion":"0.1.0","Width":900}""");
-        bool legacyEmpty = store.Load().UiFont == "" && store.Load().Width == 900;
+        bool legacyDefault = store.Load().UiFont == "HarmonyOS Sans SC" && store.Load().Width == 900;
         var chosen = store.Load(); chosen.UiFont = "Inter"; store.Save(chosen);
         bool savedInter = File.ReadAllText(store.FilePath).Contains("\"UiFont\": \"Inter\"") && new SettingsStore(store.DirectoryPath, "0.1.0").Load().UiFont == "Inter";
         File.WriteAllText(store.FilePath, """{"AppVersion":"0.1.0","UiFont":"Inter, Arial"}""");
         bool badCleared = store.Load().UiFont == "";
         File.WriteAllText(store.FilePath, """{"AppVersion":"0.1.0","UiFont":null}""");
-        check("UiFont loads empty for legacy/invalid/null files and persists valid selections",
-            legacyEmpty && savedInter && badCleared && store.Load().UiFont == "");
+        check("UiFont loads the default for legacy files, empty for invalid/null ones, and persists valid selections",
+            legacyDefault && savedInter && badCleared && store.Load().UiFont == "");
 
         File.WriteAllText(store.FilePath, """{"AppVersion":"0.1.0","UiFont":"Inter"}""");
-        bool defaultOff = !new DeckSettings().SettingsFollowsFont && !store.Load().SettingsFollowsFont;
-        var follows = store.Load(); follows.SettingsFollowsFont = true; store.Save(follows);
-        check("SettingsFollowsFont defaults to false and survives save, load and copy",
-            defaultOff && new SettingsStore(store.DirectoryPath, "0.1.0").Load().SettingsFollowsFont && follows.Copy().SettingsFollowsFont);
+        bool defaultOn = new DeckSettings().SettingsFollowsFont && store.Load().SettingsFollowsFont;
+        var follows = store.Load(); follows.SettingsFollowsFont = false; store.Save(follows);
+        check("SettingsFollowsFont defaults to true and survives save, load and copy",
+            defaultOn && !new SettingsStore(store.DirectoryPath, "0.1.0").Load().SettingsFollowsFont && !follows.Copy().SettingsFollowsFont);
     }
 }

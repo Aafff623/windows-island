@@ -6,8 +6,8 @@ internal static class MemoryModeTests
 {
     public static void Run(Action<string, bool> check)
     {
-        check("Memory modes: a new file takes the balanced mode", new DeckSettings().MemoryMode == MemoryMode.Balanced
-            && SettingsMigrations.Read("""{"AppVersion":"1.3.0"}""").MemoryMode == MemoryMode.Balanced);
+        check("Memory modes: a new file takes the smooth mode", new DeckSettings().MemoryMode == MemoryMode.Smooth
+            && SettingsMigrations.Read("""{"AppVersion":"1.3.0"}""").MemoryMode == MemoryMode.Smooth);
         check("Memory modes: freeing memory when idle becomes the saver mode",
             SettingsMigrations.Read("""{"AppVersion":"1.3.0","TrimMemoryWhenIdle":true}""").MemoryMode == MemoryMode.Saver
             && SettingsMigrations.Read("""{"AppVersion":"1.2.5","TrimMemoryWhenIdle":true}""").MemoryMode == MemoryMode.Saver);

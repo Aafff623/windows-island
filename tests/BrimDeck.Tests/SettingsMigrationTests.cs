@@ -25,11 +25,57 @@ internal static class SettingsMigrationTests
         var early = SettingsMigrations.Read("""{"CompactSummary":false}""", new Version(0, 0, 9), out _);
         check("a step does not run before the application reaches its version", early.NotchSummary && early.CapsuleSummary);
 
-        var tolerant = SettingsMigrations.Read("""{"AppVersion":"0.1.0","Height":300,"NotYetKnown":{"a":1}}""", v010, out _);
-        check("reading is tolerant of missing and unknown members", tolerant.Height == 300 && tolerant.Width == new DeckSettings().Width && tolerant.MusicPage);
-        var moving = SettingsMigrations.Read("""{"AppVersion":"1.3.0","GripDoubleClick":1}""", new Version(1, 4, 0), out _);
-        check("a double click on a handle toggles the auto width by default, and a file that saved moving keeps it",
-            new DeckSettings().GripDoubleClick == GripDoubleClick.AutoWidth && moving.GripDoubleClick == GripDoubleClick.Move);
+        var tolerance = SettingsMigrations.Read("""{"AppVersion":"0.1.0","Height":300,"NotYetKnown":{"a":1}}""", v010, out _);
+        check("reading is tolerant of missing and unknown members", tolerance.Height == 300 && tolerance.Width == new DeckSettings().Width && tolerance.MusicPage);
+        var oldDefaults = SettingsMigrations.Read("""
+            {"AppVersion":"1.4.2","ExpandHotkey":"","ClickThrough":true,"ClickThroughPanel":false,"ClickThroughKeyboard":false}
+            """, new Version(1, 4, 2), out _);
+        var chosenExpand = SettingsMigrations.Read("""{"AppVersion":"1.4.2","ExpandHotkey":"Ctrl+Shift+K"}""", new Version(1, 4, 2), out _);
+        var clearedExpand = SettingsMigrations.Read("""{"AppVersion":"1.4.2","ExpandHotkey":"","DefaultHotkeysApplied":true}""", new Version(1, 4, 2), out _);
+        var reset = new DeckSettings { ExpandHotkey = "", ClickThroughPanel = false, ClickThroughKeyboard = false };
+        var hoverDefaults = new DeckSettings();
+        check("files saved before the default expand shortcut gain it and the panel's click and keyboard switches, while a chosen or cleared one stays",
+            hoverDefaults is { ExpandHotkey: "Ctrl+Alt+Space", ClickThrough: false, ClickThroughPanel: true, ClickThroughKeyboard: true, DefaultHotkeysApplied: true, HoverExpandDefaultsApplied: true }
+            && oldDefaults is { ExpandHotkey: "Ctrl+Alt+Space", ClickThrough: false, ClickThroughPanel: true, ClickThroughKeyboard: true, DefaultHotkeysApplied: true }
+            && chosenExpand is { ExpandHotkey: "Ctrl+Shift+K", ClickThroughPanel: true, ClickThroughKeyboard: true }
+            && clearedExpand.ExpandHotkey == ""
+            && reset.ExpandHotkey == "" && !reset.ClickThroughPanel && !reset.ClickThroughKeyboard);
+        // Click-and-hover defaults: pass-through off, 1.5 s hover delay, click and hover both open, in the file and each profile.
+        var migratedHover = SettingsMigrations.Read("""
+            {"AppVersion":"1.4.2","ClickThrough":true,"DefaultHotkeysApplied":true,"OpenDelay":0,"ClickToExpand":false,
+             "Profiles":[{"Name":"work","Values":{"OpenDelay":0,"ClickToExpand":false}},{"Name":"home","Values":{"OpenDelay":800,"ClickToExpand":true}}]}
+            """, new Version(1, 4, 2), out _);
+        var work = migratedHover.Profiles.Single(profile => profile.Name == "work").Values!;
+        var home = migratedHover.Profiles.Single(profile => profile.Name == "home").Values!;
+        var chosenHover = SettingsMigrations.Read("""
+            {"AppVersion":"1.4.2","ClickThrough":true,"OpenDelay":0,"ClickToExpand":false,"HoverExpandDefaultsApplied":true}
+            """, new Version(1, 4, 2), out _);
+        check("files without the hover marker gain the new defaults once, while values chosen afterwards stay",
+            hoverDefaults is { ClickThrough: false, OpenDelay: 1500, ClickToExpand: true, ExpandHotkey: "Ctrl+Alt+Space" }
+            && migratedHover is { ClickThrough: false, OpenDelay: 1500, ClickToExpand: true, DefaultHotkeysApplied: true, ExpandHotkey: "Ctrl+Alt+Space" }
+            && (int)work["OpenDelay"]! == 1500 && (bool)work["ClickToExpand"]!
+            && (int)home["OpenDelay"]! == 1500 && (bool)home["ClickToExpand"]!
+            && chosenHover is { ClickThrough: true, OpenDelay: 0, ClickToExpand: false });
+        // The wheel's old page-switching default is turned off once; Volume and the sensor area stay, and a later choice stays.
+        var wheelMigrated = SettingsMigrations.Read("""
+            {"AppVersion":"1.4.2","MouseWheel":1,"DefaultHotkeysApplied":true,"HoverExpandDefaultsApplied":true,
+             "Profiles":[{"Name":"pages","Values":{"MouseWheel":1}},{"Name":"volume","Values":{"MouseWheel":2}},{"Name":"sensor","Values":{"MouseWheel":3}}]}
+            """, new Version(1, 4, 2), out _);
+        var wheelPages = wheelMigrated.Profiles.Single(profile => profile.Name == "pages").Values!;
+        var wheelVolume = wheelMigrated.Profiles.Single(profile => profile.Name == "volume").Values!;
+        var wheelSensor = wheelMigrated.Profiles.Single(profile => profile.Name == "sensor").Values!;
+        var wheelChosen = SettingsMigrations.Read("""{"AppVersion":"1.4.2","MouseWheel":1,"MouseWheelDefaultApplied":true}""", new Version(1, 4, 2), out _);
+        var wheelLegacy = SettingsMigrations.Read("""{"AppVersion":"1.4.1","MouseWheelPages":true,"DefaultHotkeysApplied":true,"HoverExpandDefaultsApplied":true}""", new Version(1, 4, 2), out _);
+        var wheelFresh = new DeckSettings();
+        check("files saved before the wheel default gain it once: page switching becomes off, Volume and the sensor area stay, and a later choice stays",
+            wheelFresh is { MouseWheel: MouseWheelAction.None, MouseWheelDefaultApplied: true }
+            && wheelMigrated is { MouseWheel: MouseWheelAction.None, MouseWheelDefaultApplied: true }
+            && (int)wheelPages["MouseWheel"]! == 0 && (int)wheelVolume["MouseWheel"]! == 2 && (int)wheelSensor["MouseWheel"]! == 3
+            && wheelChosen.MouseWheel == MouseWheelAction.Pages
+            && wheelLegacy.MouseWheel == MouseWheelAction.None && wheelLegacy.MouseWheelDefaultApplied);
+        var resized = SettingsMigrations.Read("""{"AppVersion":"1.3.0","GripDoubleClick":0}""", new Version(1, 4, 0), out _);
+        check("a double click on a handle moves the panel by default, and a file that saved auto width keeps it",
+            new DeckSettings().GripDoubleClick == GripDoubleClick.Move && resized.GripDoubleClick == GripDoubleClick.AutoWidth);
         var clock = SettingsMigrations.Read("""{"AppVersion":"0.1.0","NotchClock":true,"CapsuleClock":false,"ClockStyle":42,"ClockColor":-1,"Clock24Hour":false}""", v010, out _);
         bool capsuleOff = !clock.ShowsClock(CompactStyle.Capsule);
         clock.CapsuleClock = true;

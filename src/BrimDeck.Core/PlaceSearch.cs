@@ -65,6 +65,7 @@ public static class PlaceSearch
     public static string BigDataCloudReverse(double latitude, double longitude, bool english) => FormattableString.Invariant($"https://api.bigdatacloud.net/data/reverse-geocode-client?latitude={latitude:0.####}&longitude={longitude:0.####}&localityLanguage={(english ? "en" : "zh")}");
     public const string WeatherCnIp = "https://wgeo.weather.com.cn/ip/";
     public const string WorldIp = "https://ipwho.is/?lang=en";
+    public const string WttrIp = "https://wttr.in/?format=j1";
     // China Weather answers only what looks like its own pages asking.
     public static void WeatherCnHeaders(HttpRequestMessage request) => request.Headers.Referrer = new Uri("https://www.weather.com.cn/");
 
@@ -601,5 +602,49 @@ public sealed class PlaceFinder(PlaceFinder.Fetch fetch, Func<DateTimeOffset>? c
         var city = found is null ? null : PlaceSearch.CityOf(code, name, found);
         if (city is not null) Store("city|" + code, city);
         return city;
+    }
+}
+
+public static class WttrIpParser
+{
+    private const int MaxFieldLength = 64;
+
+    // Parses wttr.in/?format=j1 nearest_area[0] into a validated City (mirrors DotIsle weather_location.go).
+    public static City? Parse(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            if (!doc.RootElement.TryGetProperty("nearest_area", out var areas) || areas.ValueKind != JsonValueKind.Array || areas.GetArrayLength() == 0)
+                return null;
+            var area = areas[0];
+            string city = ReadFirstValue(area, "areaName");
+            if (city.Length == 0) return null;
+            string region = ReadFirstValue(area, "region");
+            string country = ReadFirstValue(area, "country");
+            double lat = ReadCoord(area, "latitude");
+            double lon = ReadCoord(area, "longitude");
+            string name = City.Compose(city, region, country);
+            return new City(name.Length > 0 ? name : city, lat, lon);
+        }
+        catch (JsonException) { return null; }
+    }
+
+    private static string ReadFirstValue(JsonElement obj, string key)
+    {
+        if (!obj.TryGetProperty(key, out var arr) || arr.ValueKind != JsonValueKind.Array || arr.GetArrayLength() == 0) return "";
+        if (!arr[0].TryGetProperty("value", out var val) || val.ValueKind != JsonValueKind.String) return "";
+        string text = (val.GetString() ?? "").Trim();
+        if (text.Length == 0 || text.Length > MaxFieldLength || text.Any(char.IsControl)) return "";
+        return text;
+    }
+
+    private static double ReadCoord(JsonElement obj, string key)
+    {
+        if (!obj.TryGetProperty(key, out var val)) return 0;
+        if (val.ValueKind == JsonValueKind.Number && val.TryGetDouble(out var d) && double.IsFinite(d)) return d;
+        if (val.ValueKind == JsonValueKind.String && double.TryParse(val.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) && double.IsFinite(parsed)) return parsed;
+        return 0;
     }
 }

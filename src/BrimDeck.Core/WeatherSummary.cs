@@ -241,3 +241,27 @@ public static class WeatherSummary
         return Loc.T($"{rain.StartsIn} 分钟后有{what}", $"{whatEn} in {rain.StartsIn} min");
     }
 }
+
+// Configurable precipitation alert policy (lead time, probability threshold, dedupe cooldown).
+public static class WeatherRainPolicy
+{
+    public static bool ShouldAlert(
+        bool enabled,
+        RainOutlook rain,
+        int? maxHourProbability,
+        DateTimeOffset now,
+        DateTimeOffset? lastAlertAt,
+        int leadMinutes,
+        int minProbability,
+        int cooldownMinutes)
+    {
+        if (!enabled || !rain.Any || rain.Raining || rain.StartsIn is not { } startsIn) return false;
+        int lead = Math.Clamp(leadMinutes, 15, 120);
+        if (startsIn > lead) return false;
+        int probThreshold = Math.Clamp(minProbability, 10, 100);
+        if (maxHourProbability is { } prob && prob < probThreshold) return false;
+        int cooldown = Math.Clamp(cooldownMinutes, 15, 240);
+        if (lastAlertAt is { } last && (now - last).TotalMinutes < cooldown) return false;
+        return true;
+    }
+}

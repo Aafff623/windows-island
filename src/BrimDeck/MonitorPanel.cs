@@ -21,7 +21,7 @@ public partial class MainWindow
     private readonly StripPresence _stripPresence = new();
     // When the temperatures and the drives join the collapsed row: only once their first figures arrive (StripAdmission).
     private readonly StripAdmission _stripAdmission = new();
-    private bool _monitorShowing, _monitorShown, _stripShowing, _monitorFade, _powerPage;
+    private bool _monitorShowing, _monitorShown, _stripShowing, _monitorFade, _powerPage, _monitorSeededWithLive;
 
     private void InitializeMonitor()
     {
@@ -109,6 +109,17 @@ public partial class MainWindow
         bool admitted = AdmitStrip(snapshot);
         if (!_expanded)
         {
+            // Seed a prewarmed hidden MonitorView once with the first real snapshot at idle so opening Monitor never runs cold Update on frame 0.
+            if (!_monitorSeededWithLive && _monitorView is not null && _app.Monitor?.Latest is { } live && !ReferenceEquals(live, WaitingSnapshot))
+            {
+                _monitorSeededWithLive = true;
+                var view = _monitorView;
+                Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () =>
+                {
+                    if (!_app.Exiting && !_expanded && ReferenceEquals(view, _monitorView))
+                        view.Update(live, motion: false);
+                });
+            }
             // The drives or the battery got their first figure: the row is built again with them, and they come in with the row's own
             // entrance while the others slide aside. Until then the row did not show them, so nothing else changes. A temperature or
             // a letter that joins or leaves changes its reading's width, and the row is built again for it.
@@ -226,8 +237,94 @@ public partial class MainWindow
         return panel;
     }
 
+    private int _deferredMonitorGen;
+    private bool _monitorPlaceholder;
+
+    // Pre-shapes common monitor text tokens and glyphs during startup idle so the first OnRender of FigureGauge/PowerBlock
+    // never pays cold DirectWrite shaping latency on the page-switch animation frames.
+    internal void WarmMonitorDrawCaches()
+    {
+        if (_app.Exiting || !DeckPages.Shown(Settings, DeckPage.Monitor)) return;
+        double ppd = PresentationSource.FromVisual(this) is not null ? MonitorDraw.PixelsPerDip(this) : Math.Max(1, _pixelsPerDip);
+        string[] common = ["—", "0", "1", "10", "50", "100", "%", "GHz", "°C", "GB", "MB/s", "KB/s", "B/s", "W", "FPS",
+            MonitorLabels.Cpu, MonitorLabels.Gpu, MonitorLabels.Ram, Loc.T("内存", "Memory"), Loc.T("正在读取", "Reading")];
+        foreach (var s in common)
+        {
+            _ = MonitorDraw.Text(s, 10.5, Look.Tertiary, ppd);
+            _ = MonitorDraw.Text(s, 12, Look.Primary, ppd);
+            _ = MonitorDraw.Text(s, 12, Look.Primary, ppd, strong: true);
+            _ = MonitorDraw.Text(s, 23, Look.Primary, ppd, display: true);
+        }
+        _ = MonitorThemeColors.For(Settings, Look);
+    }
+
+    // Pre-builds MonitorView while the panel is collapsed and hidden so switching to Monitor hits the cached visual tree.
+    internal void PrewarmMonitorPage()
+    {
+        if (_app.Exiting || _expanded || _preview || _monitorView is not null || _monitorPlaceholder || Settings.ExpandedCustomCards) return;
+        if (MonitorContent is null || !DeckPages.Shown(Settings, DeckPage.Monitor)) return;
+        if (TargetPageSize(DeckPage.Monitor) is not { } size) return;
+
+        var header = PanelHeader.ForPanel(size.Height);
+        var sensors = MonitorSensors();
+        var shown = ExpandedMonitor.Shown(Settings.ExpandedReadings);
+        var layout = ExpandedLayout.For(shown, size.Width - 2 * header.ContentSide, size.Height - header.Row - MonitorBottom(size.Height),
+            new ExpandedContent(sensors.Drives, sensors.Power), null, Settings.MonitorMain, null);
+        var key = MonitorKey(layout, sensors.Small);
+
+        _monitorKey = key;
+        _monitorPlan = layout;
+        _monitorSensors = BuiltSensors(layout, sensors.Small);
+        _lastMonitorCheck = (sensors.Drives, sensors.Small, sensors.Power, size.Width, size.Height, Look.Generation, Loc.Language,
+            Native.BatteryProvider.SystemHasBattery, Settings.MonitorPalette, Settings.MonitorMain, Settings.MonitorTemperatures,
+            Settings.CoreDisplay, Settings.MonitorShowFree, Settings.CoreMatrixColumns);
+        _monitorCheckValid = true;
+        _monitorView = new MonitorView(layout, MonitorThemeColors.For(Settings, Look), Settings.MonitorMain, Settings.MonitorSort,
+            SwitchMonitorMain, SortProcesses, hold => { if (_app.Monitor is { } sampler) sampler.HoldProcesses = hold; }, SwitchMonitorGpu,
+            Settings.MonitorTemperatures, _monitorSensors.Small, PowerBlockFor(animate: false), MonitorMessage(layout), Settings.CoreDisplay, Settings.MonitorShowFree, Settings.CoreMatrixColumns);
+        var initial = _app.Monitor?.Latest ?? WaitingSnapshot;
+        _monitorSeededWithLive = _app.Monitor?.Latest is not null;
+        _monitorView.Update(initial, motion: false);
+        MonitorContent.Margin = new Thickness(header.ContentSide, 0, header.ContentSide, MonitorBottom(size.Height));
+        MonitorContent.Children.Clear();
+        MonitorContent.Children.Add(_monitorView);
+        double bodyW = Math.Max(0, size.Width - 2 * header.ContentSide);
+        double bodyH = Math.Max(0, size.Height - header.Row - MonitorBottom(size.Height));
+        _monitorView.Measure(new Size(bodyW, bodyH));
+        _monitorView.Arrange(new Rect(0, 0, bodyW, bodyH));
+    }
+
+    private void ShowDeferredMonitorSkeleton()
+    {
+        _monitorPlaceholder = true;
+        MonitorContent.Children.Clear();
+        var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        stack.Children.Add(UI.Fixed(Loc.T("正在加载监控…", "Loading monitor…"), 13, 20, Look.Tertiary));
+        MonitorContent.Children.Add(stack);
+        int gen = ++_deferredMonitorGen;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            if (gen != _deferredMonitorGen || _app.Exiting || !IsMonitorPage || !_expanded) return;
+            _monitorPlaceholder = false;
+            RenderMonitor();
+        });
+    }
+
     private void RenderMonitor()
     {
+        // On a cold interactive tab switch (before idle prewarm or in non-warming memory modes), show a lightweight
+        // loading state on frame 0 and build MonitorView on the next Loaded pass so the slide animation never hitches.
+        if (_deferColdPageBuild && !_monitorPlaceholder && _monitorView is null && !_preview && _expanded)
+        {
+            RefreshStatus();
+            ShowPageContent(DeckPage.Monitor);
+            ModelToolbar.Visibility = Visibility.Collapsed; ApplicationPages.Visibility = Visibility.Collapsed; ClockLabel.Visibility = Visibility.Visible;
+            if (double.IsFinite(ContentCanvas.Height)) ApplyPageHeader(PanelHeader.ForPanel(ContentCanvas.Height));
+            ShowDeferredMonitorSkeleton();
+            return;
+        }
+        _deferredMonitorGen++;
+        _monitorPlaceholder = false;
         // A page on screen that is built again (a resize across a step, a sensor found or missing, a new main gauge) gives way to
         // the new one with a crossfade; a page opened from another one appears as it always has.
         bool shown = MonitorContent.Visibility == Visibility.Visible && _monitorView is not null && MonitorContent.Children.Contains(_monitorView);
@@ -269,7 +366,9 @@ public partial class MainWindow
             SwitchMonitorMain, SortProcesses, hold => { if (_app.Monitor is { } sampler) sampler.HoldProcesses = hold; }, SwitchMonitorGpu,
             Settings.MonitorTemperatures, _monitorSensors.Small, PowerBlockFor(old is null && MonitorMotion && !Resizing), MonitorMessage(layout), Settings.CoreDisplay, Settings.MonitorShowFree, Settings.CoreMatrixColumns);
         if (old is not null) _monitorView.KeepCardScrollFrom(old);
-        _monitorView.Update(_app.Monitor?.Latest ?? WaitingSnapshot, motion: false);
+        var initial = _app.Monitor?.Latest ?? WaitingSnapshot;
+        _monitorSeededWithLive = _app.Monitor?.Latest is not null;
+        _monitorView.Update(initial, motion: false);
         // The new page may show the power line where the old one did not, or the other way round: what is read follows
         // (UpdateMonitorDemand, which asks for the extras as well). And the frame rate's line: the frame rate is read only while a
         // page or a row shows it.

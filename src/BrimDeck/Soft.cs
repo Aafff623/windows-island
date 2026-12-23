@@ -18,9 +18,12 @@ internal static class Soft
     public static readonly IEasingFunction InOut = Frozen(new BezierEase(.45, 0, .25, 1));
     // The surface drawing back into the dot as BrimDeck powers off: a slow start, then it settles.
     public static readonly IEasingFunction Settle = Frozen(new BezierEase(.45, 0, .12, 1));
-    // The collapsing panel (motion-review C2: chosen over Settle in an A/B comparison): a drawer's curve, which leaves at once
-    // and lands softly; the surface still starts a little after the content (PanelMotion.CloseSurfaceStart).
-    public static readonly IEasingFunction Drawer = Frozen(new BezierEase(.32, .72, 0, 1));
+    // The collapsing panel: smooth release from rest, confident middle cruise, long feather-soft cushion landing (no upward snap).
+    public static readonly IEasingFunction Drawer = Frozen(new BezierEase(.34, .04, .18, 1));
+    // Critically damped closing curve backed by DampedSpring (k=620, zeta=1.00 normalized across the configured duration).
+    public static readonly IEasingFunction CloseSpring = Frozen(new SpringCurveEase(IslandMotionSpec.CloseStiffness, IslandMotionSpec.CloseZeta, 0.24f));
+    // Opening curves backed by DampedSpring: gentle, weighted launch with at most subtle cushion overshoot (never slams or bounces).
+    public static readonly IEasingFunction OpenSpring = Frozen(new SpringCurveEase(180f, 0.89f, 0.48f));
     // The system monitor's move (Curves.Follow): content that moves or swaps, selections that glide, hover feedback.
     public static readonly IEasingFunction Follow = Frozen(new FollowEase());
     // The opening surface: a fast attack that passes its size by about a third of a percent and settles back (Curves.Bounce).
@@ -173,4 +176,63 @@ public sealed class BounceEase : EasingFunctionBase
     public BounceEase() { EasingMode = EasingMode.EaseIn; }
     protected override Freezable CreateInstanceCore() => new BounceEase();
     protected override double EaseInCore(double normalizedTime) => Curves.Bounce(normalizedTime);
+}
+
+// Precomputed normalized LUT easing driven by BrimDeck.Core.DampedSpring (zero per-frame allocation).
+public sealed class SpringCurveEase : EasingFunctionBase
+{
+    private const int Samples = 256;
+    private readonly float _stiffness, _zeta, _horizonSeconds;
+    private readonly double[] _lut;
+
+    public SpringCurveEase(float stiffness, float zeta, float horizonSeconds)
+    {
+        _stiffness = stiffness;
+        _zeta = zeta;
+        _horizonSeconds = Math.Max(0.05f, horizonSeconds);
+        _lut = BuildLut(stiffness, zeta, _horizonSeconds);
+        EasingMode = EasingMode.EaseIn;
+    }
+
+    private SpringCurveEase(float stiffness, float zeta, float horizonSeconds, double[] lut)
+    {
+        _stiffness = stiffness;
+        _zeta = zeta;
+        _horizonSeconds = horizonSeconds;
+        _lut = lut;
+        EasingMode = EasingMode.EaseIn;
+    }
+
+    private static double[] BuildLut(float stiffness, float zeta, float horizon)
+    {
+        var table = new double[Samples + 1];
+        var spring = new DampedSpring(0f, stiffness, zeta) { Target = 1f };
+        float dt = horizon / Samples;
+        table[0] = 0;
+        for (int i = 1; i <= Samples; i++)
+        {
+            spring.Step(dt);
+            table[i] = spring.Position;
+        }
+        double end = table[Samples];
+        if (Math.Abs(end) > 1e-6)
+        {
+            for (int i = 1; i < Samples; i++) table[i] /= end;
+        }
+        table[Samples] = 1.0;
+        return table;
+    }
+
+    protected override Freezable CreateInstanceCore() => new SpringCurveEase(_stiffness, _zeta, _horizonSeconds, _lut);
+
+    protected override double EaseInCore(double normalizedTime)
+    {
+        if (normalizedTime <= 0) return 0;
+        if (normalizedTime >= 1) return 1;
+        double idx = normalizedTime * Samples;
+        int i = (int)idx;
+        if (i >= Samples) return 1;
+        double frac = idx - i;
+        return _lut[i] + (_lut[i + 1] - _lut[i]) * frac;
+    }
 }

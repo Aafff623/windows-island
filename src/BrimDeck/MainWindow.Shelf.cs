@@ -284,10 +284,10 @@ public partial class MainWindow
     private List<ClipEntry> VisibleClips() => PickerShown is not null ? []
         : Searching
         ? ShelfData.Clips.Where(clip => Shelf.Matches(clip, _shelfQuery)).ToList()
-        : ShelfData.Clips.Where(clip => _clipTab is not { } id || clip.Categories.Contains(id)).ToList();
+        : ShelfData.Clips.Where(clip => _clipTab is not { } id || Shelf.InCategory(ShelfData, ShelfSide.Clipboard, id, clip.Categories)).ToList();
     private List<TransferFile> VisibleFiles() => Searching
         ? ShelfData.Files.Where(file => Shelf.Matches(file.Name, _shelfQuery)).ToList()
-        : ShelfData.Files.Where(file => _fileTab is not { } id || file.Categories.Contains(id)).ToList();
+        : ShelfData.Files.Where(file => _fileTab is not { } id || Shelf.InCategory(ShelfData, ShelfSide.Files, id, file.Categories)).ToList();
 
     // ---- Columns ----
     // The space between a column's header (its filters' underline) and its list.
@@ -368,10 +368,9 @@ public partial class MainWindow
         var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, layout.Header / 2) };
         bool favorites = _clipTab == ShelfData.Favorites;
         string text = Searching ? Loc.T("没有匹配的内容", "Nothing matches")
-            : favorites ? Loc.T("常用的内容放在这里，一直保留", "Favorites are kept here until you delete them")
-            : _clipTab is not null ? Loc.T("这个分类还没有内容", "This category is empty")
-            : !Settings.ClipboardRecord ? Loc.T("剪贴板记录尚未开启", "Clipboard history is off")
-            : Loc.T("复制的内容会显示在这里", "What you copy appears here");
+            : favorites ? Loc.T("常用语和表情、符号一直保留在这里", "Phrases, emoji and symbols are kept here")
+            : _clipTab is not null ? Loc.T("这个文件夹里还没有常用语", "This folder has no phrases yet")
+            : Loc.T("还没有常用语", "No phrases yet");
         panel.Children.Add(Label(text, layout.Body, Look.Secondary, HorizontalAlignment.Center));
         if (!Searching && favorites)
         {
@@ -387,15 +386,15 @@ public partial class MainWindow
             }
             add.Margin = new Thickness(0, 10, 0, 0); add.HorizontalAlignment = HorizontalAlignment.Center; panel.Children.Add(add);
         }
-        else if (!Searching && _clipTab is null && !Settings.ClipboardRecord)
+        else if (!Searching && _clipTab is null)
         {
-            panel.Children.Add(Label(Loc.T("开启后只保存在本机", "Kept only on this computer"), layout.Aux, Look.Tertiary, HorizontalAlignment.Center, top: 4));
-            var on = PillButton(Loc.T("开启记录", "Turn on"), primary: true, () => _app.UpdateSettingsFor(Profile, SettingsWith(s => s.ClipboardRecord = true)));
-            on.Margin = new Thickness(0, 10, 0, 0); on.HorizontalAlignment = HorizontalAlignment.Center; panel.Children.Add(on);
+            panel.Children.Add(Label(Loc.T("按分类整理常用语，子文件夹会一并显示其中的内容", "Organize phrases by folder; a parent folder also shows its subfolders"), layout.Aux, Look.Tertiary, HorizontalAlignment.Center, top: 4));
+            var add = PillButton(Loc.T("在设置中添加常用语", "Add phrases in settings"), primary: true, () => _app.OpenSettingsPage(SettingsWindow.ClipboardSettingsPage));
+            add.Margin = new Thickness(0, 10, 0, 0); add.HorizontalAlignment = HorizontalAlignment.Center; panel.Children.Add(add);
         }
         // Over the words of an empty clipboard or an empty category, the cards of what it takes (EmptyKinds); not over a search
         // that found nothing, nor over the offer to turn recording on.
-        return !Searching && (_clipTab is not null || Settings.ClipboardRecord) ? WithKinds(ShelfSide.Clipboard, panel, layout) : panel;
+        return !Searching ? WithKinds(ShelfSide.Clipboard, panel, layout) : panel;
     }
     private FrameworkElement FileEmpty(ShelfLayout layout)
     {
@@ -428,7 +427,7 @@ public partial class MainWindow
         var row = new Grid { Height = layout.Header, VerticalAlignment = VerticalAlignment.Top };
         row.ColumnDefinitions.Add(new ColumnDefinition());
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        string name = side == ShelfSide.Clipboard ? Loc.T("剪贴板", "Clipboard") : Loc.T("文件中转", "File transfer");
+        string name = side == ShelfSide.Clipboard ? Loc.T("常用语", "Phrases") : Loc.T("文件中转", "File transfer");
         // The name and the filters, left to right; "分类 ⌄" last takes what room is left, its word trimmed to it.
         var tabs = new DockPanel { LastChildFill = false, VerticalAlignment = VerticalAlignment.Center };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, -4, 0) };

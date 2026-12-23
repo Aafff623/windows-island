@@ -236,11 +236,11 @@ internal static class ShelfTests
         var nanShare = new DeckSettings { ShelfFileShare = double.NaN }; nanShare.Normalize();
         var emptySettings = System.Text.Json.JsonSerializer.Deserialize<DeckSettings>("{}")!;
         check("Shelf settings normalize invalid enums/shares, ignore legacy TransferRightDragOut, and keep ClipboardClickCopyOnly global",
-            badEnums is { ShelfClipView: ClipView.Single, ShelfFileView: FileView.Two, TransferDragOut: TransferDragOut.Copy,
-                ShelfArrangement: ShelfArrangement.Split, ShelfShown: ShelfShown.Both, ShelfFileShare: 80 }
-            && nanShare.ShelfFileShare == 40
-            && emptySettings is { ShelfClipView: ClipView.Single, ShelfFileView: FileView.Two, TransferDragOut: TransferDragOut.Copy,
-                ClipboardClickCopyOnly: false, TransferRemoveAfterCopyDrop: false, ShelfShown: ShelfShown.Both }
+            badEnums is { ShelfClipView: ClipView.Three, ShelfFileView: FileView.Grid, TransferDragOut: TransferDragOut.Copy,
+                ShelfArrangement: ShelfArrangement.Split, ShelfShown: ShelfShown.Clipboard, ShelfFileShare: 80 }
+            && nanShare.ShelfFileShare == 50.6
+            && emptySettings is { ShelfClipView: ClipView.Three, ShelfFileView: FileView.Grid, TransferDragOut: TransferDragOut.Copy,
+                ClipboardClickCopyOnly: false, TransferRemoveAfterCopyDrop: false, ShelfShown: ShelfShown.Clipboard }
             && System.Text.Json.JsonSerializer.Deserialize<DeckSettings>("{\"TransferDragOut\":1,\"TransferRightDragOut\":1}")!.TransferDragOut == TransferDragOut.Move
             && !Profiles.IsProfileKey(nameof(DeckSettings.ClipboardClickCopyOnly)));
 
@@ -249,9 +249,9 @@ internal static class ShelfTests
         sized.ClipboardPage = false; sized.NotchTransfer = true;
         check("Shelf page visibility, stacked/transfer flags, clamped page sizing, and legacy page-order migration hold",
             DeckPages.Size(sized, DeckPage.Clipboard) == (1200, 140) && sized.MonitorWidth == MonitorSizes.Default.Width
-            && !sized.ShowsTransfer(CompactStyle.Notch) && new DeckSettings { CapsuleTransfer = true }.ShowsTransfer(CompactStyle.Capsule)
+            && !sized.ShowsTransfer(CompactStyle.Notch) && new DeckSettings { CapsuleTransfer = true, ShelfShown = ShelfShown.Both }.ShowsTransfer(CompactStyle.Capsule)
             && !new DeckSettings().ShowsTransfer(CompactStyle.Line)
-            && new DeckSettings { ShelfArrangement = ShelfArrangement.Stacked }.ShelfStacked()
+            && new DeckSettings { ShelfArrangement = ShelfArrangement.Stacked, ShelfShown = ShelfShown.Both }.ShelfStacked()
             && !new DeckSettings { ShelfArrangement = ShelfArrangement.Stacked, ShelfShown = ShelfShown.Clipboard }.ShelfStacked()
             && !new DeckSettings { ShelfShown = ShelfShown.Clipboard, CapsuleTransfer = true }.ShowsTransfer(CompactStyle.Capsule)
             && new DeckSettings { ShelfShown = ShelfShown.Files, CapsuleTransfer = true }.ShowsTransfer(CompactStyle.Capsule)

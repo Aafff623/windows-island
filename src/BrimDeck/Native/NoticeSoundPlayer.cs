@@ -122,6 +122,16 @@ internal sealed class NoticeSoundPlayer : IDisposable
             catch (Exception ex) when (Expected(ex)) { _failed(ex); }
             sound = NoticeSounds.Default(loop ? NoticeSoundKind.Loop : NoticeSoundKind.Short);
         }
+        if (NoticeSounds.AssetFileOf(sound) is { Length: > 0 } assetFile)
+        {
+            string assetPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Sounds", assetFile);
+            if (File.Exists(assetPath))
+            {
+                try { return Source.FromFile(assetPath, loop, gain); }
+                catch (Exception ex) when (Expected(ex)) { _failed(ex); }
+            }
+            sound = NoticeSounds.Default(loop ? NoticeSoundKind.Loop : NoticeSoundKind.Short);
+        }
         return Source.FromClip(CachedClip(sound, once: !loop), gain);
     }
 

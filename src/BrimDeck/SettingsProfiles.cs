@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -273,7 +273,7 @@ public sealed partial class SettingsWindow
         SectionTitle(Loc.T("自动切换", "Switch automatically"));
         PlayerNote(Loc.T("指定的应用运行或在前台时，自动切换到所选的配置，也可以开启鼠标穿透；还可以为每台显示器单独指定配置或不显示面板。条件结束后恢复原样。多条规则同时满足时，排在上面的生效，拖动左侧的手柄可以调整顺序。规则对所有配置都有效。",
             "While the app runs or is in front, switches to the chosen profile and can turn on mouse pass-through; each display can also be given its own profile or no panel. When that ends, everything goes back. When several rules hold, the one higher up applies; drag the handle at the left to reorder. The rules apply whatever profile is in use."));
-        var head = new Grid { MinHeight = 44 };
+        var head = new Grid { MinHeight = 52 };
         head.ColumnDefinitions.Add(new ColumnDefinition()); head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var label = TextLine(Loc.T("规则", "Rules"), 13, TextPrimary, FontWeights.SemiBold); label.VerticalAlignment = VerticalAlignment.Center;
         head.Children.Add(label);
@@ -294,7 +294,7 @@ public sealed partial class SettingsWindow
         Group(head, rows);
     }
 
-    private const double RuleRowHeight = 44;
+    private const double RuleRowHeight = 52;
     // The rules whose choices are open, kept while the page is built again.
     private readonly HashSet<Guid> _openRules = [];
     private readonly List<(Border Row, FrameworkElement Picks, Button Arrow, Guid Id)> _ruleOptions = [];
@@ -421,7 +421,7 @@ public sealed partial class SettingsWindow
     {
         var menu = AppMenu(anchor);
         var apps = RunningApps.WithWindows()
-            .Where(app => !string.Equals(app.Name, "BrimDeck", StringComparison.OrdinalIgnoreCase))
+            .Where(app => !string.Equals(app.Name, "BrimDeck", StringComparison.OrdinalIgnoreCase) && !string.Equals(app.Name, "Windows Island", StringComparison.OrdinalIgnoreCase))
             .Select(app => (App: app, Name: AppName(app.Name, app.Path)))
             .OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         foreach (var (app, name) in apps)

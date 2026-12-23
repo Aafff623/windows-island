@@ -156,9 +156,10 @@ public partial class MainWindow : Window
             if (_expanded && !_preview) PointerChanged(_pointerInside);
         }) { Interval = TimeSpan.FromSeconds(1) };
         InitializeComponent();
+        Loaded += (_, _) => InitDaozaiRuntimeHooks();
         Compact.SetValue(SuppressToolTipsProperty, true);
         CompactRings.IsVisibleChanged += (_, _) => UpdateWeatherDemand();
-        Closed += (_, _) => { _liveWeather?.Release(CompactWeatherChanged); _liveWeather = null; ReleaseWeatherView(); };
+        Closed += (_, _) => { DisposeDaozaiRuntimeHooks(); _liveWeather?.Release(CompactWeatherChanged); _liveWeather = null; ReleaseWeatherView(); };
         MenuDismissal.Attach(this);
         // Out of sight until the boot (or, without animations, until it has its place): the window shows before it is placed.
         HoverZone.Opacity = 0;
@@ -500,6 +501,18 @@ public partial class MainWindow : Window
     {
         // Powering off (exit) holds the panel as it is.
         if (_poweringOff) return;
+        // Fast path for switching tabs inside an already-open panel: skips Win32 foreground/monitor queries,
+        // theme/surface checks, window repositioning, clock update, and redundant notice refreshes.
+        if (pageOnly && _expanded && !_edgeClearing && _framedDock is not null && !IsSuppressed && IsVisible && !_windowCompact)
+        {
+            double FastFit(double w) => Math.Max(240, Math.Min(w, (WorkDip.Width - 24) / _scale));
+            _pageWidth = FastFit(DeckPages.Size(Settings, CurrentPage).Width);
+            var fastLargest = DeckPages.Largest(Settings);
+            _widestPage = FastFit(fastLargest.Width);
+            SetExpanded(true, !animatePage);
+            RenderUsage();
+            return;
+        }
         // An exception added or removed in settings changes the context before the next poll; read it again so that the
         // panel hides or returns in this pass.
         _context = _host.DetectNow();
@@ -1031,6 +1044,7 @@ public partial class MainWindow : Window
                 if (!_expanded && !_poweringOff && !_booting && !Resizing && !_bootWaiting)
                 {
                     Island.SettledClip = true;
+                    ReleaseShadowShape();
                     // Re-apply the wash's outline clip: SettledClip switches the island to a rectangular layout clip.
                     FitMusicWash();
                     ShrinkWindowForCompact();
@@ -1174,6 +1188,9 @@ public partial class MainWindow : Window
         // host's own state, as a new screen context closes the panel without passing here.
         if (expanded != _host.Open) _host.Front(expanded);
         _expanded = expanded;
+        if (expanded) ResetHoverPreSwell();
+        UpdateCollapsedFocusBadge();
+        SyncStarRainState();
         SyncMusicWash();
         UpdateMotion();
         // The coordinator hears of it after this call: it may start a waiting alert, which lays the island out again. A notice
@@ -1259,9 +1276,11 @@ public partial class MainWindow : Window
         // The page and its header start headerExtra below the panel's top edge. The header row keeps its own height, so its
         // controls keep their size tier. Collapsing keeps the offset the content had, so it fades out without moving.
         if (expanded) ExpandedContent.Margin = new Thickness(0, headerExtra, 0, 0);
-        // Lay out in device-independent pixels. Column typography adapts to its available space.
+        // Lay out in device-independent pixels. Keep ExpandedContent pinned to its target width so animations never
+        // re-measure/re-arrange the entire open page on every frame.
         ContentCanvas.Width = _pageWidth;
         ContentCanvas.Height = pageHeight;
+        UpdateExpandedContentWidth();
         // The recent notices page is built while the panel is closed a while after what it shows changed (PrebuildNotices); what
         // arrived since is not on it yet: it is built again before the panel opens, and the notice it puts in front counts as read
         // as on a page switch, the notices hotkey's opening too.
@@ -1277,7 +1296,7 @@ public partial class MainWindow : Window
         // open panel changing size in place (a page switch) keeps its own length whatever the setting (PanelMotion.Reshape).
         bool turning = wasExpanded != expanded;
         int duration = !instant && Animates
-            ? expanded && !turning ? PanelMotion.Reshape : PanelMotion.Length(Settings.AnimationDuration, closing: turning && !expanded, keyboard: keyboard && turning) : 0;
+            ? expanded && !turning ? PanelMotion.Reshape : PanelMotion.LengthForSpeed(Settings.AnimationDuration, closing: turning && !expanded, keyboard: keyboard && turning, Settings.ExpandSpeed) : 0;
         // motion-review F1, F2: turned back while the last opening or closing is still under way (the pointer left an opening
         // panel, or came back to a closing one), the surface starts back from where it is at once, in the share of the move it
         // has to undo. The panel laid out again in place never counts.
@@ -1360,10 +1379,12 @@ public partial class MainWindow : Window
         // Booting does not use that give: Bounce on Margin and Height would bob the whole capsule or line after the round
         // dot has already finished its jumps (the notch sits at the top edge, so the same overshoot is barely seen).
         // A move the keyboard asked for lands without the give (motion-review C4).
+        if (duration > 0) HoldShadowShape(radius, expanded ? 0 : shape.Shoulder);
+        else ReleaseShadowShape();
         bool bounce = !booting && expanded && !reshaping && !keyboard && duration > 0 && HasRoomToBounce(width, height, left, gap);
         IEasingFunction easeOut = Soft.Out, easeInOut = Soft.InOut, corners = morphing ? Soft.Follow : reshaping ? Soft.InOut : expanded || booting ? Soft.Out
             : resizing ? resizeUnderWay ? Soft.Out : Soft.InOut : Soft.Drawer;
-        IEasingFunction settle = bounce ? Soft.Bounce : corners;
+        IEasingFunction settle = bounce ? Soft.OpenSpring : corners;
         Animate(ExpandedContent, OpacityProperty, expanded ? 1 : 0, duration, content, easeOut,
             !expanded && ExpandedContent.Visibility == Visibility.Visible ? () => { if (!_expanded) ExpandedContent.Visibility = Visibility.Hidden; } : null);
         // The content only fades, in and out on the same track and curve (motion-review F13: what leaves eases out as what arrives
@@ -1669,17 +1690,22 @@ public partial class MainWindow : Window
             if (_expanded && !_preview) _app.Notices?.DeckLeaving(this, false);
             if (_expanded || IsSuppressed) return;
             // The capsule of the line opens the panel by a click only.
-            _hover.Stop(); if (IslandFromLine || Settings.ClickToExpand) return;
-            _hover.Interval = TimeSpan.FromMilliseconds(Math.Max(1, Settings.OpenDelay)); _hover.Start();
+            _hover.Stop(); if (IslandFromLine) return;
+            // Hovering expands after OpenDelay even with ClickToExpand on, which only makes a click expand at once.
+            int waitMs = EffectiveOpenDelayMs();
+            if (waitMs <= 0) { SetExpanded(true); return; }
+            StartHoverPreSwell(true);
+            _hover.Interval = TimeSpan.FromMilliseconds(waitMs); _hover.Start();
         }
         else
         {
             _hover.Stop();
+            StartHoverPreSwell(false);
             if (IslandFromLine && !_expanded) { StartPeekLeave(); return; }
             if (_expanded && !_preview) WatchOutsidePress(true);
             if (!_expanded || _preview || _pageSwitchHold.IsEnabled || _detailPopup is not null || ToolbarMenuOpen || ShelfHolds) return;
             // A press outside closes the panel at once (MainWindow.OutsidePress.cs).
-            int delay = _pressedOutside ? 1 : Math.Max(_popupReturnArea is null ? 1 : 50, Settings.CloseDelay);
+            int delay = _pressedOutside ? 1 : Math.Max(_popupReturnArea is null ? (int)IslandMotionSpec.LeaveGrace.TotalMilliseconds : 50, Settings.CloseDelay);
             _leftAt = Environment.TickCount64;
             // Notices arriving from now on show from the island once the panel has closed, not only on its page.
             _app.Notices?.DeckLeaving(this, true);
@@ -1719,6 +1745,7 @@ public partial class MainWindow : Window
     internal void PricesChanged()
     {
         if (Snapshots.Count == 0 || !_firstReadEnded) return;
+        ClearUsagePriceCaches();
         _usageBuilt = null; RenderUsage();
     }
     private Task<List<ProviderSnapshot>> LoadSnapshotsAsync(DateTime? historyStart, bool backgroundCompletion, Action<IReadOnlyList<ProviderSnapshot>> progress)
